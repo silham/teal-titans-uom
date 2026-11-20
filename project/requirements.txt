@@ -1,0 +1,2 @@
+# PharmaLens - placeholder
+# Dependencies will be added as implementation begins.
