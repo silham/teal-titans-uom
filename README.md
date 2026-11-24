@@ -34,6 +34,7 @@ PharmaLens is a pharmacist-in-the-loop intelligence layer that identifies potent
 ├── README.md
 └── docs/
     ├── Proposal.docx        # full project proposal
+    ├── TEAM_PLAN.md         # team task split: planning, research, data gathering
     ├── Workflow.md          # pharmacist workflow & agent architecture
     └── PROJECT_DETAILS.md   # scope, delivery plan, evaluation, safety
 ```
@@ -42,6 +43,7 @@ PharmaLens is a pharmacist-in-the-loop intelligence layer that identifies potent
 
 - [Workflow](docs/Workflow.md) — the five-stage workflow and the agents behind it
 - [Project details](docs/PROJECT_DETAILS.md) — problem, objectives, implementation, evaluation, safety boundaries
+- [Team plan](docs/TEAM_PLAN.md) — who owns which planning, research and data-gathering tasks
 - [Proposal](docs/Proposal.docx) — the original competition proposal
 
 ## Status
