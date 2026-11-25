@@ -18,7 +18,7 @@ The safety engine is **deterministic**: the rules — not the language model —
   - **The RxNav Drug Interaction API was discontinued in January 2024** — it cannot be our interaction source. RxNorm is used **only** for name/identifier normalisation.
   - RxNorm is U.S.-centric. Many Sri Lankan local brands and some ingredients (e.g. gliclazide) have **no RxCUI** or an incomplete one. Those rows leave `rxcui_ingredient` blank.
 - **Licence:** RxNorm is produced by the NLM and is free to use; some source vocabularies within the full UMLS have their own terms, but the RxNorm subset we use is open.
-- **Our use:** ingredient-level RxCUIs only, as a draft. **Every RxCUI in `drug_catalogue.csv` must be re-verified against RxNav before it is trusted** — the values committed here are hand-entered and may be wrong.
+- **Our use:** ingredient-level RxCUIs only. **All single-ingredient RxCUIs were verified against the live RxNav API on 2026-11-25** (`/REST/rxcui.json?name=<ingredient>&search=1`, confirmed by reverse name lookup where a value was unexpected). Four draft values were corrected: phenoxymethylpenicillin `8120 → 7984`, chlorpheniramine `2625 → 2400` (2625 is cloxacillin), and the previously blank flucloxacillin `→ 4448` (RxNorm "floxacillin") and gliclazide `→ 4816`. The three **combination products** (D004 amoxicillin+clavulanate, D015 co-trimoxazole, D046 codeine+paracetamol) have **no single ingredient RxCUI** and are intentionally left blank — they map to combination (SCD) concepts, not an ingredient.
 
 ### 2.2 openFDA Drug Label API — citable evidence
 - **Covers:** structured sections of FDA Structured Product Labels — `boxed_warning`, `contraindications`, `warnings`, `drug_interactions`, `drug_and_or_laboratory_test_interactions`. These are what the **Clinical Evidence** agent cites back to the pharmacist as the "why".
@@ -57,7 +57,7 @@ The safety engine is **deterministic**: the rules — not the language model —
 
 ## 5. Open items / sign-off needed
 
-- [ ] Verify **every** `rxcui_ingredient` against RxNav (hand-entered draft values).
+- [x] Verify every `rxcui_ingredient` against RxNav (done 2026-11-25; 4 corrections applied; 3 combination products blank by design).
 - [ ] Clinical advisor to sign off each interaction, allergy class, and duplicate rule (Gishani to arrange; cross-review pair Shazan ↔ Gishani).
 - [ ] Confirm local brand names, strengths and forms against NMRA + pharmacist interviews.
 - [ ] Share the drug list with **Ashfak** (prescription images) and **Gishani** (patients, test cases) early — it blocks both ([vision_extraction §8](vision_extraction.md#8-open-questions), [prescriptions README](../../data/prescriptions/README.md)).

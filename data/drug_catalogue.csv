@@ -4,8 +4,8 @@ D002,"Panadol Syrup",Paracetamol,120 mg/5 ml,syrup,161,Analgesic/antipyretic,RxN
 D003,"Amoxil; Moxilin",Amoxicillin,500 mg,capsule,723,Penicillin antibiotic (aminopenicillin),RxNorm; openFDA
 D004,"Augmentin; Clavmox",Amoxicillin + Clavulanic acid,625 mg,tablet,,Penicillin + beta-lactamase inhibitor,RxNorm; openFDA
 D005,"Ampicillin",Ampicillin,500 mg,capsule,733,Penicillin antibiotic (aminopenicillin),RxNorm; openFDA
-D006,"Floxapen; Flucil",Flucloxacillin,500 mg,capsule,,Penicillin antibiotic (antistaphylococcal),NMRA; BNF
-D007,"Penicillin V; Pen-V",Phenoxymethylpenicillin,250 mg,tablet,8120,Penicillin antibiotic,RxNorm; openFDA
+D006,"Floxapen; Flucil",Flucloxacillin,500 mg,capsule,4448,Penicillin antibiotic (antistaphylococcal),RxNorm; NMRA
+D007,"Penicillin V; Pen-V",Phenoxymethylpenicillin,250 mg,tablet,7984,Penicillin antibiotic,RxNorm; openFDA
 D008,"Ceporex; Cephalexin",Cephalexin,500 mg,capsule,2231,Cephalosporin (1st generation),RxNorm; openFDA
 D009,"Zinnat; Cefunem",Cefuroxime,500 mg,tablet,2194,Cephalosporin (2nd generation),RxNorm; openFDA
 D010,"Ciprobid; Ciproxin",Ciprofloxacin,500 mg,tablet,2551,Fluoroquinolone antibiotic,RxNorm; openFDA
@@ -16,7 +16,7 @@ D014,"Nitrofurantoin; Furadantin",Nitrofurantoin,100 mg,capsule,7454,Urinary ant
 D015,"Septrin; Co-trimoxazole",Sulfamethoxazole + Trimethoprim,800 mg/160 mg,tablet,,Sulfonamide antibiotic combination,RxNorm; openFDA
 D016,"Vibramycin; Doxycycline",Doxycycline,100 mg,capsule,3640,Tetracycline antibiotic,RxNorm; openFDA
 D017,"Glucophage; Diabex",Metformin,500 mg,tablet,6809,Biguanide (antidiabetic),RxNorm; openFDA
-D018,"Diamicron; Glize",Gliclazide,80 mg,tablet,,Sulfonylurea (antidiabetic),NMRA; BNF
+D018,"Diamicron; Glize",Gliclazide,80 mg,tablet,4816,Sulfonylurea (antidiabetic),RxNorm; NMRA
 D019,"Daonil; Euglucon",Glibenclamide,5 mg,tablet,4815,Sulfonylurea (antidiabetic),RxNorm; openFDA
 D020,"Lipitor; Atorva",Atorvastatin,20 mg,tablet,83367,HMG-CoA reductase inhibitor (statin),RxNorm; openFDA
 D021,"Zocor; Simvotin",Simvastatin,20 mg,tablet,36567,HMG-CoA reductase inhibitor (statin),RxNorm; openFDA
@@ -39,7 +39,7 @@ D037,"Zantac; Rantag",Ranitidine,150 mg,tablet,9143,H2-receptor antagonist,RxNor
 D038,"Ventolin; Asthalin",Salbutamol,100 mcg/dose,inhaler,435,Short-acting beta-2 agonist (SABA),RxNorm; openFDA
 D039,"Prednisolone; Deltacortril",Prednisolone,5 mg,tablet,8638,Corticosteroid (glucocorticoid),RxNorm; openFDA
 D040,"Zyrtec; Alerid",Cetirizine,10 mg,tablet,20610,Antihistamine (2nd generation),RxNorm; openFDA
-D041,"Piriton; Histafen",Chlorpheniramine,4 mg,tablet,2625,Antihistamine (1st generation, sedating),RxNorm; openFDA
+D041,"Piriton; Histafen",Chlorpheniramine,4 mg,tablet,2400,Antihistamine (1st generation, sedating),RxNorm; openFDA
 D042,"Eltroxin; Thyronorm",Levothyroxine,100 mcg,tablet,10582,Thyroid hormone,RxNorm; openFDA
 D043,"Lanoxin; Digoxin",Digoxin,0.25 mg,tablet,3407,Cardiac glycoside,RxNorm; openFDA
 D044,"Tramal; Tramadol",Tramadol,50 mg,capsule,10689,Opioid analgesic (weak),RxNorm; openFDA
