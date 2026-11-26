@@ -6,109 +6,16 @@ Skipped unless DATABASE_URL points at a reachable server; a scratch database
 
 from __future__ import annotations
 
-import asyncio
 import io
-import json
 import os
-from contextlib import asynccontextmanager
 
-import httpx
 import psycopg
 import pytest
 from PIL import Image
 
-from conftest import DATA_DIR
-from pharmalens.api.app import create_app
-from pharmalens.config import Settings
+from apihelp import FIXTURE_IMAGES, confirm_as_read, create_image, create_typed, running
 
-BASE_URL = os.environ.get("DATABASE_URL", "")
-pytestmark = [pytest.mark.db, pytest.mark.skipif(not BASE_URL, reason="DATABASE_URL not set")]
-
-FIXTURE_IMAGES = DATA_DIR / "fixtures" / "prescriptions"
-
-
-@pytest.fixture(scope="session")
-def test_database_url() -> str:
-    root, _, _name = BASE_URL.rpartition("/")
-    try:
-        with psycopg.connect(BASE_URL, autocommit=True, connect_timeout=5) as conn:
-            conn.execute("DROP DATABASE IF EXISTS pharmalens_test WITH (FORCE)")
-            conn.execute("CREATE DATABASE pharmalens_test")
-    except psycopg.OperationalError as exc:
-        pytest.skip(f"Postgres not reachable: {exc}")
-    return f"{root}/pharmalens_test"
-
-
-@pytest.fixture
-def settings(test_database_url, tmp_path) -> Settings:
-    return Settings(
-        database_url=test_database_url,
-        pharmalens_data_dir=DATA_DIR,
-        pharmalens_upload_dir=tmp_path / "uploads",
-        extractor_provider="mock",
-        demo_staff_password="staff-pw",
-        demo_pharmacist_password="pharm-pw",
-        session_secret="test-secret-test-secret-test-secret",
-    )
-
-
-class Session:
-    """The running app plus one signed-in client per role."""
-
-    def __init__(self, app, staff: httpx.AsyncClient, pharmacist: httpx.AsyncClient, anonymous: httpx.AsyncClient):
-        self.app, self.staff, self.pharmacist, self.anonymous = app, staff, pharmacist, anonymous
-
-    async def wait_for(self, prescription_id: str, *statuses: str, timeout: float = 15.0) -> dict:
-        deadline = asyncio.get_event_loop().time() + timeout
-        while True:
-            detail = (await self.staff.get(f"/api/prescriptions/{prescription_id}")).json()
-            status = detail["prescription"]["status"]
-            if status in statuses:
-                return detail
-            if status == "failed":
-                raise AssertionError(f"run failed: {detail['prescription']['error']}")
-            if asyncio.get_event_loop().time() > deadline:
-                raise AssertionError(f"still '{status}', expected one of {statuses}")
-            await asyncio.sleep(0.05)
-
-
-@asynccontextmanager
-async def running(settings: Settings):
-    app = create_app(settings)
-    async with app.router.lifespan_context(app):
-        transport = httpx.ASGITransport(app=app)
-        async with httpx.AsyncClient(transport=transport, base_url="http://test") as staff, \
-                httpx.AsyncClient(transport=transport, base_url="http://test") as pharmacist, \
-                httpx.AsyncClient(transport=transport, base_url="http://test") as anonymous:
-            assert (await staff.post("/api/auth/login", json={"username": "staff", "password": "staff-pw"})).status_code == 200
-            assert (await pharmacist.post("/api/auth/login", json={"username": "pharmacist", "password": "pharm-pw"})).status_code == 200
-            yield Session(app, staff, pharmacist, anonymous)
-
-
-def confirm_as_read(detail: dict, **overrides) -> dict:
-    """A confirmation payload that accepts every extracted value unchanged."""
-    items = []
-    for item in detail["items"]:
-        source = item["confirmed"] or item["extracted"]
-        line = {"line_no": item["line_no"]}
-        for name in ("drug_name", "strength", "form", "dose", "frequency", "duration"):
-            line[name] = source[name]["value"]
-        items.append(line)
-    return {"items": items, **overrides}
-
-
-async def create_typed(client: httpx.AsyncClient, patient_id: str, lines: list[dict]) -> str:
-    response = await client.post("/api/prescriptions", data={"patient_id": patient_id, "items": json.dumps(lines)})
-    assert response.status_code == 201, response.text
-    return response.json()["prescription_id"]
-
-
-async def create_image(client: httpx.AsyncClient, patient_id: str, data: bytes) -> str:
-    response = await client.post(
-        "/api/prescriptions", data={"patient_id": patient_id}, files={"image": ("rx.png", data, "image/png")}
-    )
-    assert response.status_code == 201, response.text
-    return response.json()["prescription_id"]
+pytestmark = [pytest.mark.db, pytest.mark.skipif(not os.environ.get("DATABASE_URL"), reason="DATABASE_URL not set")]
 
 
 async def test_demo_case_from_image_to_override(settings):
@@ -175,6 +82,7 @@ async def test_demo_case_from_image_to_override(settings):
         assert actions == [
             ("prescription.created", "staff"),
             ("extraction.completed", "system"),
+            ("patient.read", "staff"),  # through the consent check, on behalf of who started the review
             ("confirmation.requested", "system"),
             ("extraction.confirmed", "staff"),
             ("review.requested", "system"),
@@ -318,7 +226,8 @@ async def test_requests_are_validated_and_authenticated(settings):
                                  files={"image": ("x.png", b"not an image", "image/png")})
         assert bad.status_code == 422
         assert [d["catalogue_id"] for d in (await s.staff.get("/api/drugs", params={"q": "amox"})).json()][0] == "D003"
-        assert len((await s.staff.get("/api/patients")).json()) >= 12
+        # Patients are never listed: staff reach one only through consent (see test_consent.py).
+        assert (await s.staff.get("/api/patients")).status_code == 404
         queue = (await s.staff.get("/api/prescriptions", params={"status": "awaiting_decision"})).json()
         assert all(row["status"] == "awaiting_decision" for row in queue)
 

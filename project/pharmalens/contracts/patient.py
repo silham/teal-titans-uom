@@ -29,3 +29,7 @@ class PatientContext(BaseModel):
     sex: str | None = None
     allergies: list[Allergy] | None = None
     active_medications: list[ActiveMedication] | None = None
+    # Present only when the consent scope includes vitals.
+    weight_kg: float | None = None
+    height_cm: float | None = None
+    blood_type: str | None = None

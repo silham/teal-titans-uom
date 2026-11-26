@@ -1,4 +1,4 @@
-"""REST endpoints. All paths are under /api; the web app proxies them from the same origin."""
+"""Prescriptions, the drug catalogue and bundled samples. Every query is limited to the caller's organisation."""
 
 from __future__ import annotations
 
@@ -9,23 +9,26 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, Request, Response, UploadFile, status
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, Request, UploadFile, status
 from fastapi.responses import FileResponse, StreamingResponse
 from pydantic import BaseModel, Field, ValidationError
 
-from ..agents.medication_identity import search_catalogue
-from ..contracts.audit import AuditEvent
-from ..contracts.extraction import ExtractedField, ExtractedItem, ExtractionOutput
-from ..extraction.base import ProviderError, get_provider
-from ..extraction.image import ImageError, prepare_image
-from ..graph.payloads import OVERRIDE_REASONS, ConfirmationPayload, ConfirmedItem, DecisionPayload, validate_decision
-from ..store import repo
-from .auth import COOKIE_NAME, User, current_user, issue_token, require_role, verify_password
+from ...agents.medication_identity import search_catalogue
+from ...contracts.audit import AuditEvent
+from ...contracts.extraction import ExtractedField, ExtractedItem, ExtractionOutput
+from ...extraction.base import ProviderError, get_provider
+from ...extraction.image import ImageError, prepare_image
+from ...graph.payloads import OVERRIDE_REASONS, ConfirmationPayload, DecisionPayload, validate_decision
+from ...store import consent as consent_store
+from ...store import repo
+from ...store.seed import DEMO_ORGANISATIONS
+from ..auth import Principal, current_principal, require_member
 
-router = APIRouter(prefix="/api")
+router = APIRouter(prefix="/api", tags=["prescriptions"])
 
-any_role = require_role("staff", "pharmacist")
-pharmacist_only = require_role("pharmacist")
+any_role = require_member("staff", "pharmacist")
+pharmacist_only = require_member("pharmacist", licence=True)
+User = Principal
 
 
 def _state(request: Request):
@@ -36,42 +39,8 @@ def _new_prescription_id() -> str:
     return f"rx_{datetime.now(timezone.utc):%Y%m%d}_{secrets.token_hex(3)}"
 
 
-# --- auth -------------------------------------------------------------------------
-
-class LoginRequest(BaseModel):
-    username: str
-    password: str
-
-
-@router.post("/auth/login")
-async def login(body: LoginRequest, request: Request, response: Response) -> dict[str, Any]:
-    app = _state(request)
-    row = await repo.get_user(app.db, body.username.strip().lower())
-    if row is None or not verify_password(body.password, row["password_hash"]):
-        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Wrong username or password.")
-    user = User(username=row["username"], display_name=row["display_name"], role=row["role"])
-    settings = app.settings
-    response.set_cookie(
-        COOKIE_NAME, issue_token(user, settings.session_secret, settings.session_hours),
-        httponly=True, samesite="lax", secure=settings.cookie_secure, max_age=settings.session_hours * 3600, path="/",
-    )
-    await repo.audit(app.db, AuditEvent(actor_id=user.username, actor_role=user.role, action="auth.login"))
-    return user.model_dump()
-
-
-@router.post("/auth/logout")
-async def logout(response: Response) -> dict[str, bool]:
-    response.delete_cookie(COOKIE_NAME, path="/")
-    return {"ok": True}
-
-
-@router.get("/auth/me")
-async def me(user: User = Depends(current_user)) -> dict[str, Any]:
-    return user.model_dump()
-
-
 @router.get("/meta")
-async def meta(request: Request, user: User = Depends(any_role)) -> dict[str, Any]:
+async def meta(request: Request, user: User = Depends(current_principal)) -> dict[str, Any]:
     app = _state(request)
     provider = app.settings.extractor_provider.strip().lower()
     return {
@@ -82,23 +51,11 @@ async def meta(request: Request, user: User = Depends(any_role)) -> dict[str, An
         "rule_counts": {"drugs": len(app.kb.drugs), "interactions": len(app.kb.interactions),
                         "allergy_classes": len(app.kb.allergy_classes), "duplicates": len(app.kb.duplicates)},
         "synthetic_data_only": True,
+        "demo_organisation": app.settings.seed_demo and user.organisation_id in DEMO_ORGANISATIONS,
     }
 
 
-# --- patients and catalogue ---------------------------------------------------------
-
-@router.get("/patients")
-async def patients(request: Request, user: User = Depends(any_role)) -> list[dict]:
-    return await repo.list_patients(_state(request).db)
-
-
-@router.get("/patients/{patient_id}")
-async def patient(patient_id: str, request: Request, user: User = Depends(any_role)) -> dict[str, Any]:
-    found = await repo.get_patient(_state(request).db, patient_id)
-    if found is None:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "Patient not found.")
-    return found.model_dump()
-
+# --- catalogue ---------------------------------------------------------------------
 
 @router.get("/drugs")
 async def drugs(request: Request, q: str = Query("", max_length=80), user: User = Depends(any_role)) -> list[dict]:
@@ -178,23 +135,53 @@ def _typed_extraction(prescription_id: str, items: list[TypedItem]) -> Extractio
     )
 
 
+async def _resolve_patient(app, user: Principal, patient_id: str | None,
+                           consent_request_id: str | None) -> tuple[str | None, str | None]:
+    """Which patient this review is for, and under which grant. (None, None) means unidentified."""
+    if consent_request_id:
+        await consent_store.expire_stale_requests(app.db)
+        row = await consent_store.get_request(app.db, consent_request_id)
+        if row is None or row["organisation_id"] != user.organisation_id:
+            raise HTTPException(status.HTTP_404_NOT_FOUND, "Consent request not found.")
+        if row["status"] == "pending":
+            raise HTTPException(status.HTTP_409_CONFLICT,
+                                "The patient has not approved yet. Enter their code, or continue without their record.")
+        if row["status"] == "approved" and row["patient_id"]:
+            return row["patient_id"], row["grant_id"]
+        return None, None
+    if patient_id:
+        grant = await consent_store.live_grant(app.db, patient_id, user.organisation_id, "dispense")
+        if grant is None:  # the same answer whether or not the patient exists
+            raise HTTPException(status.HTTP_404_NOT_FOUND, "No consent on record for this patient.")
+        return patient_id, grant["grant_id"]
+    return None, None
+
+
 @router.post("/prescriptions", status_code=status.HTTP_201_CREATED)
 async def create_prescription(
     request: Request,
-    patient_id: str = Form(...),
+    patient_id: str | None = Form(None, description="A patient this organisation holds consent for"),
+    consent_request_id: str | None = Form(None, description="The consent request made for this patient"),
+    patient_label: str | None = Form(None, max_length=120, description="How staff refer to an unidentified patient"),
     items: str | None = Form(None, description="JSON list of typed medication lines"),
     image: UploadFile | None = File(None),
     user: User = Depends(any_role),
 ) -> dict[str, Any]:
-    """Start a review from an image upload or from typed lines (exactly one of the two)."""
+    """Start a review from an image upload or from typed lines (exactly one of the two).
+
+    Without consent the review still runs: the patient is unidentified and the record unknown,
+    so missing allergy and medicine information becomes "requires review"."""
     app = _state(request)
-    if await repo.get_patient(app.db, patient_id) is None:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "Patient not found.")
+    patient_id, grant_id = await _resolve_patient(app, user, patient_id, consent_request_id)
     if (image is None) == (items is None):
         raise HTTPException(422, "Send either an image or typed lines.")
 
     prescription_id = _new_prescription_id()
-    initial: dict[str, Any] = {"prescription_id": prescription_id, "patient_id": patient_id, "trace": []}
+    initial: dict[str, Any] = {"prescription_id": prescription_id, "patient_id": patient_id, "trace": [],
+                               "organisation_id": user.organisation_id, "actor": user.actor,
+                               "consent_grant_id": grant_id}
+    owner = {"organisation_id": user.organisation_id, "consent_grant_id": grant_id,
+             "patient_label": (patient_label or "").strip() or None}
 
     if image is not None:
         try:
@@ -219,8 +206,8 @@ async def create_prescription(
         path = upload_dir / f"{prescription_id}.{extension}"
         path.write_bytes(prepared.data)
         await repo.create_prescription(
-            app.db, prescription_id=prescription_id, patient_id=patient_id, entry_mode="image",
-            created_by=user.username, extractor=provider.name, image_path=str(path),
+            app.db, prescription_id=prescription_id, patient_id=patient_id, entry_mode="image", **owner,
+            created_by=user.account_id, extractor=provider.name, image_path=str(path),
             image_media_type=prepared.media_type, image_width=prepared.width, image_height=prepared.height,
         )
         initial["entry_mode"] = "image"
@@ -234,16 +221,19 @@ async def create_prescription(
         if len(typed) > 20:
             raise HTTPException(422, "A prescription can have at most 20 lines.")
         await repo.create_prescription(
-            app.db, prescription_id=prescription_id, patient_id=patient_id, entry_mode="typed",
-            created_by=user.username, extractor=None,
+            app.db, prescription_id=prescription_id, patient_id=patient_id, entry_mode="typed", **owner,
+            created_by=user.account_id, extractor=None,
         )
         initial["entry_mode"] = "typed"
         initial["extraction"] = _typed_extraction(prescription_id, typed).model_dump(mode="json")
 
     await repo.audit(
         app.db,
-        AuditEvent(actor_id=user.username, actor_role=user.role, action="prescription.created",
-                   prescription_id=prescription_id, after={"patient_id": patient_id, "entry_mode": initial["entry_mode"]},
+        AuditEvent(actor_id=user.account_id, actor_role=user.role, action="prescription.created",
+                   prescription_id=prescription_id, organisation_id=user.organisation_id, patient_id=patient_id,
+                   consent_grant_id=grant_id,
+                   after={"patient_id": patient_id, "entry_mode": initial["entry_mode"],
+                          "patient_identified": patient_id is not None},
                    kb_version=app.kb.version),
     )
     app.runner.start(prescription_id, initial)
@@ -255,11 +245,11 @@ async def list_prescriptions(
     request: Request, status_filter: str | None = Query(None, alias="status"), user: User = Depends(any_role)
 ) -> list[dict]:
     statuses = [s for s in (status_filter or "").split(",") if s] or None
-    return await repo.list_prescriptions(_state(request).db, statuses)
+    return await repo.list_prescriptions(_state(request).db, user.organisation_id, statuses)
 
 
-async def _load(request: Request, prescription_id: str) -> dict:
-    row = await repo.get_prescription(_state(request).db, prescription_id)
+async def _load(request: Request, prescription_id: str, user: Principal) -> dict:
+    row = await repo.get_prescription(_state(request).db, prescription_id, user.organisation_id)
     if row is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Prescription not found.")
     return row
@@ -268,24 +258,25 @@ async def _load(request: Request, prescription_id: str) -> dict:
 @router.get("/prescriptions/{prescription_id}")
 async def get_prescription(prescription_id: str, request: Request, user: User = Depends(any_role)) -> dict[str, Any]:
     app = _state(request)
-    row = await _load(request, prescription_id)
-    patient_context = await repo.get_patient(app.db, row["patient_id"])
+    row = await _load(request, prescription_id, user)
+    # The patient as read through the consent check when the review ran, not a fresh read.
+    snapshot = row.pop("patient_snapshot", None)
     has_image = bool(row.pop("image_path", None))
     return {
         "prescription": {**row, "has_image": has_image},
-        "patient": patient_context.model_dump() if patient_context else None,
+        "patient": snapshot,
         "items": await repo.list_items(app.db, prescription_id),
         "findings": await repo.list_findings(app.db, prescription_id),
         "can": {
             "confirm": row["status"] == "awaiting_confirmation",
-            "decide": row["status"] == "awaiting_decision" and user.role == "pharmacist",
+            "decide": row["status"] == "awaiting_decision" and "pharmacist" in user.roles and user.licence_verified,
         },
     }
 
 
 @router.get("/prescriptions/{prescription_id}/image")
 async def get_image(prescription_id: str, request: Request, user: User = Depends(any_role)) -> FileResponse:
-    row = await _load(request, prescription_id)
+    row = await _load(request, prescription_id, user)
     path = row.get("image_path")
     if not path or not Path(path).is_file():
         raise HTTPException(status.HTTP_404_NOT_FOUND, "This prescription has no image.")
@@ -298,7 +289,7 @@ async def confirm(
 ) -> dict[str, Any]:
     """Resume the first pause: staff confirm the extracted lines."""
     app = _state(request)
-    row = await _load(request, prescription_id)
+    row = await _load(request, prescription_id, user)
     if row["status"] != "awaiting_confirmation":
         raise HTTPException(status.HTTP_409_CONFLICT, "This prescription is not waiting for confirmation.")
     line_numbers = [item.line_no for item in body.items]
@@ -319,7 +310,7 @@ async def decide(
 ) -> dict[str, Any]:
     """Resume the second pause: the pharmacist's decision. Nothing is dispensed by the system."""
     app = _state(request)
-    row = await _load(request, prescription_id)
+    row = await _load(request, prescription_id, user)
     if row["status"] != "awaiting_decision":
         raise HTTPException(status.HTTP_409_CONFLICT, "This prescription is not waiting for a decision.")
     if app.runner.is_running(prescription_id):
@@ -329,7 +320,7 @@ async def decide(
         raise HTTPException(422, {"message": "Decision not accepted.", "problems": problems})
     app.runner.resume(prescription_id, {**body.model_dump(mode="json"), "_actor": user.actor})
     await app.runner.wait(prescription_id)
-    updated = await _load(request, prescription_id)
+    updated = await _load(request, prescription_id, user)
     if updated["status"] == "failed":
         raise HTTPException(status.HTTP_500_INTERNAL_SERVER_ERROR, "The decision could not be recorded.")
     return {"prescription_id": prescription_id, "status": updated["status"]}
@@ -337,20 +328,21 @@ async def decide(
 
 @router.get("/prescriptions/{prescription_id}/audit")
 async def prescription_audit(prescription_id: str, request: Request, user: User = Depends(any_role)) -> list[dict]:
-    await _load(request, prescription_id)
+    await _load(request, prescription_id, user)
     return await repo.list_audit(_state(request).db, prescription_id)
 
 
 @router.get("/audit")
 async def audit_log(request: Request, user: User = Depends(pharmacist_only)) -> list[dict]:
-    return await repo.list_audit(_state(request).db, None, limit=300)
+    """This organisation's audit log (administrators see every organisation's in /api/admin/audit)."""
+    return await repo.list_audit(_state(request).db, None, limit=300, organisation_id=user.organisation_id)
 
 
 @router.get("/prescriptions/{prescription_id}/events")
 async def events(prescription_id: str, request: Request, user: User = Depends(any_role)) -> StreamingResponse:
     """Server-sent progress events for one prescription. Clients also poll as a fallback."""
     app = _state(request)
-    await _load(request, prescription_id)
+    await _load(request, prescription_id, user)
     queue = app.runner.subscribe(prescription_id)
 
     async def stream():

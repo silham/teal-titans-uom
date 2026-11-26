@@ -1,5 +1,6 @@
--- PharmaLens schema. Idempotent: applied at every API start.
--- Synthetic data only. LangGraph's checkpoint tables are created separately by its own setup().
+-- 001: the hackathon prototype schema. Written idempotently so it also applies cleanly
+-- to databases created before migrations existed. LangGraph's checkpoint tables are
+-- created separately by its own setup().
 
 CREATE TABLE IF NOT EXISTS users (
     username       TEXT PRIMARY KEY,

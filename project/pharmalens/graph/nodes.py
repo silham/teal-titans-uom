@@ -18,6 +18,7 @@ from typing import Annotated, Any, TypedDict
 from langgraph.config import get_stream_writer
 from langgraph.types import interrupt
 
+from .. import access
 from ..config import Settings
 from ..contracts.audit import AuditEvent
 from ..contracts.extraction import ExtractedField, ExtractedItem, ExtractionOutput
@@ -35,7 +36,11 @@ SYSTEM = {"id": "system", "role": "system"}
 
 class RxState(TypedDict, total=False):
     prescription_id: str
-    patient_id: str
+    patient_id: str | None  # None: the patient is not identified (no consent, or not registered)
+    organisation_id: str
+    actor: dict[str, str]  # who started the review; patient reads are made on their behalf
+    consent_grant_id: str | None
+    patient_snapshot: dict[str, Any]  # what the consent check returned; see pharmalens.access
     entry_mode: str
     extraction: dict[str, Any]
     context_requests: list[dict[str, Any]]
@@ -74,17 +79,36 @@ def _step(agent: str, tool: str, summary: str) -> dict[str, Any]:
 def build_nodes(rt: Runtime) -> dict[str, Any]:
     db, kb = rt.db, rt.kb
 
+    async def organisation_of(state: RxState) -> str:
+        if state.get("organisation_id"):
+            return state["organisation_id"]
+        row = await repo.get_prescription(db, state["prescription_id"])  # runs started before organisations existed
+        assert row is not None and row["organisation_id"], "prescription has no organisation"
+        return row["organisation_id"]
+
+    async def read_patient(state: RxState) -> access.Access:
+        return await access.read_patient(
+            db, state.get("actor") or SYSTEM, state.get("patient_id"),
+            organisation_id=await organisation_of(state), purpose="dispense",
+            grant_id=state.get("consent_grant_id"), prescription_id=state["prescription_id"],
+        )
+
+    def context_from(snapshot: dict[str, Any]) -> PatientContext:
+        return PatientContext.model_validate({k: v for k, v in snapshot.items() if k in PatientContext.model_fields})
+
     async def patient_of(state: RxState) -> PatientContext:
-        patient = await repo.get_patient(db, state["patient_id"])
-        if patient is None:
-            raise RuntimeError(f"patient {state['patient_id']} not found")
-        return patient
+        snapshot = state.get("patient_snapshot")
+        if snapshot is None:  # a run paused before snapshots existed
+            snapshot = (await read_patient(state)).snapshot()
+        return context_from(snapshot)
 
     async def audit(state: RxState, actor: dict[str, str], action: str, **extra: Any) -> None:
         await repo.audit(
             db,
             AuditEvent(actor_id=actor["id"], actor_role=actor["role"], action=action,
-                       prescription_id=state["prescription_id"], kb_version=kb.version, **extra),
+                       prescription_id=state["prescription_id"], kb_version=kb.version,
+                       organisation_id=actor.get("organisation_id") or state.get("organisation_id"),
+                       patient_id=state.get("patient_id"), **extra),
         )
 
     async def save_extraction(pid: str, extraction: ExtractionOutput, *, confirmed: bool) -> None:
@@ -141,7 +165,7 @@ def build_nodes(rt: Runtime) -> dict[str, Any]:
     # --- 2 Reconcile (first pass): Medication Identity ----------------------------
     async def reconcile_prelim(state: RxState) -> dict[str, Any]:
         extraction = ExtractionOutput.model_validate(state["extraction"])
-        meds, _ = reconcile_all(extraction, PatientContext(patient_id=state["patient_id"]), kb)
+        meds, _ = reconcile_all(extraction, access.unknown_context(state.get("patient_id")), kb)
         await repo.set_reconciled(
             db, state["prescription_id"],
             {int(m.item_id.split(":")[1]): m.model_dump(mode="json") for m in meds},
@@ -152,7 +176,10 @@ def build_nodes(rt: Runtime) -> dict[str, Any]:
 
     # --- 3 Contextualize: Patient Context ------------------------------------------
     async def contextualize(state: RxState) -> dict[str, Any]:
-        patient = await patient_of(state)
+        result = await read_patient(state)
+        patient = result.context
+        snapshot = result.snapshot()
+        await repo.update_prescription(db, state["prescription_id"], patient_snapshot=snapshot)
         requests: list[dict[str, Any]] = []
         if patient.allergies is None:
             requests.append({"key": "allergies",
@@ -161,9 +188,16 @@ def build_nodes(rt: Runtime) -> dict[str, Any]:
             requests.append({"key": "active_medications",
                              "question": "Current medicines are not recorded. Ask the patient what they take."})
         await repo.update_prescription(db, state["prescription_id"], context_requests=requests)
-        known = f"{len(patient.allergies or [])} allergy record(s), {len(patient.active_medications or [])} current medicine(s)"
+        if result.status == "granted":
+            known = (f"{len(patient.allergies or [])} allergy record(s), "
+                     f"{len(patient.active_medications or [])} current medicine(s) under consent")
+        elif result.status == "no_consent":
+            known = "no consent in force for this pharmacy; the record was not read"
+        else:
+            known = "patient not identified; no record was read"
         summary = known if not requests else f"{known}; missing: {', '.join(r['key'] for r in requests)}"
-        return {"context_requests": requests,
+        return {"context_requests": requests, "patient_snapshot": snapshot,
+                "consent_grant_id": result.grant_id or state.get("consent_grant_id"),
                 "trace": [_step("Patient Context", "get_patient_context", summary)]}
 
     # --- Review Orchestrator: is a staff confirmation needed? -----------------------
@@ -244,14 +278,34 @@ def build_nodes(rt: Runtime) -> dict[str, Any]:
         extraction = previous.model_copy(update={"items": new_items})
         await save_extraction(pid, extraction, confirmed=True)
 
+        snapshot = dict(state.get("patient_snapshot") or (await read_patient(state)).snapshot())
+        reported: dict[str, Any] = {}
         if payload.allergies is not None:
-            await repo.set_allergies(db, state["patient_id"], payload.allergies)
-            await audit(state, actor, "patient.allergies_recorded", entity=f"patient:{state['patient_id']}",
-                        after={"allergies": [a.substance for a in payload.allergies]})
+            reported["allergies"] = payload.allergies
         if payload.active_medications is not None:
-            await repo.set_active_medications(db, state["patient_id"], payload.active_medications)
-            await audit(state, actor, "patient.medications_recorded", entity=f"patient:{state['patient_id']}",
-                        after={"medications": [m.name for m in payload.active_medications]})
+            reported["active_medications"] = payload.active_medications
+        stored_any = False
+        for key, values in reported.items():
+            snapshot[key] = [v.model_dump(mode="json") for v in values]
+            # With consent covering this part of the record, what the patient reported is saved to it;
+            # otherwise it is used for this review only.
+            if snapshot.get("access") == "granted" and state.get("patient_id"):
+                writer = access.record_allergies if key == "allergies" else access.record_active_medications
+                try:
+                    await writer(db, actor, state["patient_id"], values, organisation_id=await organisation_of(state),
+                                 grant_id=state.get("consent_grant_id"), prescription_id=pid)
+                    stored_any = True
+                    continue
+                except access.AccessDenied:
+                    pass
+            await audit(state, actor, f"patient.{key}_reported", entity=f"prescription:{pid}",
+                        note="Reported by the patient at the counter; used for this review only.",
+                        after={key: [getattr(v, "substance", None) or getattr(v, "name", None) for v in values]})
+        if stored_any:
+            refreshed = await read_patient(state)
+            snapshot = {**refreshed.snapshot(), **{k: snapshot[k] for k in reported}}
+        if reported:
+            await repo.update_prescription(db, pid, patient_snapshot=snapshot)
 
         await audit(state, actor, "extraction.confirmed", note=payload.note,
                     after={"lines": len(new_items), "corrections": corrections})
@@ -259,6 +313,7 @@ def build_nodes(rt: Runtime) -> dict[str, Any]:
         await repo.mark_timing(db, pid, "confirmed")
         return {
             "extraction": extraction.model_dump(mode="json"),
+            "patient_snapshot": snapshot,
             "confirm_rounds": state.get("confirm_rounds", 0) + 1,
             "changed_name_lines": changed_names,
             "reconfirm_reason": None,

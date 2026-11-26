@@ -91,3 +91,41 @@ def brand_of(kb, label: str) -> str:
     drugs = [d for d in kb.drugs.values() if d.active_ingredients == label]
     assert drugs, f"no catalogue product for {label!r}"
     return drugs[0].brand_names[0]
+
+
+# --- database-backed API tests (skipped unless DATABASE_URL is set) ------------------
+
+@pytest.fixture(scope="session")
+def test_database_url() -> str:
+    import psycopg
+
+    base = os.environ.get("DATABASE_URL", "")
+    if not base:
+        pytest.skip("DATABASE_URL not set")
+    root, _, _name = base.rpartition("/")
+    try:
+        with psycopg.connect(base, autocommit=True, connect_timeout=5) as conn:
+            conn.execute("DROP DATABASE IF EXISTS pharmalens_test WITH (FORCE)")
+            conn.execute("CREATE DATABASE pharmalens_test")
+    except psycopg.OperationalError as exc:
+        pytest.skip(f"Postgres not reachable: {exc}")
+    return f"{root}/pharmalens_test"
+
+
+@pytest.fixture
+def settings(test_database_url, tmp_path):
+    from pharmalens.config import Settings
+
+    return Settings(
+        database_url=test_database_url,
+        pharmalens_data_dir=DATA_DIR,
+        pharmalens_upload_dir=tmp_path / "uploads",
+        extractor_provider="mock",
+        demo_staff_password="staff-pw",
+        demo_pharmacist_password="pharm-pw",
+        demo_admin_password="admin-pw-123",
+        demo_doctor_password="doctor-pw-123",
+        demo_patient_password="patient-pw-123",
+        session_secret="test-secret-test-secret-test-secret",
+        email_provider="console",
+    )

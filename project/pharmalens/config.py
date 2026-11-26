@@ -20,8 +20,40 @@ class Settings(BaseSettings):
     session_secret: str = "dev-only-secret-change-me"
     cookie_secure: bool = False
     session_hours: int = 12
+    access_token_minutes: int = 15  # mobile apps
+    refresh_token_days: int = 30
     demo_staff_password: str = "staff"
     demo_pharmacist_password: str = "pharmacist"
+    demo_admin_password: str = "admin"
+    demo_doctor_password: str = "doctor"
+    demo_patient_password: str = "patient"
+    # Seed the demo organisation, demo accounts and standing consent for fixture patients.
+    seed_demo: bool = True
+
+    # Keyed hash for NIC lookup and the key that encrypts stored NICs (a Fernet key).
+    # The defaults are for development only; production must set both.
+    nic_hash_key: str = "dev-only-nic-hash-key-change-me"
+    data_encryption_key: str = "ZGV2LW9ubHktZGF0YS1rZXktY2hhbmdlLW1lLTMyYiE="
+    admin_mfa: bool = True
+
+    # Email: "console" logs messages (and keeps them in memory for tests); "smtp" sends them.
+    email_provider: str = "console"
+    email_from: str = "PharmaLens <no-reply@pharmalens.local>"
+    smtp_host: str = ""
+    smtp_port: int = 587
+    smtp_username: str = ""
+    smtp_password: str = ""
+    smtp_starttls: bool = True
+
+    # Consent
+    otp_minutes: int = 5
+    otp_max_attempts: int = 5
+    consent_request_minutes: int = 15
+    dispense_grant_hours: int = 24
+    consult_grant_hours_max: int = 24 * 90
+    consent_requests_per_member_hour: int = 30
+    consent_requests_per_org_hour: int = 200
+    licence_upload_max_bytes: int = 10 * 1024 * 1024
 
     extractor_provider: str = "mock"
     anthropic_api_key: str = ""

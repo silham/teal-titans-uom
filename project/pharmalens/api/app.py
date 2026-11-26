@@ -13,10 +13,11 @@ from ..graph.build import build_graph
 from ..graph.nodes import Runtime
 from ..graph.runner import GraphRunner
 from ..kb.loader import load_kb
+from ..notify import Notifier, get_email_sender
 from ..store import repo
 from ..store.db import Database
 from ..store.seed import seed
-from .routes import router
+from .routers import admin, auth, consent, me, organisations, prescriptions
 
 log = logging.getLogger("pharmalens")
 
@@ -29,8 +30,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         kb = load_kb(settings.data_dir)  # fails fast on inconsistent reference data
         db = Database(settings.database_url)
         await db.open()
-        await db.apply_schema()
+        applied = await db.migrate()
+        if applied:
+            log.info("applied migrations %s", ", ".join(applied))
         await seed(db, kb, settings)
+        notifier = Notifier(get_email_sender(settings))
 
         checkpointer = AsyncPostgresSaver(db.pool)  # type: ignore[arg-type]
         await checkpointer.setup()
@@ -38,6 +42,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         runner = GraphRunner(build_graph(runtime, checkpointer), runtime)
 
         app.state.settings, app.state.kb, app.state.db, app.state.runner = settings, kb, db, runner
+        app.state.notifier = notifier
         app.state.ready = True
 
         # Runs that were mid-step when the API stopped continue from their last checkpoint.
@@ -50,16 +55,18 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         finally:
             app.state.ready = False
             await runner.shutdown()
+            await notifier.drain()
             await db.close()
 
     app = FastAPI(
         title="PharmaLens API",
         description="Pharmacist-in-the-loop prescription safety assistant. Prototype; synthetic data only.",
-        version="0.1.0",
+        version="0.2.0",
         lifespan=lifespan,
     )
     app.state.ready = False
-    app.include_router(router)
+    for module in (auth, prescriptions, consent, organisations, admin, me):
+        app.include_router(module.router)
 
     @app.get("/healthz", include_in_schema=False)
     async def healthz() -> dict[str, object]:
