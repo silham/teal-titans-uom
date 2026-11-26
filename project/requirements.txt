@@ -9,4 +9,4 @@ pyjwt>=2.8,<3
 pillow>=10.3
 langgraph==1.2.24
 langgraph-checkpoint-postgres==3.2.1
-anthropic>=0.40
+anthropic>=2.14,<3

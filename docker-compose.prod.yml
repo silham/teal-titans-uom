@@ -1,0 +1,48 @@
+# Hosted deployment overlay: adds Caddy (automatic HTTPS) in front of web and api.
+#
+#   docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
+#
+# Requires in .env: PL_DOMAIN (DNS pointing at this server), strong SESSION_SECRET,
+# POSTGRES_PASSWORD, DEMO_*_PASSWORD, and COOKIE_SECURE=true.
+# Keep EXTRACTOR_PROVIDER=mock unless you accept that uploaded images go to a third party.
+
+services:
+  db:
+    ports: !reset []
+    restart: unless-stopped
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+
+  api:
+    ports: !reset []
+    restart: unless-stopped
+    environment:
+      COOKIE_SECURE: "true"
+      # A hosted copy must never start with the development defaults.
+      SESSION_SECRET: ${SESSION_SECRET:?set SESSION_SECRET in .env}
+      DEMO_STAFF_PASSWORD: ${DEMO_STAFF_PASSWORD:?set DEMO_STAFF_PASSWORD in .env}
+      DEMO_PHARMACIST_PASSWORD: ${DEMO_PHARMACIST_PASSWORD:?set DEMO_PHARMACIST_PASSWORD in .env}
+
+  web:
+    ports: !reset []
+    restart: unless-stopped
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    environment:
+      PL_DOMAIN: ${PL_DOMAIN:?set PL_DOMAIN in .env}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - web
+      - api
+
+volumes:
+  caddy_data:
+  caddy_config:

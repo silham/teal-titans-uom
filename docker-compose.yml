@@ -1,0 +1,65 @@
+# PharmaLens local stack: `cp .env.example .env && docker compose up --build`
+# Web: http://localhost:${PL_WEB_PORT:-3100}   API: http://localhost:${PL_API_PORT:-8100}/healthz
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-pharmalens}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-pharmalens}
+      POSTGRES_DB: ${POSTGRES_DB:-pharmalens}
+    ports:
+      - "127.0.0.1:${PL_DB_PORT:-55432}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  api:
+    build:
+      context: .
+      dockerfile: project/Dockerfile
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-pharmalens}:${POSTGRES_PASSWORD:-pharmalens}@db:5432/${POSTGRES_DB:-pharmalens}
+      SESSION_SECRET: ${SESSION_SECRET:-dev-only-secret-change-me}
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
+      DEMO_STAFF_PASSWORD: ${DEMO_STAFF_PASSWORD:-staff}
+      DEMO_PHARMACIST_PASSWORD: ${DEMO_PHARMACIST_PASSWORD:-pharmacist}
+      EXTRACTOR_PROVIDER: ${EXTRACTOR_PROVIDER:-mock}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      ANTHROPIC_MODEL: ${ANTHROPIC_MODEL:-}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      OPENAI_MODEL: ${OPENAI_MODEL:-}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_MODEL: ${GEMINI_MODEL:-}
+      EXTRACTION_DAILY_CAP: ${EXTRACTION_DAILY_CAP:-50}
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${PL_API_PORT:-8100}:8000"
+    volumes:
+      - uploads:/app/uploads
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/healthz')"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  web:
+    build:
+      context: ./web
+      args:
+        API_INTERNAL_URL: http://api:8000
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${PL_WEB_PORT:-3100}:3000"
+
+volumes:
+  pgdata:
+  uploads:
