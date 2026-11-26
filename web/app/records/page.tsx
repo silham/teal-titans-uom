@@ -1,0 +1,102 @@
+"use client";
+
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useCallback, useEffect, useState } from "react";
+import ConsentLookup from "@/components/ConsentLookup";
+import Shell, { useSession } from "@/components/Shell";
+import { api, formatTime } from "@/lib/api";
+import { SCOPE_LABEL } from "@/lib/labels";
+import type { ConsentRequest } from "@/lib/types";
+
+interface Consented { patient_id: string; name: string; grant_id: string; purpose: string; scope: string[]; expires_at: string; method: string }
+
+const DURATIONS: [number, string][] = [[24, "24 hours"], [24 * 7, "7 days"], [24 * 30, "30 days"], [24 * 90, "90 days"]];
+
+function Patients() {
+  const { user } = useSession();
+  const router = useRouter();
+  const clinic = user.organisation?.kind === "clinic";
+  const [rows, setRows] = useState<Consented[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [scope, setScope] = useState<string[]>(["allergies", "active_medications", "history"]);
+  const [hours, setHours] = useState(24 * 30);
+
+  useEffect(() => {
+    api<Consented[]>("/records").then(setRows).catch((err) => { setError(err.message); setRows([]); });
+  }, []);
+
+  const approved = useCallback((request: ConsentRequest) => {
+    if (request.patient) router.push(`/records/${request.patient.patient_id}`);
+  }, [router]);
+
+  return (
+    <div className="stack">
+      <div>
+        <h1>Patients</h1>
+        <p className="muted">
+          Patients who have given {clinic ? "your clinic consent for consultation" : "your pharmacy consent"} that is still in force.
+          There is no way to search or browse other patients. Each time you open a record it is logged, and the patient can see it.
+        </p>
+      </div>
+      {error && <div className="notice error" role="alert">{error}</div>}
+
+      <section className="card stack" aria-labelledby="ask-title">
+        <div>
+          <h2 id="ask-title" style={{ marginBottom: "0.2rem" }}>Ask a patient for access</h2>
+          <p className="muted small" style={{ margin: 0 }}>
+            Enter the patient&apos;s NIC number. They approve in the PharmaLens app, choosing what to share, or read you the code from their email.
+          </p>
+        </div>
+        {clinic && (
+          <div className="form-grid">
+            <fieldset>
+              <legend>What to ask for</legend>
+              {Object.entries(SCOPE_LABEL).map(([key, label]) => (
+                <label key={key} className="choice">
+                  <input type="checkbox" checked={scope.includes(key)}
+                    onChange={(e) => setScope(e.target.checked ? [...scope, key] : scope.filter((s) => s !== key))} />
+                  {label}
+                </label>
+              ))}
+            </fieldset>
+            <div>
+              <label htmlFor="duration">For how long</label>
+              <select id="duration" value={hours} onChange={(e) => setHours(Number(e.target.value))}>
+                {DURATIONS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+              </select>
+              <p className="muted small">Ask only for what the consultation needs. The patient can share less, and can stop access at any time.</p>
+            </div>
+          </div>
+        )}
+        {(!clinic || scope.length > 0) && (
+          <ConsentLookup key={clinic ? `${scope.join(",")}-${hours}` : "dispense"} purpose={clinic ? "consult" : "dispense"}
+            scope={clinic ? scope : undefined} durationHours={clinic ? hours : undefined} onApproved={approved} />
+        )}
+      </section>
+
+      <section className="card flush" aria-labelledby="list-title">
+        <div className="card-head"><h2 id="list-title" style={{ margin: 0 }}>Consent in force</h2></div>
+        <table>
+          <thead><tr><th>Patient</th><th>Shared</th><th>Until</th><th aria-label="Open" /></tr></thead>
+          <tbody>
+            {rows === null && <tr><td colSpan={4} className="muted">Loading…</td></tr>}
+            {rows?.length === 0 && <tr><td colSpan={4} className="muted">No patient has given consent that is still in force.</td></tr>}
+            {rows?.map((r) => (
+              <tr key={r.grant_id}>
+                <td>{r.name}<div className="muted small">{r.method === "demo" ? "Standing demo consent" : r.method === "otp" ? "Code given in person" : "Approved in the app"}</div></td>
+                <td className="small">{r.scope.map((s) => SCOPE_LABEL[s] ?? s).join(", ")}</td>
+                <td className="small">{formatTime(r.expires_at)}</td>
+                <td><Link className="button" href={`/records/${r.patient_id}`}>Open record</Link></td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </section>
+    </div>
+  );
+}
+
+export default function Page() {
+  return <Shell><Patients /></Shell>;
+}

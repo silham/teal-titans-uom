@@ -1,0 +1,85 @@
+"""Runtime configuration, read from the environment."""
+
+from __future__ import annotations
+
+from functools import lru_cache
+from pathlib import Path
+
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+_REPO_ROOT = Path(__file__).resolve().parents[2]
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(env_file=None, extra="ignore")
+
+    database_url: str = "postgresql://pharmalens:pharmalens@localhost:55432/pharmalens"
+    pharmalens_data_dir: Path = _REPO_ROOT / "data"
+    pharmalens_upload_dir: Path = _REPO_ROOT / "uploads"
+
+    session_secret: str = "dev-only-secret-change-me"
+    cookie_secure: bool = False
+    session_hours: int = 12
+    access_token_minutes: int = 15  # mobile apps
+    refresh_token_days: int = 30
+    demo_staff_password: str = "staff"
+    demo_pharmacist_password: str = "pharmacist"
+    demo_admin_password: str = "admin"
+    demo_doctor_password: str = "doctor"
+    demo_patient_password: str = "patient"
+    # Seed the demo organisation, demo accounts and standing consent for fixture patients.
+    seed_demo: bool = True
+
+    # Keyed hash for NIC lookup and the key that encrypts stored NICs (a Fernet key).
+    # The defaults are for development only; production must set both.
+    nic_hash_key: str = "dev-only-nic-hash-key-change-me"
+    data_encryption_key: str = "ZGV2LW9ubHktZGF0YS1rZXktY2hhbmdlLW1lLTMyYiE="
+    admin_mfa: bool = True
+
+    # Email: "console" logs messages (and keeps them in memory for tests); "smtp" sends them.
+    email_provider: str = "console"
+    email_from: str = "PharmaLens <no-reply@pharmalens.local>"
+    smtp_host: str = ""
+    smtp_port: int = 587
+    smtp_username: str = ""
+    smtp_password: str = ""
+    smtp_starttls: bool = True
+
+    # Consent
+    otp_minutes: int = 5
+    otp_max_attempts: int = 5
+    consent_request_minutes: int = 15
+    dispense_grant_hours: int = 24
+    consult_grant_hours_max: int = 24 * 90
+    # A dispensed medicine with no stated duration counts as current for this long (a refill renews it).
+    dispensed_medicine_days: int = 30
+    consent_requests_per_member_hour: int = 30
+    consent_requests_per_org_hour: int = 200
+    # Per NIC: requests per organisation per day, and wrong codes across all organisations per day.
+    consent_requests_per_nic_day: int = 5
+    consent_code_failures_per_nic_day: int = 10
+    licence_upload_max_bytes: int = 10 * 1024 * 1024
+
+    extractor_provider: str = "mock"
+    anthropic_api_key: str = ""
+    anthropic_model: str = ""
+    openai_api_key: str = ""
+    openai_model: str = ""
+    gemini_api_key: str = ""
+    gemini_model: str = ""
+    extraction_daily_cap: int = 50
+    # Longest image edge sent to a provider; boxes are returned in these pixels.
+    extraction_max_edge: int = 1568
+
+    @property
+    def data_dir(self) -> Path:
+        return Path(self.pharmalens_data_dir)
+
+    @property
+    def upload_dir(self) -> Path:
+        return Path(self.pharmalens_upload_dir)
+
+
+@lru_cache
+def get_settings() -> Settings:
+    return Settings()

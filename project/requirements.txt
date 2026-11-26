@@ -1,2 +1,15 @@
-# PharmaLens - placeholder
-# Dependencies will be added as implementation begins.
+# PharmaLens API runtime dependencies (Python 3.12, see project/Dockerfile).
+fastapi>=0.115,<1
+uvicorn[standard]>=0.30,<1
+pydantic>=2.7,<3
+pydantic-settings>=2.3,<3
+psycopg[binary,pool]>=3.2,<4
+python-multipart>=0.0.9
+pyjwt>=2.8,<3
+pillow>=10.3
+langgraph==1.2.24
+langgraph-checkpoint-postgres==3.2.1
+anthropic>=2.14,<3
+openai>=3.60,<4
+google-genai>=3.6,<4
+cryptography>=42

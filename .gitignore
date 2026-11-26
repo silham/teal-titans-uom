@@ -1,0 +1,29 @@
+# Secrets and local config
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.venv/
+venv/
+*.egg-info/
+
+# Node
+node_modules/
+.next/
+out/
+
+# Runtime data
+uploads/
+*.log
+.DS_Store
+
+# Test images that may show real people; keep them out of the repository
+data/prescriptions/handwritten/*.jpg
+data/prescriptions/handwritten/*.jpeg
+data/prescriptions/handwritten/*.webp
+data/prescriptions/handwritten/*.png

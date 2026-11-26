@@ -24,23 +24,56 @@ PharmaLens is a pharmacist-in-the-loop intelligence layer that identifies potent
 | AI | Document vision + structured extraction |
 | Safety engine | Deterministic rules over curated, pharmacist-reviewed reference data |
 
+## Run it
+
+Needs Docker. Everything else runs in containers.
+
+```bash
+cp .env.example .env     # set SESSION_SECRET and the two demo passwords
+make up                  # or: docker compose up -d --build
+```
+
+Open http://localhost:3100 and sign in as `staff`, `pharmacist`, `doctor`, `admin` or `patient` (passwords from `.env`; the administrator's sign-in code and other emails appear in the API log: `docker compose logs -f api`).
+
+**Demo case:** as `staff`, choose *New prescription*, open *Demo: synthetic patients* and use *Nimal Perera* (recorded penicillin allergy; the demo pharmacy holds standing consent), then upload `data/fixtures/prescriptions/rx_f001.png`. Confirm the highlighted medicine and strength. Then sign in as `pharmacist`: the major allergy alert appears beside the line with its source and the region of the prescription it refers to. Approval is blocked until the alert is overridden with a reason or escalated. The audit trail at the bottom records each step.
+
+```bash
+make test       # all tests (rules engine, API end to end against Postgres)
+make eval       # screening-only evaluation; results go to docs/research/eval_results/
+```
+
+By default the prescription reader is an offline mock that recognises the bundled sample images. To read other images with a model, set `EXTRACTOR_PROVIDER` to `anthropic`, `openai` or `gemini` in `.env`, together with that provider's model ID and API key (`ANTHROPIC_MODEL` / `ANTHROPIC_API_KEY`, `OPENAI_MODEL` / `OPENAI_API_KEY`, `GEMINI_MODEL` / `GEMINI_API_KEY`). Images are then sent to an external service, so use synthetic prescriptions only.
+
 ## Repository layout
 
 ```
 .
-├── project/
-│   ├── main.py              # application entry point (placeholder)
-│   └── requirements.txt     # Python dependencies (placeholder)
-├── README.md
+├── docker-compose.yml          # db + api + web
+├── docker-compose.prod.yml     # hosted overlay (Caddy, HTTPS)
+├── Makefile
+├── project/                    # FastAPI + LangGraph backend
+│   ├── main.py
+│   ├── db/migrations/          # numbered SQL migrations, applied at start-up
+│   ├── pharmalens/             # contracts, kb, rules, agents, extraction, graph, api, store, eval
+│   └── tests/
+├── web/                        # Next.js pharmacist dashboard
+├── scripts/                    # fixture image generator
+├── data/
+│   ├── drug_catalogue.csv      # 50-drug catalogue (Shazan)
+│   ├── abbreviations.json      # machine-readable abbreviation glossary
+│   ├── rules/                  # interactions, allergy classes, duplicates, engine_policy (provisional)
+│   └── fixtures/               # development placeholders for patients, test cases and images
 └── docs/
-    ├── Proposal.docx        # full project proposal
-    ├── TEAM_PLAN.md         # team task split: planning, research, data gathering
-    ├── Workflow.md          # pharmacist workflow & agent architecture
-    └── PROJECT_DETAILS.md   # scope, delivery plan, evaluation, safety
+    ├── ARCHITECTURE.md         # how the system is built
+    ├── DATA_CONTRACTS.md       # shared data shapes and how the rule files are read
+    ├── Workflow.md, PROJECT_DETAILS.md, TEAM_PLAN.md, Proposal.docx
+    └── research/               # research drafts and eval_results/
 ```
 
 ## Documentation
 
+- [Architecture](docs/ARCHITECTURE.md) — components, the five agents, the workflow graph, decision rules, known limits
+- [Data contracts](docs/DATA_CONTRACTS.md) — data shapes, how the rule files are read, open questions for the team
 - [Workflow](docs/Workflow.md) — the five-stage workflow and the agents behind it
 - [Project details](docs/PROJECT_DETAILS.md) — problem, objectives, implementation, evaluation, safety boundaries
 - [Team plan](docs/TEAM_PLAN.md) — who owns which planning, research and data-gathering tasks
@@ -48,4 +81,9 @@ PharmaLens is a pharmacist-in-the-loop intelligence layer that identifies potent
 
 ## Status
 
-Early stage — `project/` contains placeholders only.
+Working prototype of the full five-stage workflow, with these caveats:
+
+- Patients, test cases and prescription images under `data/fixtures/` are engineering placeholders until the team's real synthetic sets arrive.
+- Severities for allergy and duplicate rules and a few thresholds are provisional (`data/rules/engine_policy.csv`) and await clinical-advisor sign-off.
+- The Claude, OpenAI and Gemini image readers are implemented and tested against fake clients, but none has yet been run against its live API; no accuracy figures exist for real or handwritten prescriptions.
+- Evaluation figures so far come from the fixture set, which the same person wrote as the engine. They show the pipeline works, not that the ruleset is clinically complete.

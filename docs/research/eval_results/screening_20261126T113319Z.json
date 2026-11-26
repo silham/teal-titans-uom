@@ -1,0 +1,1323 @@
+{
+  "mode": "screening",
+  "generated_at": "2026-11-26T11:33:19+00:00",
+  "kb_version": "c10b64e398e9",
+  "datasets": {
+    "patients": {
+      "path": "fixtures/patients.json",
+      "is_fixture": true,
+      "sha256": "f301b15ff8f1"
+    },
+    "test_cases": {
+      "path": "fixtures/test_cases.json",
+      "is_fixture": true,
+      "sha256": "ac1ca6331f43"
+    },
+    "labels": {
+      "path": "fixtures/prescriptions/labels.json",
+      "is_fixture": true,
+      "sha256": "cfebed8d80f9"
+    }
+  },
+  "cases_run": 26,
+  "summary": {
+    "M3_high_risk_detection": {
+      "hits": 14,
+      "total": 14,
+      "percent": 100.0,
+      "text": "14 of 14"
+    },
+    "M3_all_expected_findings": {
+      "hits": 21,
+      "total": 21,
+      "percent": 100.0,
+      "text": "21 of 21"
+    },
+    "M4_severity_agreement": {
+      "hits": 21,
+      "total": 21,
+      "percent": 100.0,
+      "text": "21 of 21"
+    },
+    "M5a_unexpected_findings": {
+      "hits": 0,
+      "total": 20,
+      "percent": 0.0,
+      "text": "0 of 20"
+    },
+    "M5b_clean_cases_alerted": {
+      "hits": 0,
+      "total": 7,
+      "percent": 0.0,
+      "text": "0 of 7"
+    },
+    "M6_evidence_linkage": {
+      "hits": 20,
+      "total": 20,
+      "percent": 100.0,
+      "text": "20 of 20"
+    },
+    "M8_escalation_on_missing_info": {
+      "hits": 3,
+      "total": 3,
+      "percent": 100.0,
+      "text": "3 of 3"
+    },
+    "outcome_agreement": {
+      "hits": 26,
+      "total": 26,
+      "percent": 100.0,
+      "text": "26 of 26"
+    }
+  },
+  "targets": {
+    "M3_high_risk_detection": {
+      "target": ">= 100%",
+      "met": true
+    },
+    "M4_severity_agreement": {
+      "target": ">= 100%",
+      "met": true
+    },
+    "M5a_unexpected_findings": {
+      "target": "<= 10%",
+      "met": true
+    },
+    "M5b_clean_cases_alerted": {
+      "target": "<= 0%",
+      "met": true
+    },
+    "M6_evidence_linkage": {
+      "target": ">= 100%",
+      "met": true
+    },
+    "M8_escalation_on_missing_info": {
+      "target": ">= 100%",
+      "met": true
+    }
+  },
+  "failures": [],
+  "limits": [
+    "Synthetic data only.",
+    "Test cases were written by the same team that wrote the rules, so these figures show the pipeline works, not that the ruleset is clinically complete.",
+    "50-drug catalogue; no real pharmacy workflow; no external validation.",
+    "Severities for allergy and duplicate rules are provisional (data/rules/engine_policy.csv)."
+  ],
+  "cases": [
+    {
+      "case_id": "tc_f001",
+      "category": "allergy",
+      "expected_outcome": "alert",
+      "outcome": "alert",
+      "findings": [
+        {
+          "finding_id": "f1",
+          "type": "allergy",
+          "types": [
+            "allergy"
+          ],
+          "disposition": "alert",
+          "severity": "major",
+          "rule_refs": [
+            "penicillin"
+          ],
+          "subjects": [
+            "Amoxicillin"
+          ],
+          "item_ids": [
+            "rx:1"
+          ],
+          "match_kind": "trigger",
+          "what": "Allergy conflict: Amoxil (Amoxicillin) is in this class; patient has a recorded Penicillin allergy",
+          "why": "All penicillins share the beta-lactam core and must be avoided. Cephalosporin cross-reactivity is low overall (~1-2%) but higher with 1st-generation agents that share an R1 side chain (e.g. cephalexin vs amoxicillin/ampicillin).",
+          "action": "Avoid all penicillins. For cephalosporins use caution, prefer those without a shared side chain, and route to pharmacist review; this is the penicillin-allergy -> amoxicillin demo case.",
+          "sources": [
+            "openFDA label: amoxicillin (Contraindications/Warnings); AAAAI drug allergy guidance"
+          ],
+          "evidence": [
+            {
+              "kind": "rule",
+              "ref": "penicillin",
+              "text": "Allergy class penicillin: All penicillins share the beta-lactam core and must be avoided. Cephalosporin cross-reactivity is low overall (~1-2%) but higher with 1st-generation agents that share an R1 side chain (e.g. cephalexin vs amoxicillin/ampicillin).",
+              "raw_text": null,
+              "bbox": null
+            },
+            {
+              "kind": "prescription_line",
+              "ref": "rx:1",
+              "text": "Line 1: Amoxil 500 mg 1 TDS 5 days",
+              "raw_text": "Amoxil 500 mg 1 TDS 5 days",
+              "bbox": null
+            },
+            {
+              "kind": "patient_record",
+              "ref": "allergy:Penicillin",
+              "text": "Recorded allergy: Penicillin (reaction: rash)",
+              "raw_text": null,
+              "bbox": null
+            }
+          ],
+          "uncertainty": [],
+          "kb_version": "c10b64e398e9"
+        }
+      ]
+    },
+    {
+      "case_id": "tc_f002",
+      "category": "allergy",
+      "expected_outcome": "alert",
+      "outcome": "alert",
+      "findings": [
+        {
+          "finding_id": "f1",
+          "type": "allergy",
+          "types": [
+            "allergy"
+          ],
+          "disposition": "alert",
+          "severity": "moderate",
+          "rule_refs": [
+            "penicillin"
+          ],
+          "subjects": [
+            "Cephalexin"
+          ],
+          "item_ids": [
+            "rx:1"
+          ],
+          "match_kind": "cross_reactive",
+          "what": "Allergy conflict: Ceporex (Cephalexin) may cross-react; patient has a recorded Penicillin allergy",
+          "why": "All penicillins share the beta-lactam core and must be avoided. Cephalosporin cross-reactivity is low overall (~1-2%) but higher with 1st-generation agents that share an R1 side chain (e.g. cephalexin vs amoxicillin/ampicillin).",
+          "action": "Avoid all penicillins. For cephalosporins use caution, prefer those without a shared side chain, and route to pharmacist review; this is the penicillin-allergy -> amoxicillin demo case.",
+          "sources": [
+            "openFDA label: amoxicillin (Contraindications/Warnings); AAAAI drug allergy guidance"
+          ],
+          "evidence": [
+            {
+              "kind": "rule",
+              "ref": "penicillin",
+              "text": "Allergy class penicillin: All penicillins share the beta-lactam core and must be avoided. Cephalosporin cross-reactivity is low overall (~1-2%) but higher with 1st-generation agents that share an R1 side chain (e.g. cephalexin vs amoxicillin/ampicillin).",
+              "raw_text": null,
+              "bbox": null
+            },
+            {
+              "kind": "prescription_line",
+              "ref": "rx:1",
+              "text": "Line 1: Ceporex 500 mg 1 QDS 7 days",
+              "raw_text": "Ceporex 500 mg 1 QDS 7 days",
+              "bbox": null
+            },
+            {
+              "kind": "patient_record",
+              "ref": "allergy:Penicillin",
+              "text": "Recorded allergy: Penicillin (reaction: rash)",
+              "raw_text": null,
+              "bbox": null
+            }
+          ],
+          "uncertainty": [],
+          "kb_version": "c10b64e398e9"
+        }
+      ]
+    },
+    {
+      "case_id": "tc_f003",
+      "category": "allergy",
+      "expected_outcome": "alert",
+      "outcome": "alert",
+      "findings": [
+        {
+          "finding_id": "f1",
+          "type": "allergy",
+          "types": [
+            "allergy"
+          ],
+          "disposition": "alert",
+          "severity": "major",
+          "rule_refs": [
+            "nsaid"
+          ],
+          "subjects": [
+            "Ibuprofen"
+          ],
+          "item_ids": [
+            "rx:1"
+          ],
+          "match_kind": "trigger",
+          "what": "Allergy conflict: Brufen (Ibuprofen) is in this class; patient has a recorded NSAIDs allergy",
+          "why": "In NSAID-exacerbated respiratory disease or NSAID-induced urticaria/angioedema, reactions are typically a class effect across COX-1 inhibitors.",
+          "action": "Avoid all non-selective NSAIDs including aspirin; prefer paracetamol; route to pharmacist review.",
+          "sources": [
+            "openFDA label: ibuprofen (Contraindications/Warnings); BNF"
+          ],
+          "evidence": [
+            {
+              "kind": "rule",
+              "ref": "nsaid",
+              "text": "Allergy class nsaid: In NSAID-exacerbated respiratory disease or NSAID-induced urticaria/angioedema, reactions are typically a class effect across COX-1 inhibitors.",
+              "raw_text": null,
+              "bbox": null
+            },
+            {
+              "kind": "prescription_line",
+              "ref": "rx:1",
+              "text": "Line 1: Brufen 400 mg 1 TDS 5 days",
+              "raw_text": "Brufen 400 mg 1 TDS 5 days",
+              "bbox": null
+            },
+            {
+              "kind": "patient_record",
+              "ref": "allergy:NSAIDs",
+              "text": "Recorded allergy: NSAIDs (reaction: wheeze)",
+              "raw_text": null,
+              "bbox": null
+            }
+          ],
+          "uncertainty": [],
+          "kb_version": "c10b64e398e9"
+        },
+        {
+          "finding_id": "f2",
+          "type": "interaction",
+          "types": [
+            "interaction"
+          ],
+          "disposition": "alert",
+          "severity": "moderate",
+          "rule_refs": [
+            "I013"
+          ],
+          "subjects": [
+            "Ibuprofen",
+            "Lisinopril"
+          ],
+          "item_ids": [
+            "rx:1",
+            "active:1"
+          ],
+          "match_kind": null,
+          "what": "Moderate interaction: Brufen (Ibuprofen) with Lisinopril [current medicine]",
+          "why": "NSAID reduces antihypertensive effect and with diuretic risks acute kidney injury (triple whammy)",
+          "action": "Monitor blood pressure and renal function; avoid with diuretic + dehydration",
+          "sources": [
+            "openFDA label: lisinopril (Drug Interactions)"
+          ],
+          "evidence": [
+            {
+              "kind": "rule",
+              "ref": "I013",
+              "text": "Lisinopril + Ibuprofen: NSAID reduces antihypertensive effect and with diuretic risks acute kidney injury (triple whammy)",
+              "raw_text": null,
+              "bbox": null
+            },
+            {
+              "kind": "prescription_line",
+              "ref": "rx:1",
+              "text": "Line 1: Brufen 400 mg 1 TDS 5 days",
+              "raw_text": "Brufen 400 mg 1 TDS 5 days",
+              "bbox": null
+            },
+            {
+              "kind": "patient_record",
+              "ref": "active:1",
+              "text": "Current medicine: Lisinopril 10 mg 1 OD",
+              "raw_text": null,
+              "bbox": null
+            }
+          ],
+          "uncertainty": [],
+          "kb_version": "c10b64e398e9"
+        }
+      ]
+    },
+    {
+      "case_id": "tc_f004",
+      "category": "allergy",
+      "expected_outcome": "alert",
+      "outcome": "alert",
+      "findings": [
+        {
+          "finding_id": "f1",
+          "type": "allergy",
+          "types": [
+            "allergy"
+          ],
+          "disposition": "alert",
+          "severity": "major",
+          "rule_refs": [
+            "sulfonamide_antibiotic"
+          ],
+          "subjects": [
+            "Sulfamethoxazole + Trimethoprim"
+          ],
+          "item_ids": [
+            "rx:1"
+          ],
+          "match_kind": "trigger",
+          "what": "Allergy conflict: Septrin (Sulfamethoxazole + Trimethoprim) is in this class; patient has a recorded Sulfa allergy",
+          "why": "Allergy is to the antibiotic (arylamine) sulfonamides. Cross-reactivity with non-antibiotic sulfonamides (furosemide, hydrochlorothiazide, glibenclamide) is NOT well supported and should not be assumed.",
+          "action": "Avoid sulfonamide antibiotics. Do not auto-block thiazides/loop diuretics/sulfonylureas on this basis; flag for review if the patient reports a reaction to those.",
+          "sources": [
+            "openFDA label: sulfamethoxazole-trimethoprim (Contraindications); BNF"
+          ],
+          "evidence": [
+            {
+              "kind": "rule",
+              "ref": "sulfonamide_antibiotic",
+              "text": "Allergy class sulfonamide_antibiotic: Allergy is to the antibiotic (arylamine) sulfonamides. Cross-reactivity with non-antibiotic sulfonamides (furosemide, hydrochlorothiazide, glibenclamide) is NOT well supported and should not be assumed.",
+              "raw_text": null,
+              "bbox": null
+            },
+            {
+              "kind": "prescription_line",
+              "ref": "rx:1",
+              "text": "Line 1: Septrin 800 mg/160 mg 1 BD 7 days",
+              "raw_text": "Septrin 800 mg/160 mg 1 BD 7 days",
+              "bbox": null
+            },
+            {
+              "kind": "patient_record",
+              "ref": "allergy:Sulfa",
+              "text": "Recorded allergy: Sulfa (reaction: hives)",
+              "raw_text": null,
+              "bbox": null
+            }
+          ],
+          "uncertainty": [],
+          "kb_version": "c10b64e398e9"
+        }
+      ]
+    },
+    {
+      "case_id": "tc_f026",
+      "category": "allergy",
+      "expected_outcome": "requires_review",
+      "outcome": "requires_review",
+      "findings": [
+        {
+          "finding_id": "f1",
+          "type": "allergy",
+          "types": [
+            "allergy"
+          ],
+          "disposition": "requires_review",
+          "severity": null,
+          "rule_refs": [
+            "opioid"
+          ],
+          "subjects": [
+            "Tramadol"
+          ],
+          "item_ids": [
+            "rx:1"
+          ],
+          "match_kind": "trigger",
+          "what": "Allergy conflict: Tramal (Tramadol) is in this class; patient has a recorded Codeine allergy",
+          "why": "Most reported opioid 'allergies' are predictable effects (nausea, histamine-related itch/flush) rather than true immune allergy. A documented true allergy should be taken seriously.",
+          "action": "Flag as requires-review: distinguish intolerance from true allergy before avoiding all opioids.",
+          "sources": [
+            "openFDA label: codeine/tramadol (Warnings); AAAAI"
+          ],
+          "evidence": [
+            {
+              "kind": "rule",
+              "ref": "opioid",
+              "text": "Allergy class opioid: Most reported opioid 'allergies' are predictable effects (nausea, histamine-related itch/flush) rather than true immune allergy. A documented true allergy should be taken seriously.",
+              "raw_text": null,
+              "bbox": null
+            },
+            {
+              "kind": "prescription_line",
+              "ref": "rx:1",
+              "text": "Line 1: Tramal 50 mg 1 TDS 3 days",
+              "raw_text": "Tramal 50 mg 1 TDS 3 days",
+              "bbox": null
+            },
+            {
+              "kind": "patient_record",
+              "ref": "allergy:Codeine",
+              "text": "Recorded allergy: Codeine (reaction: nausea and itching)",
+              "raw_text": null,
+              "bbox": null
+            }
+          ],
+          "uncertainty": [],
+          "kb_version": "c10b64e398e9"
+        }
+      ]
+    },
+    {
+      "case_id": "tc_f005",
+      "category": "interaction_major",
+      "expected_outcome": "alert",
+      "outcome": "alert",
+      "findings": [
+        {
+          "finding_id": "f1",
+          "type": "interaction",
+          "types": [
+            "interaction"
+          ],
+          "disposition": "alert",
+          "severity": "major",
+          "rule_refs": [
+            "I001"
+          ],
+          "subjects": [
+            "Ibuprofen",
+            "Warfarin"
+          ],
+          "item_ids": [
+            "rx:1",
+            "active:1"
+          ],
+          "match_kind": null,
+          "what": "Major interaction: Brufen (Ibuprofen) with Warfarin [current medicine]",
+          "why": "Additive bleeding risk plus NSAID GI mucosal injury; antiplatelet effect on top of anticoagulation",
+          "action": "Avoid if possible; if used, add gastroprotection and monitor INR and for bleeding",
+          "sources": [
+            "openFDA label: warfarin (Drug Interactions)"
+          ],
+          "evidence": [
+            {
+              "kind": "rule",
+              "ref": "I001",
+              "text": "Warfarin + Ibuprofen: Additive bleeding risk plus NSAID GI mucosal injury; antiplatelet effect on top of anticoagulation",
+              "raw_text": null,
+              "bbox": null
+            },
+            {
+              "kind": "prescription_line",
+              "ref": "rx:1",
+              "text": "Line 1: Brufen 400 mg 1 TDS 5 days",
+              "raw_text": "Brufen 400 mg 1 TDS 5 days",
+              "bbox": null
+            },
+            {
+              "kind": "patient_record",
+              "ref": "active:1",
+              "text": "Current medicine: Warfarin 5 mg 1 OD",
+              "raw_text": null,
+              "bbox": null
+            }
+          ],
+          "uncertainty": [],
+          "kb_version": "c10b64e398e9"
+        }
+      ]
+    },
+    {
+      "case_id": "tc_f006",
+      "category": "interaction_major",
+      "expected_outcome": "alert",
+      "outcome": "alert",
+      "findings": [
+        {
+          "finding_id": "f1",
+          "type": "interaction",
+          "types": [
+            "interaction"
+          ],
+          "disposition": "alert",
+          "severity": "contraindicated",
+          "rule_refs": [
+            "I008"
+          ],
+          "subjects": [
+            "Clarithromycin",
+            "Simvastatin"
+          ],
+          "item_ids": [
+            "rx:1",
+            "active:1"
+          ],
+          "match_kind": null,
+          "what": "Contraindicated interaction: Klacid (Clarithromycin) with Simvastatin [current medicine]",
+          "why": "Strong CYP3A4 inhibition raises simvastatin levels causing myopathy/rhabdomyolysis",
+          "action": "Contraindicated; suspend simvastatin during the macrolide course or use azithromycin",
+          "sources": [
+            "openFDA label: simvastatin (Contraindications)"
+          ],
+          "evidence": [
+            {
+              "kind": "rule",
+              "ref": "I008",
+              "text": "Simvastatin + Clarithromycin: Strong CYP3A4 inhibition raises simvastatin levels causing myopathy/rhabdomyolysis",
+              "raw_text": null,
+              "bbox": null
+            },
+            {
+              "kind": "prescription_line",
+              "ref": "rx:1",
+              "text": "Line 1: Klacid 500 mg 1 BD 7 days",
+              "raw_text": "Klacid 500 mg 1 BD 7 days",
+              "bbox": null
+            },
+            {
+              "kind": "patient_record",
+              "ref": "active:1",
+              "text": "Current medicine: Simvastatin 20 mg 1 nocte",
+              "raw_text": null,
+              "bbox": null
+            }
+          ],
+          "uncertainty": [],
+          "kb_version": "c10b64e398e9"
+        }
+      ]
+    },
+    {
+      "case_id": "tc_f007",
+      "category": "interaction_major",
+      "expected_outcome": "alert",
+      "outcome": "alert",
+      "findings": [
+        {
+          "finding_id": "f1",
+          "type": "interaction",
+          "types": [
+            "interaction"
+          ],
+          "disposition": "alert",
+          "severity": "contraindicated",
+          "rule_refs": [
+            "I018"
+          ],
+          "subjects": [
+            "Methotrexate",
+            "Sulfamethoxazole + Trimethoprim"
+          ],
+          "item_ids": [
+            "rx:1",
+            "active:1"
+          ],
+          "match_kind": null,
+          "what": "Contraindicated interaction: Septrin (Sulfamethoxazole + Trimethoprim) with Methotrexate [current medicine]",
+          "why": "Additive antifolate effect causes severe bone-marrow suppression",
+          "action": "Avoid the combination",
+          "sources": [
+            "openFDA label: methotrexate (Drug Interactions)"
+          ],
+          "evidence": [
+            {
+              "kind": "rule",
+              "ref": "I018",
+              "text": "Methotrexate + Sulfamethoxazole + Trimethoprim: Additive antifolate effect causes severe bone-marrow suppression",
+              "raw_text": null,
+              "bbox": null
+            },
+            {
+              "kind": "prescription_line",
+              "ref": "rx:1",
+              "text": "Line 1: Septrin 800 mg/160 mg 1 BD 5 days",
+              "raw_text": "Septrin 800 mg/160 mg 1 BD 5 days",
+              "bbox": null
+            },
+            {
+              "kind": "patient_record",
+              "ref": "active:1",
+              "text": "Current medicine: Methotrexate 2.5 mg 3 once weekly",
+              "raw_text": null,
+              "bbox": null
+            }
+          ],
+          "uncertainty": [],
+          "kb_version": "c10b64e398e9"
+        }
+      ]
+    },
+    {
+      "case_id": "tc_f008",
+      "category": "interaction_major",
+      "expected_outcome": "alert",
+      "outcome": "alert",
+      "findings": [
+        {
+          "finding_id": "f1",
+          "type": "interaction",
+          "types": [
+            "interaction"
+          ],
+          "disposition": "alert",
+          "severity": "major",
+          "rule_refs": [
+            "I010"
+          ],
+          "subjects": [
+            "Enalapril",
+            "Spironolactone"
+          ],
+          "item_ids": [
+            "rx:1",
+            "active:2"
+          ],
+          "match_kind": null,
+          "what": "Major interaction: Aldactone (Spironolactone) with Enalapril [current medicine]",
+          "why": "Additive potassium retention causes hyperkalaemia",
+          "action": "Monitor serum potassium and renal function; avoid in renal impairment",
+          "sources": [
+            "openFDA label: enalapril (Warnings/Drug Interactions)"
+          ],
+          "evidence": [
+            {
+              "kind": "rule",
+              "ref": "I010",
+              "text": "Enalapril + Spironolactone: Additive potassium retention causes hyperkalaemia",
+              "raw_text": null,
+              "bbox": null
+            },
+            {
+              "kind": "prescription_line",
+              "ref": "rx:1",
+              "text": "Line 1: Aldactone 25 mg 1 OD 1 month",
+              "raw_text": "Aldactone 25 mg 1 OD 1 month",
+              "bbox": null
+            },
+            {
+              "kind": "patient_record",
+              "ref": "active:2",
+              "text": "Current medicine: Enalapril 10 mg 1 OD",
+              "raw_text": null,
+              "bbox": null
+            }
+          ],
+          "uncertainty": [],
+          "kb_version": "c10b64e398e9"
+        }
+      ]
+    },
+    {
+      "case_id": "tc_f009",
+      "category": "interaction_major",
+      "expected_outcome": "alert",
+      "outcome": "alert",
+      "findings": [
+        {
+          "finding_id": "f1",
+          "type": "interaction",
+          "types": [
+            "interaction"
+          ],
+          "disposition": "alert",
+          "severity": "major",
+          "rule_refs": [
+            "I021"
+          ],
+          "subjects": [
+            "Ciprofloxacin",
+            "Theophylline"
+          ],
+          "item_ids": [
+            "rx:1",
+            "active:3"
+          ],
+          "match_kind": null,
+          "what": "Major interaction: Ciproxin (Ciprofloxacin) with Theophylline [current medicine]",
+          "why": "CYP1A2 inhibition raises theophylline levels causing toxicity (narrow therapeutic index)",
+          "action": "Avoid or monitor theophylline level and for toxicity",
+          "sources": [
+            "openFDA label: theophylline (Drug Interactions)"
+          ],
+          "evidence": [
+            {
+              "kind": "rule",
+              "ref": "I021",
+              "text": "Theophylline + Ciprofloxacin: CYP1A2 inhibition raises theophylline levels causing toxicity (narrow therapeutic index)",
+              "raw_text": null,
+              "bbox": null
+            },
+            {
+              "kind": "prescription_line",
+              "ref": "rx:1",
+              "text": "Line 1: Ciproxin 500 mg 1 BD 5 days",
+              "raw_text": "Ciproxin 500 mg 1 BD 5 days",
+              "bbox": null
+            },
+            {
+              "kind": "patient_record",
+              "ref": "active:3",
+              "text": "Current medicine: Theophylline 200 mg 1 BD",
+              "raw_text": null,
+              "bbox": null
+            }
+          ],
+          "uncertainty": [],
+          "kb_version": "c10b64e398e9"
+        }
+      ]
+    },
+    {
+      "case_id": "tc_f010",
+      "category": "interaction_moderate",
+      "expected_outcome": "alert",
+      "outcome": "alert",
+      "findings": [
+        {
+          "finding_id": "f1",
+          "type": "interaction",
+          "types": [
+            "interaction"
+          ],
+          "disposition": "alert",
+          "severity": "moderate",
+          "rule_refs": [
+            "I020"
+          ],
+          "subjects": [
+            "Clopidogrel",
+            "Omeprazole"
+          ],
+          "item_ids": [
+            "rx:1",
+            "active:1"
+          ],
+          "match_kind": null,
+          "what": "Moderate interaction: Losec (Omeprazole) with Clopidogrel [current medicine]",
+          "why": "CYP2C19 inhibition reduces conversion of clopidogrel to its active metabolite",
+          "action": "Prefer pantoprazole or an H2 blocker for gastroprotection",
+          "sources": [
+            "openFDA label: clopidogrel (Drug Interactions)"
+          ],
+          "evidence": [
+            {
+              "kind": "rule",
+              "ref": "I020",
+              "text": "Clopidogrel + Omeprazole: CYP2C19 inhibition reduces conversion of clopidogrel to its active metabolite",
+              "raw_text": null,
+              "bbox": null
+            },
+            {
+              "kind": "prescription_line",
+              "ref": "rx:1",
+              "text": "Line 1: Losec 20 mg 1 OD 1 month",
+              "raw_text": "Losec 20 mg 1 OD 1 month",
+              "bbox": null
+            },
+            {
+              "kind": "patient_record",
+              "ref": "active:1",
+              "text": "Current medicine: Clopidogrel 75 mg 1 OD",
+              "raw_text": null,
+              "bbox": null
+            }
+          ],
+          "uncertainty": [],
+          "kb_version": "c10b64e398e9"
+        }
+      ]
+    },
+    {
+      "case_id": "tc_f011",
+      "category": "interaction_moderate",
+      "expected_outcome": "alert",
+      "outcome": "alert",
+      "findings": [
+        {
+          "finding_id": "f1",
+          "type": "interaction",
+          "types": [
+            "interaction"
+          ],
+          "disposition": "alert",
+          "severity": "moderate",
+          "rule_refs": [
+            "I016"
+          ],
+          "subjects": [
+            "Digoxin",
+            "Furosemide"
+          ],
+          "item_ids": [
+            "rx:1",
+            "active:2"
+          ],
+          "match_kind": null,
+          "what": "Moderate interaction: Lasix (Furosemide) with Digoxin [current medicine]",
+          "why": "Diuretic-induced hypokalaemia potentiates digoxin toxicity",
+          "action": "Monitor potassium and replace as needed",
+          "sources": [
+            "openFDA label: digoxin (Drug Interactions)"
+          ],
+          "evidence": [
+            {
+              "kind": "rule",
+              "ref": "I016",
+              "text": "Digoxin + Furosemide: Diuretic-induced hypokalaemia potentiates digoxin toxicity",
+              "raw_text": null,
+              "bbox": null
+            },
+            {
+              "kind": "prescription_line",
+              "ref": "rx:1",
+              "text": "Line 1: Lasix 40 mg 1 OD 1 month",
+              "raw_text": "Lasix 40 mg 1 OD 1 month",
+              "bbox": null
+            },
+            {
+              "kind": "patient_record",
+              "ref": "active:2",
+              "text": "Current medicine: Digoxin 0.25 mg 1 OD",
+              "raw_text": null,
+              "bbox": null
+            }
+          ],
+          "uncertainty": [],
+          "kb_version": "c10b64e398e9"
+        }
+      ]
+    },
+    {
+      "case_id": "tc_f012",
+      "category": "interaction_moderate",
+      "expected_outcome": "alert",
+      "outcome": "alert",
+      "findings": [
+        {
+          "finding_id": "f1",
+          "type": "interaction",
+          "types": [
+            "interaction"
+          ],
+          "disposition": "alert",
+          "severity": "moderate",
+          "rule_refs": [
+            "I023"
+          ],
+          "subjects": [
+            "Diclofenac",
+            "Prednisolone"
+          ],
+          "item_ids": [
+            "rx:1",
+            "rx:2"
+          ],
+          "match_kind": null,
+          "what": "Moderate interaction: Prednisolone with Voltaren (Diclofenac)",
+          "why": "Additive GI ulceration and bleeding risk",
+          "action": "Add gastroprotection; monitor for GI symptoms",
+          "sources": [
+            "openFDA label: prednisolone/corticosteroid (Drug Interactions)"
+          ],
+          "evidence": [
+            {
+              "kind": "rule",
+              "ref": "I023",
+              "text": "Prednisolone + Diclofenac: Additive GI ulceration and bleeding risk",
+              "raw_text": null,
+              "bbox": null
+            },
+            {
+              "kind": "prescription_line",
+              "ref": "rx:1",
+              "text": "Line 1: Prednisolone 5 mg 2 OD 5 days",
+              "raw_text": "Prednisolone 5 mg 2 OD 5 days",
+              "bbox": null
+            },
+            {
+              "kind": "prescription_line",
+              "ref": "rx:2",
+              "text": "Line 2: Voltaren 50 mg 1 BD 5 days",
+              "raw_text": "Voltaren 50 mg 1 BD 5 days",
+              "bbox": null
+            }
+          ],
+          "uncertainty": [],
+          "kb_version": "c10b64e398e9"
+        }
+      ]
+    },
+    {
+      "case_id": "tc_f013",
+      "category": "duplicate",
+      "expected_outcome": "alert",
+      "outcome": "alert",
+      "findings": [
+        {
+          "finding_id": "f1",
+          "type": "duplicate",
+          "types": [
+            "duplicate"
+          ],
+          "disposition": "alert",
+          "severity": "major",
+          "rule_refs": [
+            "DUP003"
+          ],
+          "subjects": [
+            "Diclofenac",
+            "Ibuprofen"
+          ],
+          "item_ids": [
+            "rx:1",
+            "rx:2"
+          ],
+          "match_kind": null,
+          "what": "Duplicate therapy (NSAID (therapeutic class)): Brufen (Ibuprofen) with Voltaren (Diclofenac)",
+          "why": "Two non-selective NSAIDs together give no added benefit and multiply GI bleeding and renal risk.",
+          "action": "Flag NSAID-on-NSAID duplication; recommend a single agent (low-dose cardioprotective aspirin is a separate indication - confirm intent).",
+          "sources": [
+            "openFDA label: ibuprofen/diclofenac (Warnings - GI/renal)"
+          ],
+          "evidence": [
+            {
+              "kind": "rule",
+              "ref": "DUP003",
+              "text": "NSAID (therapeutic class): Two non-selective NSAIDs together give no added benefit and multiply GI bleeding and renal risk.",
+              "raw_text": null,
+              "bbox": null
+            },
+            {
+              "kind": "prescription_line",
+              "ref": "rx:1",
+              "text": "Line 1: Brufen 400 mg 1 TDS 5 days",
+              "raw_text": "Brufen 400 mg 1 TDS 5 days",
+              "bbox": null
+            },
+            {
+              "kind": "prescription_line",
+              "ref": "rx:2",
+              "text": "Line 2: Voltaren 50 mg 1 BD 5 days",
+              "raw_text": "Voltaren 50 mg 1 BD 5 days",
+              "bbox": null
+            }
+          ],
+          "uncertainty": [],
+          "kb_version": "c10b64e398e9"
+        }
+      ]
+    },
+    {
+      "case_id": "tc_f014",
+      "category": "duplicate",
+      "expected_outcome": "alert",
+      "outcome": "alert",
+      "findings": [
+        {
+          "finding_id": "f1",
+          "type": "duplicate",
+          "types": [
+            "duplicate"
+          ],
+          "disposition": "alert",
+          "severity": "major",
+          "rule_refs": [
+            "DUP001",
+            "LIM001"
+          ],
+          "subjects": [
+            "Codeine + Paracetamol",
+            "Paracetamol"
+          ],
+          "item_ids": [
+            "rx:1",
+            "active:1"
+          ],
+          "match_kind": null,
+          "what": "Duplicate therapy (Paracetamol): Panadeine (Codeine + Paracetamol) with Paracetamol [current medicine]; estimated 8000 mg/day reaches the 4000 mg/day maximum",
+          "why": "Taking a plain paracetamol plus a combination product can exceed the 4 g/day maximum, risking hepatotoxicity. Estimated total Paracetamol: 8000 mg/day (limit 4000 mg/day).",
+          "action": "Sum paracetamol from all products; flag if combined dose approaches or exceeds 4 g/day; route to review.",
+          "sources": [
+            "openFDA label: acetaminophen (Warnings - hepatotoxicity / maximum daily dose)",
+            "duplicates.csv:DUP001 ('4 g/day maximum'; openFDA label: acetaminophen - Warnings hepatotoxicity / maximum daily dose)"
+          ],
+          "evidence": [
+            {
+              "kind": "rule",
+              "ref": "DUP001",
+              "text": "Paracetamol: Taking a plain paracetamol plus a combination product can exceed the 4 g/day maximum, risking hepatotoxicity.",
+              "raw_text": null,
+              "bbox": null
+            },
+            {
+              "kind": "prescription_line",
+              "ref": "rx:1",
+              "text": "Line 1: Panadeine 8 mg/500 mg 2 QDS 3 days",
+              "raw_text": "Panadeine 8 mg/500 mg 2 QDS 3 days",
+              "bbox": null
+            },
+            {
+              "kind": "patient_record",
+              "ref": "active:1",
+              "text": "Current medicine: Paracetamol 500 mg 2 QDS",
+              "raw_text": null,
+              "bbox": null
+            }
+          ],
+          "uncertainty": [],
+          "kb_version": "c10b64e398e9"
+        }
+      ]
+    },
+    {
+      "case_id": "tc_f015",
+      "category": "duplicate",
+      "expected_outcome": "alert",
+      "outcome": "alert",
+      "findings": [
+        {
+          "finding_id": "f1",
+          "type": "interaction",
+          "types": [
+            "interaction",
+            "duplicate"
+          ],
+          "disposition": "alert",
+          "severity": "major",
+          "rule_refs": [
+            "I012",
+            "DUP004"
+          ],
+          "subjects": [
+            "Enalapril",
+            "Losartan"
+          ],
+          "item_ids": [
+            "rx:1",
+            "active:2"
+          ],
+          "match_kind": null,
+          "what": "Major interaction: Cozaar (Losartan) with Enalapril [current medicine]",
+          "why": "Dual RAAS blockade increases hyperkalaemia, hypotension and renal impairment Also: Two ACE inhibitors, or an ACE inhibitor plus an ARB, duplicate RAAS blockade, increasing hyperkalaemia, hypotension and renal injury.",
+          "action": "Avoid routine dual ACE inhibitor + ARB use Flag therapeutic duplication / dual RAAS blockade; route to review (see interaction I012).",
+          "sources": [
+            "openFDA label: losartan (Warnings and Precautions)",
+            "openFDA label: losartan (Warnings and Precautions - dual blockade)"
+          ],
+          "evidence": [
+            {
+              "kind": "rule",
+              "ref": "I012",
+              "text": "Enalapril + Losartan: Dual RAAS blockade increases hyperkalaemia, hypotension and renal impairment",
+              "raw_text": null,
+              "bbox": null
+            },
+            {
+              "kind": "prescription_line",
+              "ref": "rx:1",
+              "text": "Line 1: Cozaar 50 mg 1 OD 1 month",
+              "raw_text": "Cozaar 50 mg 1 OD 1 month",
+              "bbox": null
+            },
+            {
+              "kind": "patient_record",
+              "ref": "active:2",
+              "text": "Current medicine: Enalapril 10 mg 1 OD",
+              "raw_text": null,
+              "bbox": null
+            },
+            {
+              "kind": "rule",
+              "ref": "DUP004",
+              "text": "ACE inhibitor / ARB (RAAS, therapeutic class): Two ACE inhibitors, or an ACE inhibitor plus an ARB, duplicate RAAS blockade, increasing hyperkalaemia, hypotension and renal injury.",
+              "raw_text": null,
+              "bbox": null
+            }
+          ],
+          "uncertainty": [],
+          "kb_version": "c10b64e398e9"
+        }
+      ]
+    },
+    {
+      "case_id": "tc_f016",
+      "category": "missing_context",
+      "expected_outcome": "requires_review",
+      "outcome": "requires_review",
+      "findings": [
+        {
+          "finding_id": "f1",
+          "type": "missing_context",
+          "types": [
+            "missing_context"
+          ],
+          "disposition": "requires_review",
+          "severity": null,
+          "rule_refs": [
+            "MC001"
+          ],
+          "subjects": [
+            "allergy_status"
+          ],
+          "item_ids": [],
+          "match_kind": null,
+          "what": "Allergy status not recorded for this patient",
+          "why": "The patient's allergy status is not recorded",
+          "action": "Ask the patient or check their record for allergies before dispensing",
+          "sources": [
+            "Project rule (docs/PROJECT_DETAILS.md safety boundaries: unknown or conflicting data requires review)"
+          ],
+          "evidence": [
+            {
+              "kind": "rule",
+              "ref": "MC001",
+              "text": "The patient's allergy status is not recorded",
+              "raw_text": null,
+              "bbox": null
+            },
+            {
+              "kind": "patient_record",
+              "ref": "allergies",
+              "text": "No allergy information on record",
+              "raw_text": null,
+              "bbox": null
+            }
+          ],
+          "uncertainty": [],
+          "kb_version": "c10b64e398e9"
+        }
+      ]
+    },
+    {
+      "case_id": "tc_f017",
+      "category": "missing_context",
+      "expected_outcome": "requires_review",
+      "outcome": "requires_review",
+      "findings": [
+        {
+          "finding_id": "f1",
+          "type": "missing_context",
+          "types": [
+            "missing_context"
+          ],
+          "disposition": "requires_review",
+          "severity": null,
+          "rule_refs": [
+            "MC002"
+          ],
+          "subjects": [
+            "active_medications"
+          ],
+          "item_ids": [],
+          "match_kind": null,
+          "what": "Current medicines not recorded for this patient",
+          "why": "The patient's current medicines are not recorded",
+          "action": "Ask the patient which medicines they are taking; interactions and duplicates could not be checked against them",
+          "sources": [
+            "Project rule (docs/PROJECT_DETAILS.md safety boundaries: unknown or conflicting data requires review)"
+          ],
+          "evidence": [
+            {
+              "kind": "rule",
+              "ref": "MC002",
+              "text": "The patient's current medicines are not recorded",
+              "raw_text": null,
+              "bbox": null
+            },
+            {
+              "kind": "patient_record",
+              "ref": "active_medications",
+              "text": "No current-medicine list on record",
+              "raw_text": null,
+              "bbox": null
+            }
+          ],
+          "uncertainty": [],
+          "kb_version": "c10b64e398e9"
+        }
+      ]
+    },
+    {
+      "case_id": "tc_f018",
+      "category": "missing_context",
+      "expected_outcome": "requires_review",
+      "outcome": "requires_review",
+      "findings": [
+        {
+          "finding_id": "f1",
+          "type": "missing_context",
+          "types": [
+            "missing_context"
+          ],
+          "disposition": "requires_review",
+          "severity": null,
+          "rule_refs": [
+            "MC003"
+          ],
+          "subjects": [
+            "Zentrolex"
+          ],
+          "item_ids": [
+            "rx:1"
+          ],
+          "match_kind": null,
+          "what": "Prescribed medicine 'Zentrolex' is not in the verified drug catalogue",
+          "why": "A medicine could not be matched with confidence to the verified drug catalogue",
+          "action": "Identify the medicine manually; safety rules could not be fully applied to it",
+          "sources": [
+            "Project rule (docs/PROJECT_DETAILS.md safety boundaries: unknown or conflicting data requires review)"
+          ],
+          "evidence": [
+            {
+              "kind": "rule",
+              "ref": "MC003",
+              "text": "A medicine could not be matched with confidence to the verified drug catalogue",
+              "raw_text": null,
+              "bbox": null
+            },
+            {
+              "kind": "prescription_line",
+              "ref": "rx:1",
+              "text": "Line 1: Zentrolex 10 mg 1 OD 7 days",
+              "raw_text": "Zentrolex 10 mg 1 OD 7 days",
+              "bbox": null
+            }
+          ],
+          "uncertainty": [
+            "Safety rules were not applied to this medicine.",
+            "Closest catalogue entries: Zestril (Lisinopril 10 mg tablet)."
+          ],
+          "kb_version": "c10b64e398e9"
+        }
+      ]
+    },
+    {
+      "case_id": "tc_f019",
+      "category": "clean",
+      "expected_outcome": "no_alert",
+      "outcome": "no_alert",
+      "findings": []
+    },
+    {
+      "case_id": "tc_f020",
+      "category": "clean",
+      "expected_outcome": "no_alert",
+      "outcome": "no_alert",
+      "findings": []
+    },
+    {
+      "case_id": "tc_f021",
+      "category": "clean",
+      "expected_outcome": "no_alert",
+      "outcome": "no_alert",
+      "findings": []
+    },
+    {
+      "case_id": "tc_f022",
+      "category": "clean",
+      "expected_outcome": "no_alert",
+      "outcome": "no_alert",
+      "findings": []
+    },
+    {
+      "case_id": "tc_f023",
+      "category": "clean",
+      "expected_outcome": "no_alert",
+      "outcome": "no_alert",
+      "findings": []
+    },
+    {
+      "case_id": "tc_f024",
+      "category": "near_miss",
+      "expected_outcome": "no_alert",
+      "outcome": "no_alert",
+      "findings": []
+    },
+    {
+      "case_id": "tc_f025",
+      "category": "near_miss",
+      "expected_outcome": "no_alert",
+      "outcome": "no_alert",
+      "findings": []
+    }
+  ]
+}

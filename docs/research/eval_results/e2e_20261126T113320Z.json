@@ -1,0 +1,172 @@
+{
+  "mode": "e2e",
+  "generated_at": "2026-11-26T11:33:20+00:00",
+  "kb_version": "c10b64e398e9",
+  "provider": "mock",
+  "model": null,
+  "datasets": {
+    "labels": {
+      "path": "fixtures/prescriptions/labels.json",
+      "is_fixture": true,
+      "sha256": "cfebed8d80f9"
+    }
+  },
+  "images": 26,
+  "runs": [
+    {
+      "M1_field_accuracy": {
+        "hits": 174,
+        "total": 174,
+        "percent": 100.0,
+        "text": "174 of 174"
+      },
+      "M1_by_field": {
+        "drug_name": {
+          "hits": 29,
+          "total": 29,
+          "percent": 100.0,
+          "text": "29 of 29"
+        },
+        "strength": {
+          "hits": 29,
+          "total": 29,
+          "percent": 100.0,
+          "text": "29 of 29"
+        },
+        "form": {
+          "hits": 29,
+          "total": 29,
+          "percent": 100.0,
+          "text": "29 of 29"
+        },
+        "dose": {
+          "hits": 29,
+          "total": 29,
+          "percent": 100.0,
+          "text": "29 of 29"
+        },
+        "frequency": {
+          "hits": 29,
+          "total": 29,
+          "percent": 100.0,
+          "text": "29 of 29"
+        },
+        "duration": {
+          "hits": 29,
+          "total": 29,
+          "percent": 100.0,
+          "text": "29 of 29"
+        }
+      },
+      "M1_by_image_type": {
+        "printed": {
+          "hits": 174,
+          "total": 174,
+          "percent": 100.0,
+          "text": "174 of 174"
+        }
+      },
+      "M2a_silent_errors_over_all_fields": {
+        "hits": 0,
+        "total": 174,
+        "percent": 0.0,
+        "text": "0 of 174"
+      },
+      "M2b_silent_errors_over_wrong_fields": {
+        "hits": 0,
+        "total": 0,
+        "percent": null,
+        "text": "0 of 0"
+      },
+      "drug_and_strength_flagged_for_a_substantive_reason": {
+        "hits": 1,
+        "total": 58,
+        "percent": 1.7,
+        "text": "1 of 58"
+      },
+      "failures": [],
+      "provider_errors": []
+    }
+  ],
+  "M1_range_percent": [
+    100.0,
+    100.0
+  ],
+  "M7_machine_seconds_extraction": {
+    "median": 0.001,
+    "worst": 0.002
+  },
+  "limits": [
+    "Fixture images are rendered from their own labels in a clean printed style, so these figures say nothing about handwriting or poor photos.",
+    "The mock provider recognises fixture images by hash; its accuracy is not a model result.",
+    "Human confirmation time (the other half of M7) is not measured here."
+  ],
+  "end_to_end": {
+    "note": "Extraction output was passed to screening exactly as read, with no human correction.",
+    "cases_run": 26,
+    "summary": {
+      "M3_high_risk_detection": {
+        "hits": 14,
+        "total": 14,
+        "percent": 100.0,
+        "text": "14 of 14"
+      },
+      "M3_all_expected_findings": {
+        "hits": 21,
+        "total": 21,
+        "percent": 100.0,
+        "text": "21 of 21"
+      },
+      "M4_severity_agreement": {
+        "hits": 21,
+        "total": 21,
+        "percent": 100.0,
+        "text": "21 of 21"
+      },
+      "M5a_unexpected_findings": {
+        "hits": 0,
+        "total": 20,
+        "percent": 0.0,
+        "text": "0 of 20"
+      },
+      "M5b_clean_cases_alerted": {
+        "hits": 0,
+        "total": 7,
+        "percent": 0.0,
+        "text": "0 of 7"
+      },
+      "M6_evidence_linkage": {
+        "hits": 20,
+        "total": 20,
+        "percent": 100.0,
+        "text": "20 of 20"
+      },
+      "M8_escalation_on_missing_info": {
+        "hits": 3,
+        "total": 3,
+        "percent": 100.0,
+        "text": "3 of 3"
+      },
+      "outcome_agreement": {
+        "hits": 26,
+        "total": 26,
+        "percent": 100.0,
+        "text": "26 of 26"
+      }
+    },
+    "failures": [],
+    "datasets": {
+      "patients": {
+        "path": "fixtures/patients.json",
+        "is_fixture": true,
+        "sha256": "f301b15ff8f1"
+      },
+      "test_cases": {
+        "path": "fixtures/test_cases.json",
+        "is_fixture": true,
+        "sha256": "ac1ca6331f43"
+      }
+    }
+  },
+  "targets": {}
+}

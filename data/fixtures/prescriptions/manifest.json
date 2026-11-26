@@ -1,0 +1,388 @@
+{
+  "_synthetic_fixture": true,
+  "_about": "Written by scripts/make_fixture_images.py. Maps image SHA-256 to its label and line boxes.",
+  "images": {
+    "c1a48995802d2aa088c83e557573816317133796a27e742eb91c6b5394aacf8e": {
+      "prescription_id": "rx_f001",
+      "image": "rx_f001.png",
+      "width": 1000,
+      "height": 640,
+      "bboxes": {
+        "1": [
+          70,
+          229,
+          576,
+          269
+        ]
+      }
+    },
+    "b2845a4a6a3897f5a3baf64c5fb1c4d55e6b30294c15f84e8b08830dcd710a00": {
+      "prescription_id": "rx_f002",
+      "image": "rx_f002.png",
+      "width": 1000,
+      "height": 640,
+      "bboxes": {
+        "1": [
+          70,
+          229,
+          600,
+          269
+        ]
+      }
+    },
+    "e11f125dcc6f824a94219428f5d8b4c111f499a37bcd1b532a0bc5be28ed012a": {
+      "prescription_id": "rx_f003",
+      "image": "rx_f003.png",
+      "width": 1000,
+      "height": 640,
+      "bboxes": {
+        "1": [
+          70,
+          228,
+          575,
+          269
+        ]
+      }
+    },
+    "90ed8c442edbbf7c12b0f5de6c22316445e7771c21e4377d0ccf077df9800cb6": {
+      "prescription_id": "rx_f004",
+      "image": "rx_f004.png",
+      "width": 1000,
+      "height": 640,
+      "bboxes": {
+        "1": [
+          70,
+          229,
+          656,
+          269
+        ]
+      }
+    },
+    "d967b0846fd5ae7ccb5d4940225d34c6ebf94ecab370faf13ecb6b9f3992c65e": {
+      "prescription_id": "rx_f005",
+      "image": "rx_f005.png",
+      "width": 1000,
+      "height": 640,
+      "bboxes": {
+        "1": [
+          70,
+          228,
+          575,
+          269
+        ]
+      }
+    },
+    "0b2433e80068ea976b0a6d43349db4ecfb8bb9b4183ffe52dd409b8fbd1c3d32": {
+      "prescription_id": "rx_f006",
+      "image": "rx_f006.png",
+      "width": 1000,
+      "height": 640,
+      "bboxes": {
+        "1": [
+          70,
+          229,
+          552,
+          269
+        ]
+      }
+    },
+    "a1c7bc0be801d41c2f6e5683b84ea0503b8228862057be1250ccca8f4a750c86": {
+      "prescription_id": "rx_f007",
+      "image": "rx_f007.png",
+      "width": 1000,
+      "height": 640,
+      "bboxes": {
+        "1": [
+          70,
+          229,
+          656,
+          269
+        ]
+      }
+    },
+    "24b9dab6d7e9455b468a6b20895107eef9fa10c6dba6500e537874db3074fd97": {
+      "prescription_id": "rx_f008",
+      "image": "rx_f008.png",
+      "width": 1000,
+      "height": 640,
+      "bboxes": {
+        "1": [
+          70,
+          229,
+          613,
+          269
+        ]
+      }
+    },
+    "6f5938bba5d60189d0d7c779378daa280254a983d61d1f3c4aa53dc8b7ee8063": {
+      "prescription_id": "rx_f009",
+      "image": "rx_f009.png",
+      "width": 1000,
+      "height": 640,
+      "bboxes": {
+        "1": [
+          70,
+          229,
+          578,
+          269
+        ]
+      }
+    },
+    "e960ab4fa0de5ee8b123e922c3e7b2b87059209f48749753086ffcbfd3c9b3ea": {
+      "prescription_id": "rx_f010",
+      "image": "rx_f010.png",
+      "width": 1000,
+      "height": 640,
+      "bboxes": {
+        "1": [
+          70,
+          229,
+          564,
+          269
+        ]
+      }
+    },
+    "3cccb60f956d734f05113fdcc58a562f04a3979e365fa9b67b6c3443801b7c5f": {
+      "prescription_id": "rx_f011",
+      "image": "rx_f011.png",
+      "width": 1000,
+      "height": 640,
+      "bboxes": {
+        "1": [
+          70,
+          229,
+          551,
+          269
+        ]
+      }
+    },
+    "ec9dc6681c7057561e0c8254d3c3c7c5fa1c8df0e47a379e7dc8dbc1a0dda46c": {
+      "prescription_id": "rx_f012",
+      "image": "rx_f012.png",
+      "width": 1000,
+      "height": 640,
+      "bboxes": {
+        "1": [
+          70,
+          229,
+          610,
+          269
+        ],
+        "2": [
+          70,
+          299,
+          565,
+          339
+        ]
+      }
+    },
+    "e1584d221e9800a85e0f9b019542b1044bf66756924e070fc1c70124c4a43cc1": {
+      "prescription_id": "rx_f013",
+      "image": "rx_f013.png",
+      "width": 1000,
+      "height": 640,
+      "bboxes": {
+        "1": [
+          70,
+          228,
+          575,
+          269
+        ],
+        "2": [
+          70,
+          299,
+          565,
+          339
+        ]
+      }
+    },
+    "7b71f7c4566db8c4214c3acd087d8c16738c42d0e1ee2868ebeba33841151ce3": {
+      "prescription_id": "rx_f014",
+      "image": "rx_f014.png",
+      "width": 1000,
+      "height": 640,
+      "bboxes": {
+        "1": [
+          70,
+          229,
+          686,
+          269
+        ]
+      }
+    },
+    "4c438376191222dbfd23975148e0d6b9438c54542db5e9e3d8eb24a37bd325bc": {
+      "prescription_id": "rx_f015",
+      "image": "rx_f015.png",
+      "width": 1000,
+      "height": 640,
+      "bboxes": {
+        "1": [
+          70,
+          229,
+          573,
+          269
+        ]
+      }
+    },
+    "68800675458a86905899af7002a7ada1b7b51d0247dfdb2dfcb5ce7fa7a11d3c": {
+      "prescription_id": "rx_f016",
+      "image": "rx_f016.png",
+      "width": 1000,
+      "height": 640,
+      "bboxes": {
+        "1": [
+          70,
+          229,
+          592,
+          269
+        ]
+      }
+    },
+    "6c378533c819e1b486c31eab34ff215f3ab2303b5c84956233b098fb5cbfb884": {
+      "prescription_id": "rx_f017",
+      "image": "rx_f017.png",
+      "width": 1000,
+      "height": 640,
+      "bboxes": {
+        "1": [
+          70,
+          229,
+          571,
+          269
+        ]
+      }
+    },
+    "3b5ccb0b6a98cee28fe836107bf6224f6bbccb699146088192a8f23d0edf3b39": {
+      "prescription_id": "rx_f018",
+      "image": "rx_f018.png",
+      "width": 1000,
+      "height": 640,
+      "bboxes": {
+        "1": [
+          70,
+          229,
+          582,
+          269
+        ]
+      }
+    },
+    "44fac9fc8f18ffedbf6233fd9ba4e454f6df2ca021f8952884ce387d4e68b1e1": {
+      "prescription_id": "rx_f019",
+      "image": "rx_f019.png",
+      "width": 1000,
+      "height": 640,
+      "bboxes": {
+        "1": [
+          70,
+          229,
+          592,
+          269
+        ]
+      }
+    },
+    "4ce6594da36f2a6231dbbce28d9081eba317a428880fe67180c0a2da0c34095e": {
+      "prescription_id": "rx_f020",
+      "image": "rx_f020.png",
+      "width": 1000,
+      "height": 640,
+      "bboxes": {
+        "1": [
+          70,
+          229,
+          576,
+          269
+        ],
+        "2": [
+          70,
+          299,
+          592,
+          339
+        ]
+      }
+    },
+    "1dc9454067252bce8e172532552a3267b40ed8148df2d6f2cdddacf80175ecad": {
+      "prescription_id": "rx_f021",
+      "image": "rx_f021.png",
+      "width": 1000,
+      "height": 640,
+      "bboxes": {
+        "1": [
+          70,
+          229,
+          592,
+          269
+        ]
+      }
+    },
+    "e02308da6b611e5f54c4938e454b336008ac01d8ad2f2b5a5359f0175343b533": {
+      "prescription_id": "rx_f022",
+      "image": "rx_f022.png",
+      "width": 1000,
+      "height": 640,
+      "bboxes": {
+        "1": [
+          70,
+          229,
+          571,
+          269
+        ]
+      }
+    },
+    "68a0ec3e5b08bc40bed731324661f23bf6c441bff741ebf77f7c672e411d0813": {
+      "prescription_id": "rx_f023",
+      "image": "rx_f023.png",
+      "width": 1000,
+      "height": 640,
+      "bboxes": {
+        "1": [
+          70,
+          229,
+          602,
+          269
+        ]
+      }
+    },
+    "59724c0d23f77b327a0bb836aa1f88baaa627eae8cee94b91076b99c217ee7bb": {
+      "prescription_id": "rx_f024",
+      "image": "rx_f024.png",
+      "width": 1000,
+      "height": 640,
+      "bboxes": {
+        "1": [
+          70,
+          229,
+          551,
+          269
+        ]
+      }
+    },
+    "50ba6631df7d960ce07a60e7ef4ac486f2139b9fbb93116202d373d92839279b": {
+      "prescription_id": "rx_f025",
+      "image": "rx_f025.png",
+      "width": 1000,
+      "height": 640,
+      "bboxes": {
+        "1": [
+          70,
+          229,
+          602,
+          269
+        ]
+      }
+    },
+    "183e85cb2c11f3c021cf41f0baea8b71b1d014003713646c2a2166629a128e43": {
+      "prescription_id": "rx_f026",
+      "image": "rx_f026.png",
+      "width": 1000,
+      "height": 640,
+      "bboxes": {
+        "1": [
+          70,
+          229,
+          563,
+          269
+        ]
+      }
+    }
+  }
+}
