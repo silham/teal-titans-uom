@@ -44,7 +44,10 @@ export function postForm<T>(path: string, form: FormData): Promise<T> {
 
 export function formatTime(iso: string): string {
   const date = new Date(iso);
-  return date.toLocaleString(undefined, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+  const otherYear = date.getFullYear() !== new Date().getFullYear();
+  return date.toLocaleString(undefined, {
+    day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", ...(otherYear ? { year: "numeric" } : {}),
+  });
 }
 
 export function formatClock(iso: string): string {

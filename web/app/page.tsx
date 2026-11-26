@@ -68,7 +68,10 @@ function Queue() {
                   <Link href={`/rx/${row.prescription_id}`} className="mono" onClick={(e) => e.stopPropagation()}>{row.prescription_id}</Link>
                   <div className="muted small">{row.entry_mode === "image" ? "From image" : "Typed entry"} by {row.created_by}</div>
                 </td>
-                <td>{row.patient_name}<div className="muted small mono">{row.patient_id}</div></td>
+                <td>
+                  {row.patient_name ?? <span className="muted">Not identified</span>}
+                  <div className="muted small">{row.patient_id ? "Record shared with consent" : "No record used"}</div>
+                </td>
                 <td><StatusPill status={row.status} /></td>
                 <td>
                   <OutcomeBadge outcome={row.outcome} rank={row.top_severity_rank} />

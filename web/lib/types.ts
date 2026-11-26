@@ -1,7 +1,13 @@
 // Mirrors the Pydantic contracts in project/pharmalens/contracts (see docs/DATA_CONTRACTS.md).
 
-export type Role = "staff" | "pharmacist";
-export interface User { username: string; display_name: string; role: Role }
+export type Role = "staff" | "pharmacist" | "doctor" | "owner" | "member" | "admin" | "patient";
+export interface Organisation { organisation_id: string; name: string; kind: "pharmacy" | "clinic"; status: "pending" | "verified" | "rejected" | "suspended" }
+export interface User {
+  account_id: string; username: string; display_name: string; email: string;
+  kind: "patient" | "professional" | "admin"; role: Role; roles: string[];
+  organisation: Organisation | null; licence_verified: boolean; patient_id: string | null;
+  organisations?: { organisation_id: string; name: string; kind: string; roles: string[]; organisation_status: string }[];
+}
 
 export interface ExtractedField {
   value: string | boolean | null;
@@ -44,10 +50,17 @@ export interface ActiveMedication { name: string; strength?: string | null; dose
 export interface Patient {
   patient_id: string; name: string | null; age: number | null; sex: string | null;
   allergies: Allergy[] | null; active_medications: ActiveMedication[] | null;
+  weight_kg?: number | null; height_cm?: number | null; blood_type?: string | null;
+  /** How the record was obtained for this review: under consent, refused (no consent), or no patient identified. */
+  access?: "granted" | "no_consent" | "unidentified"; scope?: string[];
 }
-export interface PatientRow {
-  patient_id: string; name: string; age: number | null; sex: string | null;
-  allergies_known: boolean; medications_known: boolean; allergy_count: number; medication_count: number;
+
+export interface ConsentRequest {
+  request_id: string; status: "pending" | "approved" | "denied" | "expired" | "locked" | "cancelled";
+  purpose: "dispense" | "consult"; scope: string[]; duration_hours: number; expires_at: string;
+  decided_via: string | null; code_attempts_left?: number; message?: string;
+  grant?: { grant_id: string; expires_at: string; scope: string[] } | null;
+  patient?: { patient_id: string; name: string } | null;
 }
 
 export type Status =
@@ -57,7 +70,7 @@ export type Status =
 export interface TraceStep { at: string; agent: string; tool: string; summary: string }
 
 export interface Prescription {
-  prescription_id: string; patient_id: string; patient_name: string; entry_mode: "image" | "typed"; status: Status;
+  prescription_id: string; patient_id: string | null; patient_name: string | null; entry_mode: "image" | "typed"; status: Status;
   has_image: boolean; image_width: number | null; image_height: number | null; extractor: string | null;
   extraction: { unreadable_regions: string[]; image_quality: string | null; prescriber: ExtractedField; date: ExtractedField } | null;
   context_requests: { key: "allergies" | "active_medications"; question: string }[];
@@ -72,13 +85,14 @@ export interface Detail {
 }
 
 export interface QueueRow {
-  prescription_id: string; patient_id: string; patient_name: string; entry_mode: string; status: Status;
+  prescription_id: string; patient_id: string | null; patient_name: string | null; entry_mode: string; status: Status;
   outcome: string | null; created_by: string; created_at: string; item_count: number; alert_count: number;
   review_count: number; top_severity_rank: number | null; error: string | null;
 }
 
 export interface AuditRow {
   id: number; at: string; actor_id: string; actor_role: string; action: string; prescription_id: string | null;
+  organisation_id?: string | null; patient_id?: string | null; consent_grant_id?: string | null;
   entity: string | null; before: Record<string, unknown> | null; after: Record<string, unknown> | null;
   reason_code: string | null; note: string | null;
 }
@@ -87,4 +101,5 @@ export interface Meta {
   kb_version: string; extractor: string; extractor_is_external: boolean;
   override_reasons: Record<string, string>;
   rule_counts: { drugs: number; interactions: number; allergy_classes: number; duplicates: number };
+  demo_organisation?: boolean;
 }

@@ -33,9 +33,9 @@ cp .env.example .env     # set SESSION_SECRET and the two demo passwords
 make up                  # or: docker compose up -d --build
 ```
 
-Open http://localhost:3100 and sign in as `staff` or `pharmacist` (passwords from `.env`).
+Open http://localhost:3100 and sign in as `staff`, `pharmacist`, `doctor`, `admin` or `patient` (passwords from `.env`; the administrator's sign-in code and other emails appear in the API log: `docker compose logs -f api`).
 
-**Demo case:** as `staff`, choose *New prescription*, pick patient *Nimal Perera* (recorded penicillin allergy) and upload `data/fixtures/prescriptions/rx_f001.png`. Confirm the highlighted medicine and strength. Then sign in as `pharmacist`: the major allergy alert appears beside the line with its source and the region of the prescription it refers to. Approval is blocked until the alert is overridden with a reason or escalated. The audit trail at the bottom records each step.
+**Demo case:** as `staff`, choose *New prescription*, open *Demo: synthetic patients* and use *Nimal Perera* (recorded penicillin allergy; the demo pharmacy holds standing consent), then upload `data/fixtures/prescriptions/rx_f001.png`. Confirm the highlighted medicine and strength. Then sign in as `pharmacist`: the major allergy alert appears beside the line with its source and the region of the prescription it refers to. Approval is blocked until the alert is overridden with a reason or escalated. The audit trail at the bottom records each step.
 
 ```bash
 make test       # all tests (rules engine, API end to end against Postgres)
@@ -53,7 +53,7 @@ By default the prescription reader is an offline mock that recognises the bundle
 ├── Makefile
 ├── project/                    # FastAPI + LangGraph backend
 │   ├── main.py
-│   ├── db/schema.sql
+│   ├── db/migrations/          # numbered SQL migrations, applied at start-up
 │   ├── pharmalens/             # contracts, kb, rules, agents, extraction, graph, api, store, eval
 │   └── tests/
 ├── web/                        # Next.js pharmacist dashboard

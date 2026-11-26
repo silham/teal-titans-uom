@@ -54,6 +54,10 @@ Label values are the normalised values. Frequency, strength and duration are com
 
 **`null` means "not known"; `[]` means "none recorded".** The difference matters: `null` produces a missing-context finding, `[]` does not. An allergy `substance` may be a class ("Penicillin", "NSAIDs", "Sulfa"), an ingredient or a brand; `allergy_class` can optionally name the class key directly.
 
+`PatientContext` also has optional `weight_kg`, `height_cm` and `blood_type`, filled only when a consent scope includes vitals. The pipeline only ever receives a context built by `pharmalens.access`. A part of the record outside the granted scope arrives as `null` ("not known"), exactly like a gap in the record. The prescription keeps the context it used as `patient_snapshot`, with two extra keys: `access` (`granted`, `no_consent` or `unidentified`) and `scope`. See [CONSENT.md](CONSENT.md).
+
+At start-up, each synthetic patient gets a made-up 12-digit NIC derived from its `patient_id` (`pharmalens.store.seed.demo_nic`).
+
 ## 4. Finding (Clinical Evidence → dashboard)
 
 | Field | Meaning |
@@ -79,7 +83,7 @@ Test cases use exactly the shape in [evaluation_plan.md](research/evaluation_pla
 
 An expected finding is matched by a system finding with the same subjects whose `types` include the expected type. A merged finding can satisfy two expected findings.
 
-Audit event: `at`, `actor_id`, `actor_role`, `action`, `prescription_id`, `entity`, `before`, `after`, `reason_code`, `note`, `kb_version`. The table rejects updates and deletes.
+Audit event: `at`, `actor_id`, `actor_role`, `action`, `prescription_id`, `organisation_id`, `patient_id`, `consent_grant_id`, `entity`, `before`, `after`, `reason_code`, `note`, `kb_version`. The table rejects updates and deletes. `actor_id` is an account id (the demo accounts' ids are `staff`, `pharmacist`, `doctor`, `admin` and `patient`). An organisation's own audit view drops `patient_id` and the match details from consent rows.
 
 ## 6. How the reference data is read, and what was added
 

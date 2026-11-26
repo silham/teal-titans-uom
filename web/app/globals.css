@@ -166,3 +166,21 @@ details > summary { cursor: pointer; font-weight: 700; padding: 0.2rem 0; }
 .login-wrap { min-height: 80vh; display: grid; place-items: center; }
 .login-card { width: min(420px, 92vw); }
 .decision-row { border: 1px solid var(--line); border-radius: 8px; padding: 0.6rem 0.7rem; margin-bottom: 0.6rem; background: var(--surface-2); }
+
+/* --- accounts, consent and administration ----------------------------------------- */
+.form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.8rem 1rem; }
+@media (max-width: 640px) { .form-grid { grid-template-columns: 1fr; } }
+.form-grid .full { grid-column: 1 / -1; }
+input[type="email"], input[type="number"], input[type="date"], input[type="file"] { font: inherit; width: 100%; padding: 0.45rem 0.6rem; border: 1px solid var(--line-strong); border-radius: 7px; background: #fff; color: var(--text); }
+fieldset { border: 1px solid var(--line); border-radius: 8px; padding: 0.7rem 0.9rem; margin: 0; }
+legend { font-weight: 700; font-size: 0.85rem; padding: 0 0.3rem; }
+.choice { display: flex; gap: 0.45rem; align-items: center; font-weight: 400; margin: 0.2rem 0; }
+.code-input { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: 0.3em; font-size: 1.2rem; max-width: 12rem; }
+.stat-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); gap: 0.8rem; }
+.stat { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 0.7rem 0.9rem; }
+.stat .value { font-size: 1.5rem; font-weight: 700; }
+.stat .label { font-size: 0.8rem; color: var(--muted); }
+.consent-steps { display: grid; gap: 0.6rem; }
+.status-dot { display: inline-block; width: 0.55rem; height: 0.55rem; border-radius: 50%; background: var(--line-strong); margin-right: 0.3rem; }
+.status-dot.on { background: var(--ok); }
+@media (max-width: 640px) { .who .meta { display: none; } .who { gap: 0.5rem; } }

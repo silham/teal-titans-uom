@@ -10,12 +10,23 @@ from pydantic import BaseModel, Field
 
 from ... import security
 from ...store import identity
-from ..auth import Principal, hash_password, password_problem, require_member, require_signed_in_member
+from ..auth import Principal, hash_password, password_problem, require_signed_in_member
 from ..common import Email, _email, app_state, audit, issue_code
 
 router = APIRouter(prefix="/api/organisations", tags=["organisations"])
 
-owner_only = require_member("owner")
+
+def owner_only(principal: Principal = Depends(require_signed_in_member)) -> Principal:
+    """An owner may manage the team while the organisation waits for review, but not once it is
+    rejected or suspended."""
+    if "owner" not in principal.roles:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "This action needs the owner role.")
+    if principal.account_status != "active":
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Your account is not active.")
+    if principal.organisation_status not in ("pending", "verified"):
+        raise HTTPException(status.HTTP_403_FORBIDDEN, f"Your organisation is {principal.organisation_status}.")
+    return principal
+
 _DOCUMENT_TYPES = {b"%PDF": ("application/pdf", "pdf"), b"\x89PNG": ("image/png", "png"),
                    b"\xff\xd8\xff": ("image/jpeg", "jpg")}
 ROLES = ("owner", "pharmacist", "staff", "doctor")

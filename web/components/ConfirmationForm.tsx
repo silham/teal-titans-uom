@@ -207,7 +207,8 @@ export default function ConfirmationForm({ detail, onDone }: { detail: Detail; o
       {asks.size > 0 && (
         <div className="card stack">
           <div>
-            <h3>Information missing from {patient?.name ?? "the patient"}&apos;s record</h3>
+            <h3>{patient?.access === "granted" ? <>Information missing from {patient.name ?? "the patient"}&apos;s record</> : "Ask the patient"}</h3>
+            {patient?.access !== "granted" && <p className="muted small">No patient record is being used, so what the patient tells you here is used for this review only.</p>}
             <p className="muted small">Ask the patient. If you cannot, leave it as “not known”: the pharmacist will be told it could not be checked.</p>
           </div>
           {asks.has("allergies") && (

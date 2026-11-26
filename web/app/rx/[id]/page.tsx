@@ -14,6 +14,11 @@ import type { AuditRow, Detail, ExtractedItem, Finding, Item } from "@/lib/types
 const BUSY = new Set(["processing", "screening"]);
 const DONE = new Set(["approved", "approved_with_override", "escalated"]);
 
+const SCOPE_LABEL: Record<string, string> = {
+  allergies: "allergies", active_medications: "current medicines", vitals: "weight, height and blood type",
+  history: "medical history", past_prescriptions: "past prescriptions",
+};
+
 const AUDIT_LABEL: Record<string, string> = {
   "prescription.created": "Prescription created",
   "extraction.completed": "Prescription read",
@@ -24,6 +29,10 @@ const AUDIT_LABEL: Record<string, string> = {
   "extraction.confirmed": "Reading confirmed",
   "patient.allergies_recorded": "Allergies recorded",
   "patient.medications_recorded": "Current medicines recorded",
+  "patient.allergies_reported": "Allergies reported at the counter",
+  "patient.active_medications_reported": "Current medicines reported at the counter",
+  "patient.read": "Patient record read (with consent)",
+  "patient.read_refused": "Patient record not read (no consent)",
   "review.requested": "Sent to pharmacist",
   "finding.overridden": "Alert overridden",
   "decision.approve": "Approved",
@@ -136,7 +145,19 @@ function PrescriptionView({ id }: { id: string }) {
         <div className="stack">
           {patient && (
             <section className="card" aria-labelledby="patient-title">
-              <h2 id="patient-title">{patient.name} <span className="muted small">{[patient.age && `${patient.age} y`, patient.sex, patient.patient_id].filter(Boolean).join(" · ")}</span></h2>
+              <h2 id="patient-title">
+                {patient.name ?? prescription.patient_name ?? "Patient not identified"}{" "}
+                <span className="muted small">{[patient.age && `${patient.age} y`, patient.sex].filter(Boolean).join(" · ")}</span>
+              </h2>
+              {patient.access === "granted" && (
+                <p className="muted small">Record shared by the patient&apos;s consent{patient.scope?.length ? `: ${patient.scope.map((s) => SCOPE_LABEL[s] ?? s).join(", ")}` : ""}.</p>
+              )}
+              {patient.access === "no_consent" && (
+                <div className="notice warn small" style={{ marginBottom: "0.7rem" }}>No consent was in force when this review ran, so the patient&apos;s record was not read. Only what the patient reported is used.</div>
+              )}
+              {patient.access === "unidentified" && (
+                <div className="notice small" style={{ marginBottom: "0.7rem" }}>Patient not identified: no record was read. Only what the patient reported at the counter is used.</div>
+              )}
               <div className="patient-facts">
                 <div>
                   <strong>Allergies</strong>

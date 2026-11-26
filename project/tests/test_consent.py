@@ -50,6 +50,10 @@ async def test_pharmacy_registration_needs_admin_approval_and_suspension_applies
         assert (await owner.get("/api/organisations/current")).json()["organisation"]["status"] == "pending"
         refused = await owner.post("/api/consent", json={"nic": demo_nic("pt_f005")})
         assert refused.status_code == 403 and "not been verified" in refused.text
+        # The owner can build the team while waiting for review.
+        added = await owner.post("/api/organisations/current/members",
+                                 json={"email": "early@pharmacy.test", "display_name": "Early Hire", "roles": ["staff"]})
+        assert added.status_code == 201
 
         staff_admin = await s.login("staff", "staff-pw")
         assert (await staff_admin.get("/api/admin/registrations")).status_code == 403
