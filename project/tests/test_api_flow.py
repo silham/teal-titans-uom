@@ -87,9 +87,11 @@ async def test_demo_case_from_image_to_override(settings):
             ("extraction.confirmed", "staff"),
             ("review.requested", "system"),
             ("finding.overridden", "pharmacist"),
+            ("record.entry_added", "pharmacist"),  # the dispensed medicine, under the standing demo consent
+            ("dispense.recorded", "pharmacist"),
             ("decision.override", "pharmacist"),
         ]
-        assert audit[-2]["reason_code"] == "prescriber_confirmed"
+        assert audit[-4]["reason_code"] == "prescriber_confirmed"
         with pytest.raises(psycopg.errors.RaiseException):
             await s.app.state.db.execute("UPDATE audit_log SET actor_id = 'someone-else'")
         with pytest.raises(psycopg.errors.RaiseException):
@@ -125,7 +127,8 @@ async def test_missing_allergy_record_is_requested_then_used(settings):
         assert detail["patient"]["allergies"][0]["substance"] == "Penicillin"
         assert [f["rule_refs"] for f in detail["findings"]] == [["penicillin"]]
         audit = (await s.staff.get(f"/api/prescriptions/{pid}/audit")).json()
-        assert any(e["action"] == "patient.allergies_recorded" and e["actor_id"] == "staff" for e in audit)
+        # The record did not know: what the patient said is added to it, with the pharmacy as its source.
+        assert any(e["action"] == "record.entry_added" and e["actor_id"] == "staff" for e in audit)
 
 
 async def test_still_unknown_context_ends_as_requires_review(settings):

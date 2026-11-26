@@ -51,6 +51,8 @@ class Settings(BaseSettings):
     consent_request_minutes: int = 15
     dispense_grant_hours: int = 24
     consult_grant_hours_max: int = 24 * 90
+    # A dispensed medicine with no stated duration counts as current for this long (a refill renews it).
+    dispensed_medicine_days: int = 30
     consent_requests_per_member_hour: int = 30
     consent_requests_per_org_hour: int = 200
     # Per NIC: requests per organisation per day, and wrong codes across all organisations per day.

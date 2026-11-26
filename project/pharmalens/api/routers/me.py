@@ -16,8 +16,9 @@ from .consent import grant_from_request
 
 router = APIRouter(prefix="/api/me", tags=["patient"])
 
-ACCESS_ACTIONS = ("patient.read", "patient.read_refused", "patient.admin_opened", "consent.", "patient.allergies_recorded",
-                  "patient.medications_recorded")
+# What appears in the patient's "who looked at or changed my record" list.
+ACCESS_ACTIONS = ("patient.read", "patient.read_refused", "patient.admin_opened", "consent.", "record.",
+                  "dispense.recorded", "patient.allergies_recorded", "patient.medications_recorded")
 
 
 @router.get("/profile")
@@ -28,6 +29,7 @@ async def profile(request: Request, principal: Principal = Depends(require_patie
     nic = security.FieldCipher(state.settings.data_encryption_key).decrypt(identity_row["nic_encrypted"]) \
         if identity_row and identity_row["nic_encrypted"] else None
     return {"record": record.model_dump() if record else None,
+            **await access.own_record_view(state.db, principal.patient_id),
             "nic_masked": security.mask_nic(nic) if nic else None,
             "account": principal.public()}
 
@@ -41,10 +43,67 @@ class VitalsUpdate(BaseModel):
 @router.patch("/profile")
 async def update_profile(body: VitalsUpdate, request: Request,
                          principal: Principal = Depends(require_patient)) -> dict[str, Any]:
-    changes = body.model_dump(exclude_unset=True)
-    await repo.update_patient_vitals(app_state(request).db, principal.patient_id, **changes)
-    await audit(request, principal, "patient.vitals_updated", patient_id=principal.patient_id, after=changes)
+    """Weight, height and blood type, each kept as a new measurement entry (the latest one counts)."""
+    for measure, value in body.model_dump(exclude_none=True).items():
+        await access.patient_add_entry(app_state(request).db, principal.actor, principal.patient_id, "vital",
+                                       {"measure": measure, "value": value})
     return await profile(request, principal)
+
+
+class NewEntry(BaseModel):
+    kind: Literal["allergy", "medication", "condition", "vital", "no_known_allergies", "no_current_medications"]
+    body: dict[str, Any] = Field(default_factory=dict)
+
+
+def entry_error(exc: Exception) -> HTTPException:
+    if isinstance(exc, LookupError):
+        return HTTPException(status.HTTP_404_NOT_FOUND, "Entry not found.")
+    if isinstance(exc, access.Contradiction):
+        return HTTPException(status.HTTP_409_CONFLICT, "The record lists entries of this kind. End them first.")
+    if isinstance(exc, access.AccessDenied):
+        return HTTPException(status.HTTP_403_FORBIDDEN, str(exc))
+    return HTTPException(422, str(exc))
+
+
+@router.post("/entries", status_code=status.HTTP_201_CREATED)
+async def add_entry(body: NewEntry, request: Request, principal: Principal = Depends(require_patient)) -> dict:
+    try:
+        entry_id = await access.patient_add_entry(app_state(request).db, principal.actor, principal.patient_id,
+                                                  body.kind, body.body)
+    except (ValueError, access.Contradiction, access.AccessDenied) as exc:
+        raise entry_error(exc) from exc
+    return {"entry_id": entry_id}
+
+
+class EndEntry(BaseModel):
+    reason: str = Field(default="", max_length=300)
+    entered_in_error: bool = False
+
+
+@router.post("/entries/{entry_id}/end")
+async def end_entry(entry_id: str, body: EndEntry, request: Request,
+                    principal: Principal = Depends(require_patient)) -> dict[str, str]:
+    try:
+        await access.patient_end_entry(app_state(request).db, principal.actor, principal.patient_id, entry_id,
+                                       body.reason, entered_in_error=body.entered_in_error)
+    except (LookupError, access.AccessDenied) as exc:
+        raise entry_error(exc) from exc
+    return {"status": "entered_in_error" if body.entered_in_error else "ended"}
+
+
+class Dispute(BaseModel):
+    note: str = Field(max_length=300)
+
+
+@router.post("/entries/{entry_id}/dispute")
+async def dispute_entry(entry_id: str, body: Dispute, request: Request,
+                        principal: Principal = Depends(require_patient)) -> dict[str, str]:
+    try:
+        await access.patient_dispute_entry(app_state(request).db, principal.actor, principal.patient_id, entry_id,
+                                           body.note)
+    except (LookupError, access.AccessDenied) as exc:
+        raise entry_error(exc) from exc
+    return {"status": "disputed"}
 
 
 @router.get("/consent/requests")

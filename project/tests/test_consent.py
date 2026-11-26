@@ -196,22 +196,31 @@ async def test_a_registration_counts_only_for_its_own_kind(settings):
         assert (await doctor.post("/api/organisations/current/licence", data={"kind": "doctor", "number": "x1"})).status_code == 422
 
 
-async def test_a_counter_report_never_overwrites_what_the_record_already_says(settings):
+async def test_a_counter_report_adds_to_the_record_but_never_replaces_it(settings):
     async with running(settings) as s:
-        # pt_f005's record says "no allergies". At the counter the patient mentions penicillin.
+        # pt_f005's record says "no known allergies". At the counter the patient mentions penicillin.
         pid = await create_typed(s.staff, "pt_f005", [{"drug_name": "Zentrolex", "strength": "10 mg"}])
         detail = await s.wait_for(pid, "awaiting_confirmation")
         payload = confirm_as_read(detail, allergies=[{"substance": "Penicillin"}])
         payload["items"][0].update(drug_name="Amoxil", strength="500 mg")
         assert (await s.staff.post(f"/api/prescriptions/{pid}/confirmation", json=payload)).status_code == 200
         detail = await s.wait_for(pid, "awaiting_decision")
-        # This review uses what the patient said...
         assert [f["rule_refs"] for f in detail["findings"]] == [["penicillin"]]
         actions = [e["action"] for e in (await s.staff.get(f"/api/prescriptions/{pid}/audit")).json()]
-        assert "patient.allergies_reported" in actions and "patient.allergies_recorded" not in actions
-        # ...but the stored record is unchanged: one pharmacy cannot rewrite it for everyone.
+        assert "patient.allergies_reported" in actions and "record.entry_added" in actions
+        # An added allergy only adds caution, so it is recorded, with the pharmacy as its source; the
+        # "no known allergies" statement it contradicts is ended, not deleted.
         patient = await s.login("patient", "patient-pw-123")
-        assert (await patient.get("/api/me/profile")).json()["record"]["allergies"] == []
+        profile = (await patient.get("/api/me/profile")).json()
+        assert profile["record"]["allergies"] == [{"substance": "Penicillin", "allergy_class": None, "reaction": None}]
+        penicillin = next(e for e in profile["entries"] if e["kind"] == "allergy")
+        assert (penicillin["source"], penicillin["origin"], penicillin["organisation_name"]) == \
+            ("pharmacy", "counter_report", "Demo Pharmacy (synthetic)")
+        statement = next(e for e in profile["entries"] if e["kind"] == "no_known_allergies")
+        assert statement["status"] == "ended" and statement["superseded_by"] == penicillin["entry_id"]
+        message = (await s.outbox())[-1]
+        assert message.to == f"patient@{DEMO_DOMAIN}" and "1 allergy" in message.body
+        assert "Penicillin" not in message.body  # no health details in email
 
 
 async def test_expired_codes_and_grants_are_refused(settings):
@@ -252,7 +261,7 @@ async def test_without_consent_the_review_runs_on_what_the_patient_says(settings
         detail = await s.wait_for(pid, "awaiting_decision")
         assert [f["rule_refs"] for f in detail["findings"]] == [["penicillin"]]
         actions = [e["action"] for e in (await s.staff.get(f"/api/prescriptions/{pid}/audit")).json()]
-        assert "patient.allergies_reported" in actions and "patient.allergies_recorded" not in actions
+        assert "patient.allergies_reported" in actions and "record.entry_added" not in actions
 
 
 async def test_organisations_cannot_see_each_others_prescriptions_or_patients(settings):

@@ -13,8 +13,9 @@ from psycopg.types.json import Jsonb
 
 from ..contracts.audit import AuditEvent
 from ..contracts.finding import Finding
-from ..contracts.patient import ActiveMedication, Allergy, PatientContext
+from ..contracts.patient import PatientContext
 from ..kb.loader import KnowledgeBase
+from . import record
 from .db import Database
 
 FINAL_STATUSES = ("approved", "approved_with_override", "escalated")
@@ -48,27 +49,28 @@ async def insert_patient_if_absent(
     db: Database, patient: PatientContext, is_fixture: bool, *, nic_hash: str | None = None,
     nic_encrypted: str | None = None, account_id: str | None = None,
 ) -> bool:
-    async with db.pool.connection() as conn, conn.transaction():
-        cursor = await conn.execute(
-            """INSERT INTO patients (patient_id, name, age, sex, allergies_known, medications_known, is_fixture,
-                                     nic_hash, nic_encrypted, account_id)
-               VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s) ON CONFLICT (patient_id) DO NOTHING""",
-            (patient.patient_id, patient.name or patient.patient_id, patient.age, patient.sex,
-             patient.allergies is not None, patient.active_medications is not None, is_fixture,
-             nic_hash, nic_encrypted, account_id),
-        )
-        if cursor.rowcount == 0:
-            return False
-        for allergy in patient.allergies or []:
-            await conn.execute(
-                "INSERT INTO allergies (patient_id, substance, allergy_class, reaction) VALUES (%s, %s, %s, %s)",
-                (patient.patient_id, allergy.substance, allergy.allergy_class, allergy.reaction),
-            )
-        for med in patient.active_medications or []:
-            await conn.execute(
-                "INSERT INTO active_medications (patient_id, name, strength, dose, frequency) VALUES (%s, %s, %s, %s, %s)",
-                (patient.patient_id, med.name, med.strength, med.dose, med.frequency),
-            )
+    """Create a patient. A synthetic patient's allergies and medicines become imported entries; a newly
+    registered patient has none, so their record starts as "not known"."""
+    created = await db.execute(
+        """INSERT INTO patients (patient_id, name, age, sex, is_fixture, nic_hash, nic_encrypted, account_id)
+           VALUES (%s, %s, %s, %s, %s, %s, %s, %s) ON CONFLICT (patient_id) DO NOTHING""",
+        (patient.patient_id, patient.name or patient.patient_id, patient.age, patient.sex, is_fixture,
+         nic_hash, nic_encrypted, account_id),
+    )
+    if not created:
+        return False
+    pid = patient.patient_id
+    entries: list[tuple[str, str, dict]] = []
+    if patient.allergies is not None:
+        entries += [(f"pe_import_{pid}_allergy_{n}", "allergy", a.model_dump(exclude_none=True))
+                    for n, a in enumerate(patient.allergies)] or [(f"pe_import_{pid}_nka", "no_known_allergies", {})]
+    if patient.active_medications is not None:
+        entries += [(f"pe_import_{pid}_medication_{n}", "medication", m.model_dump(exclude_none=True))
+                    for n, m in enumerate(patient.active_medications)] \
+            or [(f"pe_import_{pid}_ncm", "no_current_medications", {})]
+    for entry_id, kind, body in entries:
+        await record.add_entry(db, entry_id=entry_id, patient_id=pid, kind=kind, body=body,
+                               source="import", origin="imported")
     return True
 
 
@@ -101,49 +103,22 @@ async def get_patient_by_account(db: Database, account_id: str) -> dict | None:
 
 
 async def load_patient_record_unchecked(db: Database, patient_id: str) -> dict | None:
-    """Every stored field of a patient. Only `pharmalens.access` may call this."""
+    """A patient's details and current record entries. Only `pharmalens.access` may call this."""
     row = await db.fetch_one("SELECT * FROM patients WHERE patient_id = %s", (patient_id,))
     if row is None:
         return None
-    row["allergies"] = await db.fetch_all(
-        "SELECT substance, allergy_class, reaction FROM allergies WHERE patient_id = %s ORDER BY id", (patient_id,)
-    )
-    row["active_medications"] = await db.fetch_all(
-        "SELECT name, strength, dose, frequency FROM active_medications WHERE patient_id = %s ORDER BY id",
-        (patient_id,),
-    )
+    row["entries"] = await record.current_entries(db, patient_id)
     return row
 
 
-async def update_patient_vitals(db: Database, patient_id: str, **fields: Any) -> None:
-    allowed = {"weight_kg", "height_cm", "blood_type", "date_of_birth", "sex"}
+async def update_patient_details(db: Database, patient_id: str, **fields: Any) -> None:
+    """Identity details kept on the patient row (clinical facts are record entries)."""
+    allowed = {"date_of_birth", "sex"}
     fields = {k: v for k, v in fields.items() if k in allowed}
     if not fields:
         return
     assignments = ", ".join(f"{name} = %s" for name in fields)
     await db.execute(f"UPDATE patients SET {assignments} WHERE patient_id = %s", (*fields.values(), patient_id))
-
-
-async def set_allergies(db: Database, patient_id: str, allergies: list[Allergy]) -> None:
-    async with db.pool.connection() as conn, conn.transaction():
-        await conn.execute("DELETE FROM allergies WHERE patient_id = %s", (patient_id,))
-        for allergy in allergies:
-            await conn.execute(
-                "INSERT INTO allergies (patient_id, substance, allergy_class, reaction) VALUES (%s, %s, %s, %s)",
-                (patient_id, allergy.substance, allergy.allergy_class, allergy.reaction),
-            )
-        await conn.execute("UPDATE patients SET allergies_known = true WHERE patient_id = %s", (patient_id,))
-
-
-async def set_active_medications(db: Database, patient_id: str, meds: list[ActiveMedication]) -> None:
-    async with db.pool.connection() as conn, conn.transaction():
-        await conn.execute("DELETE FROM active_medications WHERE patient_id = %s", (patient_id,))
-        for med in meds:
-            await conn.execute(
-                "INSERT INTO active_medications (patient_id, name, strength, dose, frequency) VALUES (%s, %s, %s, %s, %s)",
-                (patient_id, med.name, med.strength, med.dose, med.frequency),
-            )
-        await conn.execute("UPDATE patients SET medications_known = true WHERE patient_id = %s", (patient_id,))
 
 
 # --- prescriptions ----------------------------------------------------------------

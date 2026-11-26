@@ -13,6 +13,7 @@ from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, Reques
 from fastapi.responses import FileResponse, StreamingResponse
 from pydantic import BaseModel, Field, ValidationError
 
+from ... import access
 from ...agents.medication_identity import search_catalogue
 from ...contracts.audit import AuditEvent
 from ...contracts.extraction import ExtractedField, ExtractedItem, ExtractionOutput
@@ -267,6 +268,7 @@ async def get_prescription(prescription_id: str, request: Request, user: User = 
         "patient": snapshot,
         "items": await repo.list_items(app.db, prescription_id),
         "findings": await repo.list_findings(app.db, prescription_id),
+        "dispense": await access.dispense_summary(app.db, prescription_id),
         "can": {
             "confirm": row["status"] == "awaiting_confirmation",
             "decide": row["status"] == "awaiting_decision" and user.licensed_for("pharmacist"),

@@ -22,10 +22,12 @@ from .. import access
 from ..config import Settings
 from ..contracts.audit import AuditEvent
 from ..contracts.extraction import ExtractedField, ExtractedItem, ExtractionOutput
+from ..contracts.medication import ReconciledMedication
 from ..contracts.patient import PatientContext
 from ..extraction.base import ProviderError, get_provider
 from ..extraction.review_triggers import ALL_FIELDS, apply_review_triggers, flagged_fields, needs_confirmation
 from ..kb.loader import KnowledgeBase
+from ..notify import patients as patient_notice
 from ..pipeline import reconcile_all, run_screening
 from ..store import repo
 from ..store.db import Database
@@ -60,6 +62,7 @@ class Runtime:
     db: Database
     kb: KnowledgeBase
     settings: Settings
+    notifier: Any = None  # tells the patient when their record changes
 
 
 def _step(agent: str, tool: str, summary: str) -> dict[str, Any]:
@@ -101,6 +104,26 @@ def build_nodes(rt: Runtime) -> dict[str, Any]:
         if snapshot is None:  # a run paused before snapshots existed
             snapshot = (await read_patient(state)).snapshot()
         return context_from(snapshot)
+
+    def dispensed_items(state: RxState) -> list[dict[str, Any]]:
+        """The confirmed lines as given out, with what Medication Identity worked out about each."""
+        extraction = ExtractionOutput.model_validate(state["extraction"])
+        meds = {int(m["item_id"].split(":")[1]): ReconciledMedication.model_validate(m)
+                for m in state.get("medications", []) if m.get("origin") == "new"}
+        items = []
+        for line in extraction.items:
+            med = meds.get(line.line_no)
+            items.append({
+                "line_no": line.line_no,
+                "name": line.drug_name.text or (med.name_as_read if med else None),
+                "catalogue_id": med.catalogue_id if med else None,
+                "ingredients": med.subject if med else None,
+                "strength": line.strength.text or (med.strength_text if med else None),
+                "dose": line.dose.text, "frequency": line.frequency.text, "duration": line.duration.text,
+                "duration_days": med.directions.duration_days if med else None,
+                "as_needed": bool(med.directions.as_needed) if med else bool(line.as_needed.value),
+            })
+        return items
 
     async def audit(state: RxState, actor: dict[str, str], action: str, **extra: Any) -> None:
         await repo.audit(
@@ -284,26 +307,48 @@ def build_nodes(rt: Runtime) -> dict[str, Any]:
             reported["allergies"] = payload.allergies
         if payload.active_medications is not None:
             reported["active_medications"] = payload.active_medications
-        stored_any = False
+        added: list[str] = []
+        added_kinds: list[str] = []
         for key, values in reported.items():
-            snapshot[key] = [v.model_dump(mode="json") for v in values]
-            # With consent covering this part of the record, what the patient reported is saved to it;
+            kind = "allergy" if key == "allergies" else "medication"
+            bodies = [v.model_dump(mode="json") for v in values]
+            said = {access.same_item(kind, b) for b in bodies}
+            recorded = snapshot.get(key)  # None: not known, or not shared with this pharmacy
+            # The review uses the record and what the patient said together: a counter report never hides
+            # something the record lists.
+            merged = list(recorded or [])
+            seen = {access.same_item(kind, item) for item in merged}
+            merged += [b for b in bodies if access.same_item(kind, b) not in seen]
+            snapshot[key] = merged
+            not_mentioned = [item for item in recorded or [] if access.same_item(kind, item) not in said]
+            # With consent covering this part of the record, what is new is added to it (never removed);
             # otherwise it is used for this review only.
+            stored: list[str] | None = None
             if snapshot.get("access") == "granted" and state.get("patient_id"):
-                writer = access.record_allergies if key == "allergies" else access.record_active_medications
                 try:
-                    await writer(db, actor, state["patient_id"], values, organisation_id=await organisation_of(state),
-                                 grant_id=state.get("consent_grant_id"), prescription_id=pid)
-                    stored_any = True
-                    continue
+                    stored = await access.record_counter_report(
+                        db, actor, state["patient_id"], key, values, organisation_id=await organisation_of(state),
+                        prescription_id=pid)
                 except access.AccessDenied:
-                    pass
-            await audit(state, actor, f"patient.{key}_reported", entity=f"prescription:{pid}",
-                        note="Reported by the patient at the counter; used for this review only.",
-                        after={key: [getattr(v, "substance", None) or getattr(v, "name", None) for v in values]})
-        if stored_any:
+                    stored = None
+            added += stored or []
+            added_kinds += [kind] * len(stored or [])
+            notes = ["Reported by the patient at the counter; "
+                     + ("new items added to the record." if stored is not None else "used for this review only.")]
+            if not_mentioned:
+                notes.append(f"The record lists {len(not_mentioned)} item(s) the patient did not mention; "
+                             "they were kept for this review.")
+            await audit(state, actor, f"patient.{key}_reported", entity=f"prescription:{pid}", note=" ".join(notes),
+                        after={key: [b.get("substance") or b.get("name") for b in bodies],
+                               "added_to_record": len(stored or []), "not_mentioned": len(not_mentioned)})
+        if added:
             refreshed = await read_patient(state)
             snapshot = {**refreshed.snapshot(), **{k: snapshot[k] for k in reported}}
+            org_name = await patient_notice.organisation_name(db, await organisation_of(state))
+            await patient_notice.tell_patient(
+                db, rt.notifier, state.get("patient_id"), f"{org_name} added to your health record",
+                f"{org_name} added {patient_notice.describe_kinds(added_kinds)} to your health record, "
+                "from what you told them at the counter.")
         if reported or not state.get("patient_snapshot"):
             await repo.update_prescription(db, pid, patient_snapshot=snapshot)
 
@@ -432,6 +477,24 @@ def build_nodes(rt: Runtime) -> dict[str, Any]:
             "overrides": [o.model_dump() for o in decision.overrides],
         }
         trace = [_step("Review Orchestrator", "record_decision", f"{actor['id']} chose '{decision.action}'")]
+        if decision.action in ("approve", "override"):
+            # What the pharmacy gives out is kept; with consent it also becomes the patient's current medicines.
+            items = dispensed_items(state)
+            kept = await access.record_dispense(
+                db, actor, prescription_id=pid, organisation_id=await organisation_of(state),
+                patient_id=state.get("patient_id"), decision=decision.action, items=items,
+                default_days=rt.settings.dispensed_medicine_days)
+            if kept["added"]:
+                org_name = await patient_notice.organisation_name(db, await organisation_of(state))
+                await patient_notice.tell_patient(
+                    db, rt.notifier, state.get("patient_id"), f"{org_name} recorded the medicines it gave you",
+                    f"{org_name} added {patient_notice.describe_kinds(['medication'] * len(kept['added']))} to your "
+                    "health record. Each shows as current until the course ends; you can mark one as no longer "
+                    "taken in the app.")
+            trace.append(_step("Review Orchestrator", "record_dispense",
+                               f"{len(items)} line(s) recorded as dispensed; "
+                               + ("added to the patient's current medicines" if kept["added_to_record"]
+                                  else "not added to a patient record (no consent covering current medicines)")))
         await repo.update_prescription(db, pid, status=status, decision=record, trace=state.get("trace", []) + trace)
         await repo.mark_timing(db, pid, "decided")
         await audit(state, actor, f"decision.{decision.action}", note=decision.note,

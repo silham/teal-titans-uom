@@ -19,13 +19,14 @@ from .finding import (
     Severity,
 )
 from .medication import Directions, ReconciledMedication, StrengthComponent
-from .patient import ActiveMedication, Allergy, PatientContext
+from .patient import ActiveMedication, Allergy, Condition, PatientContext
 from .testcase import ExpectedFinding, TestCase
 
 __all__ = [
     "REASON_CODES",
     "ActiveMedication",
     "Allergy",
+    "Condition",
     "AuditEvent",
     "Confidence",
     "Directions",

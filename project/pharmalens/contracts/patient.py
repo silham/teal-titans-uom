@@ -22,6 +22,11 @@ class ActiveMedication(BaseModel):
     frequency: str | None = None
 
 
+class Condition(BaseModel):
+    name: str  # e.g. "Type 2 diabetes", "Asthma", "Pregnancy"
+    note: str | None = None
+
+
 class PatientContext(BaseModel):
     patient_id: str
     name: str | None = None
@@ -33,3 +38,5 @@ class PatientContext(BaseModel):
     weight_kg: float | None = None
     height_cm: float | None = None
     blood_type: str | None = None
+    # Present only when the consent scope includes history. Not used by the screening rules yet.
+    conditions: list[Condition] | None = None

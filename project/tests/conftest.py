@@ -95,8 +95,10 @@ def brand_of(kb, label: str) -> str:
 
 # --- database-backed API tests (skipped unless DATABASE_URL is set) ------------------
 
-@pytest.fixture(scope="session")
+@pytest.fixture
 def test_database_url() -> str:
+    """A fresh database for every test: approving a prescription now writes to the patient's record, so a
+    shared database would make one test's dispensing change another test's findings."""
     import psycopg
 
     base = os.environ.get("DATABASE_URL", "")

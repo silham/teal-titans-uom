@@ -257,11 +257,8 @@ async def register_patient(body: PatientRegistration, request: Request) -> dict[
     await repo.insert_patient_if_absent(
         state.db, PatientContext(patient_id=patient_id, name=body.display_name, sex=body.sex), is_fixture=False,
         nic_hash=nic_hash, nic_encrypted=cipher.encrypt(nic), account_id=account_id)
-    # A new record starts as "not known", which is not the same as "none".
-    await state.db.execute(
-        "UPDATE patients SET allergies_known = false, medications_known = false WHERE patient_id = %s",
-        (patient_id,))
-    await repo.update_patient_vitals(state.db, patient_id, date_of_birth=body.date_of_birth)
+    # A new record has no entries, so allergies and medicines start as "not known", which is not "none".
+    await repo.update_patient_details(state.db, patient_id, date_of_birth=body.date_of_birth)
     await _send_verification(request, account_id, body.email)
     await audit(request, {"id": account_id, "role": "patient"}, "account.registered", patient_id=patient_id)
     return REGISTRATION_REPLY

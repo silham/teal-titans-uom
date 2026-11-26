@@ -17,7 +17,7 @@ from ..notify import Notifier, get_email_sender
 from ..store import repo
 from ..store.db import Database
 from ..store.seed import seed
-from .routers import admin, auth, consent, me, organisations, prescriptions
+from .routers import admin, auth, consent, me, organisations, prescriptions, records
 
 log = logging.getLogger("pharmalens")
 
@@ -38,7 +38,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
         checkpointer = AsyncPostgresSaver(db.pool)  # type: ignore[arg-type]
         await checkpointer.setup()
-        runtime = Runtime(db=db, kb=kb, settings=settings)
+        runtime = Runtime(db=db, kb=kb, settings=settings, notifier=notifier)
         runner = GraphRunner(build_graph(runtime, checkpointer), runtime)
 
         app.state.settings, app.state.kb, app.state.db, app.state.runner = settings, kb, db, runner
@@ -61,11 +61,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app = FastAPI(
         title="PharmaLens API",
         description="Pharmacist-in-the-loop prescription safety assistant. Prototype; synthetic data only.",
-        version="0.2.0",
+        version="0.3.0",
         lifespan=lifespan,
     )
     app.state.ready = False
-    for module in (auth, prescriptions, consent, organisations, admin, me):
+    for module in (auth, prescriptions, consent, organisations, admin, me, records):
         app.include_router(module.router)
 
     @app.get("/healthz", include_in_schema=False)

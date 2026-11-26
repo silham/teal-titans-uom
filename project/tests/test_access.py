@@ -31,9 +31,22 @@ def test_patient_tables_are_queried_only_in_the_store_and_access_layers():
         if relative.startswith("store/") or relative == "access.py":
             continue
         text = path.read_text(encoding="utf-8")
-        if re.search(r"FROM\s+(allergies|active_medications)\b", text, re.IGNORECASE):
+        if re.search(r"(FROM|INTO|UPDATE|JOIN)\s+(allergies|active_medications|profile_entries|dispense_records)\b",
+                     text, re.IGNORECASE):
             offenders.append(relative)
     assert offenders == [], offenders
+
+
+def test_only_the_access_module_uses_the_record_entry_store():
+    offenders = []
+    for path in PACKAGE.rglob("*.py"):
+        relative = path.relative_to(PACKAGE).as_posix()
+        if relative.startswith("store/") or relative == "access.py":
+            continue
+        text = path.read_text(encoding="utf-8")
+        if re.search(r"from\s+\.+store\s+import\s+[^\n]*\brecord\b|store\.record\b|from\s+\.+store\.record\b", text):
+            offenders.append(relative)
+    assert offenders == [], f"record entries used outside pharmalens.access: {offenders}"
 
 
 @pytest.mark.parametrize("raw, expected", [
