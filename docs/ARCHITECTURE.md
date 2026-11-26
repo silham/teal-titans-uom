@@ -27,7 +27,7 @@ Patient record reads and writes go through one gate, pharmalens/access.py (conse
 |---|---|---|
 | Dashboard | `web/` | Next.js. Talks only to its own origin; `/api` is proxied to FastAPI, so there is no CORS. |
 | API | `project/pharmalens/api/` | FastAPI, one router per area (`api/routers/`). Web: session cookie. Mobile: bearer + rotating refresh tokens. Accounts are patients, professionals (members of a pharmacy or clinic with roles `owner`, `pharmacist`, `staff`, `doctor`) or administrators. |
-| Consent gate | `project/pharmalens/access.py` | The only code that reads a patient record. Checks the grant, keeps to its scope, audits every read. See [CONSENT.md](CONSENT.md). |
+| Consent gate | `project/pharmalens/access.py` | The only code that reads or writes a patient record (entries in `store/record.py`). Checks the grant, keeps to its scope, audits every read and change, keeps dispensing records. See [CONSENT.md](CONSENT.md). |
 | Workflow | `project/pharmalens/graph/` | LangGraph, one thread per prescription, checkpointed in Postgres. |
 | Rules engine | `project/pharmalens/rules/` | Pure functions. No database, no model. |
 | Knowledge base | `project/pharmalens/kb/` | Loads and cross-checks the CSVs in `data/`; refuses to start on inconsistent data. |

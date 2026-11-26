@@ -90,7 +90,8 @@ async def add_entry(
                 f"""UPDATE profile_entries SET status = 'ended', ended_at = now(), ended_by = %s, ended_by_role = %s,
                            end_reason = %s, superseded_by = %s
                     WHERE patient_id = %s AND kind = %s AND {_CURRENT}""",
-                (author_id or "system", author_role or source, f"A {kind} was added to the record.", entry_id,
+                (author_id or "system", author_role or source,
+                 "An allergy was added to the record." if kind == "allergy" else "A medicine was added to the record.", entry_id,
                  patient_id, NONE_STATEMENT[kind]),
             )
     return True

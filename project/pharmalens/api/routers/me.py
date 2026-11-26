@@ -58,6 +58,8 @@ class NewEntry(BaseModel):
 def entry_error(exc: Exception) -> HTTPException:
     if isinstance(exc, LookupError):
         return HTTPException(status.HTTP_404_NOT_FOUND, "Entry not found.")
+    if isinstance(exc, access.AlreadyRecorded):
+        return HTTPException(status.HTTP_409_CONFLICT, str(exc))
     if isinstance(exc, access.Contradiction):
         return HTTPException(status.HTTP_409_CONFLICT, "The record lists entries of this kind. End them first.")
     if isinstance(exc, access.AccessDenied):
@@ -70,7 +72,7 @@ async def add_entry(body: NewEntry, request: Request, principal: Principal = Dep
     try:
         entry_id = await access.patient_add_entry(app_state(request).db, principal.actor, principal.patient_id,
                                                   body.kind, body.body)
-    except (ValueError, access.Contradiction, access.AccessDenied) as exc:
+    except (ValueError, access.Contradiction, access.AccessDenied, access.AlreadyRecorded) as exc:
         raise entry_error(exc) from exc
     return {"entry_id": entry_id}
 

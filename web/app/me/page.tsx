@@ -1,9 +1,11 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import AddEntryForm from "@/components/AddEntryForm";
+import RecordEntries, { entryText, provenance } from "@/components/RecordEntries";
 import Shell from "@/components/Shell";
 import { ApiError, api, formatTime, postJson } from "@/lib/api";
-import type { Patient } from "@/lib/types";
+import type { Dispense, Entry, EntryKind, Patient } from "@/lib/types";
 
 interface Pending {
   request_id: string; purpose: string; scope: string[]; duration_hours: number; created_at: string; expires_at: string;
@@ -25,10 +27,13 @@ const ACTION: Record<string, string> = {
   "consent.granted": "Access given", "consent.denied": "Access declined", "consent.revoked": "Access stopped",
   "consent.code_rejected": "A wrong code was entered", "consent.cancelled": "Request withdrawn",
   "patient.allergies_recorded": "Added allergies to your record", "patient.medications_recorded": "Added current medicines to your record",
+  "record.entry_added": "Added to your record", "record.entry_ended": "Removed an entry from your current record",
+  "dispense.recorded": "Recorded the medicines it gave you",
 };
+const OWN_KINDS: EntryKind[] = ["allergy", "medication", "condition", "vital", "no_known_allergies", "no_current_medications"];
 
 function MyRecord() {
-  const [profile, setProfile] = useState<{ record: Patient; nic_masked: string | null } | null>(null);
+  const [profile, setProfile] = useState<{ record: Patient; entries: Entry[]; dispensed: Dispense[]; nic_masked: string | null } | null>(null);
   const [pending, setPending] = useState<Pending[]>([]);
   const [grants, setGrants] = useState<Grant[]>([]);
   const [log, setLog] = useState<AccessEntry[]>([]);
@@ -57,7 +62,28 @@ function MyRecord() {
     }
   }
 
+  async function addEntry(kind: EntryKind, body: Record<string, string | number>) {
+    await act("/me/entries", { kind, body });
+  }
+
+  function entryActions(entry: Entry) {
+    if (entry.own || entry.kind === "medication") {
+      const label = entry.kind === "medication" ? "No longer taking" : "Remove";
+      return <span className="actions"><button className="tiny" onClick={() => {
+        const reason = window.prompt(`${label}: “${entryText(entry)}”. Add a note if you like (optional).`, "");
+        if (reason !== null) act(`/me/entries/${entry.entry_id}/end`, { reason });
+      }}>{label}</button></span>;
+    }
+    if (entry.disputed_at) return null;
+    return <span className="actions"><button className="tiny" onClick={() => {
+      const note = window.prompt(`What is wrong with “${entryText(entry)}”? The pharmacy or doctor will see your note; a doctor can remove the entry.`);
+      if (note) act(`/me/entries/${entry.entry_id}/dispute`, { note });
+    }}>Dispute</button></span>;
+  }
+
   const record = profile?.record;
+  const current = profile?.entries.filter((e) => e.current) ?? [];
+  const past = profile?.entries.filter((e) => !e.current) ?? [];
   return (
     <div className="stack">
       <div>
@@ -99,26 +125,53 @@ function MyRecord() {
         );
       })}
 
-      {record && (
-        <section className="card">
-          <h2>{record.name}</h2>
-          <div className="patient-facts">
-            <div>
-              <strong>Allergies</strong>
-              {record.allergies === null ? <div className="unknown">Not recorded yet</div>
-                : record.allergies.length === 0 ? <div className="muted">None recorded</div>
-                : <ul>{record.allergies.map((a) => <li key={a.substance}>{a.substance}{a.reaction ? ` (${a.reaction})` : ""}</li>)}</ul>}
-            </div>
-            <div>
-              <strong>Current medicines</strong>
-              {record.active_medications === null ? <div className="unknown">Not recorded yet</div>
-                : record.active_medications.length === 0 ? <div className="muted">None recorded</div>
-                : <ul>{record.active_medications.map((m, i) => <li key={i}>{[m.name, m.strength, m.dose, m.frequency].filter(Boolean).join(" ")}</li>)}</ul>}
-            </div>
+      {record && profile && (
+        <section className="card stack">
+          <div>
+            <h2 style={{ marginBottom: "0.2rem" }}>{record.name}</h2>
+            <p className="muted small" style={{ margin: 0 }}>
+              {[record.age && `${record.age} years`, record.sex].filter(Boolean).join(" · ")}
+              {record.age || record.sex ? ". " : ""}Each entry shows who added it. You can stop a medicine you no longer take, and remove what you added yourself. If something a pharmacy or doctor added is wrong, dispute it: it stays visible to them, with your note, until a doctor removes it.
+            </p>
           </div>
-          <p className="muted small" style={{ marginTop: "0.6rem" }}>
-            {[record.age && `${record.age} years`, record.weight_kg && `${record.weight_kg} kg`, record.height_cm && `${record.height_cm} cm`, record.blood_type && `blood type ${record.blood_type}`].filter(Boolean).join(" · ")}
-          </p>
+          <RecordEntries record={record} entries={current} viewer="patient" actions={entryActions} emptyText="Not recorded yet" />
+          {past.length > 0 && (
+            <details>
+              <summary className="small">Earlier entries ({past.length})</summary>
+              <ul className="entries history-list">
+                {past.map((e) => (
+                  <li key={e.entry_id} className="entry ended">
+                    <div className="entry-main"><span>{entryText(e)}</span></div>
+                    <div className="entry-meta">
+                      {provenance(e, "patient")} · {formatTime(e.created_at)} ·{" "}
+                      {e.status === "entered_in_error" ? "marked as entered in error" : e.status === "ended" ? `ended ${e.ended_at ? formatTime(e.ended_at) : ""}${e.ended_by_role ? ` by ${e.ended_by_role === "patient" ? "you" : `a ${e.ended_by_role}`}` : ""}` : "course finished"}
+                      {e.end_reason && <> — {e.end_reason}</>}
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </details>
+          )}
+        </section>
+      )}
+
+      {record && <AddEntryForm kinds={OWN_KINDS} onAdd={addEntry} intro="Pharmacies and clinics you give consent to will see what you add, marked as added by you." />}
+
+      {profile && profile.dispensed.length > 0 && (
+        <section className="card flush" aria-labelledby="dispensed-title">
+          <div className="card-head"><h2 id="dispensed-title" style={{ margin: 0 }}>Medicines dispensed to you</h2></div>
+          <table>
+            <thead><tr><th>When</th><th>Pharmacy</th><th>Medicines</th></tr></thead>
+            <tbody>
+              {profile.dispensed.map((d) => (
+                <tr key={d.dispense_id}>
+                  <td className="small" style={{ whiteSpace: "nowrap" }}>{formatTime(d.created_at)}</td>
+                  <td>{d.organisation_name}</td>
+                  <td className="small">{d.items.map((i) => [i.name, i.strength, i.dose, i.frequency, i.duration && `for ${i.duration}`].filter(Boolean).join(" ")).join("; ")}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </section>
       )}
 

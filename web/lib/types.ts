@@ -47,12 +47,39 @@ export interface Finding {
 
 export interface Allergy { substance: string; allergy_class?: string | null; reaction?: string | null }
 export interface ActiveMedication { name: string; strength?: string | null; dose?: string | null; frequency?: string | null }
+export interface Condition { name: string; note?: string | null }
 export interface Patient {
   patient_id: string; name: string | null; age: number | null; sex: string | null;
   allergies: Allergy[] | null; active_medications: ActiveMedication[] | null;
   weight_kg?: number | null; height_cm?: number | null; blood_type?: string | null;
+  conditions?: Condition[] | null;
   /** How the record was obtained for this review: under consent, refused (no consent), or no patient identified. */
   access?: "granted" | "no_consent" | "unidentified"; scope?: string[];
+  /** The record entries behind the lists above, with their source (see RecordEntries). */
+  entries?: Entry[];
+}
+
+export type EntryKind = "allergy" | "medication" | "condition" | "vital" | "no_known_allergies" | "no_current_medications";
+/** A record entry. Pharmacies and clinics see the kind of source only; the patient also sees names and history. */
+export interface Entry {
+  entry_id: string; kind: EntryKind; body: Record<string, string | number | undefined>;
+  source: "patient" | "doctor" | "pharmacy" | "import";
+  origin: "self_reported" | "counter_report" | "dispensed" | "clinician" | "imported";
+  created_at: string; valid_until: string | null;
+  // Pharmacy and clinic view
+  own_organisation?: boolean; disputed?: boolean; dispute_note?: string | null;
+  // Patient's own view
+  status?: "active" | "ended" | "entered_in_error"; current?: boolean; own?: boolean;
+  organisation_name?: string | null; author_name?: string | null; ended_at?: string | null;
+  ended_by_role?: string | null; end_reason?: string | null; disputed_at?: string | null;
+}
+export interface DispensedItem {
+  line_no: number; name: string | null; strength: string | null; dose: string | null; frequency: string | null;
+  duration: string | null; ingredients: string | null;
+}
+export interface Dispense {
+  dispense_id: string; created_at: string; items: DispensedItem[];
+  organisation_name?: string | null; own_organisation?: boolean; decision?: string; added_to_record?: boolean;
 }
 
 export interface ConsentRequest {
@@ -81,6 +108,7 @@ export interface Prescription {
 
 export interface Detail {
   prescription: Prescription; patient: Patient | null; items: Item[]; findings: Finding[];
+  dispense?: Dispense | null;
   can: { confirm: boolean; decide: boolean };
 }
 

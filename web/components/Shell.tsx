@@ -26,18 +26,24 @@ function linksFor(user: User): { href: string; label: string }[] {
   }
   if (user.kind === "patient") return [{ href: "/me", label: "My record" }];
   const verified = user.organisation?.status === "verified";
+  const pharmacy = user.organisation?.kind === "pharmacy";
   return [
-    ...(verified ? [{ href: "/", label: "Queue" }, { href: "/new", label: "New prescription" }] : []),
+    ...(verified && pharmacy ? [{ href: "/", label: "Queue" }, { href: "/new", label: "New prescription" }] : []),
+    ...(verified ? [{ href: "/records", label: "Patients" }] : []),
     ...(user.roles.includes("owner") ? [{ href: "/team", label: "Team" }] : []),
-    ...(verified && user.roles.includes("pharmacist") ? [{ href: "/audit", label: "Audit log" }] : []),
+    ...(verified && pharmacy && user.roles.includes("pharmacist") ? [{ href: "/audit", label: "Audit log" }] : []),
   ];
 }
 
 function homeFor(user: User): string {
   if (user.kind === "admin") return "/admin";
   if (user.kind === "patient") return "/me";
-  return user.organisation?.status === "verified" ? "/" : "/team";
+  if (user.organisation?.status !== "verified") return "/team";
+  return user.organisation.kind === "clinic" ? "/records" : "/";
 }
+
+// Pages that only a pharmacy uses; a clinic is sent to its patients instead.
+const PHARMACY_ONLY = new Set(["/", "/new", "/audit"]);
 
 const ORG_NOTICE: Record<string, string> = {
   pending: "Your organisation is waiting for a PharmaLens administrator to check its licence. You can add your team meanwhile; patient records stay closed until it is verified.",
@@ -56,10 +62,14 @@ export default function Shell({ children, area = "work" }: { children: React.Rea
       // Each kind of account has its own part of the site.
       const expected: Area = me.kind === "admin" ? "admin" : me.kind === "patient" ? "patient" : "work";
       if (expected !== area) { router.replace(homeFor(me)); return; }
+      if (me.organisation?.kind === "clinic" && (PHARMACY_ONLY.has(pathname) || pathname.startsWith("/rx/"))) {
+        router.replace(homeFor(me));
+        return;
+      }
       setUser(me);
     }).catch(() => router.replace("/login"));
     api<Meta>("/meta").then(setMeta).catch(() => undefined);
-  }, [router, area]);
+  }, [router, area, pathname]);
 
   async function switchOrganisation(organisationId: string) {
     await postJson("/auth/organisation", { organisation_id: organisationId }).catch(() => undefined);

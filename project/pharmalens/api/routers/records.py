@@ -84,7 +84,7 @@ async def add_entry(patient_id: str, body: NewEntry, request: Request,
         entry_id = await access.professional_add_entry(
             state.db, principal.actor, patient_id, body.kind, body.body, organisation_id=principal.organisation_id,
             purpose=_purpose(principal), source=_source(principal))
-    except (ValueError, access.Contradiction, access.AccessDenied) as exc:
+    except (ValueError, access.Contradiction, access.AccessDenied, access.AlreadyRecorded) as exc:
         if isinstance(exc, access.AccessDenied) and str(exc).startswith("No consent"):
             raise HTTPException(status.HTTP_404_NOT_FOUND, "No consent on record for this patient.") from exc
         raise entry_error(exc) from exc

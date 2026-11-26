@@ -8,8 +8,9 @@ import { OutcomeBadge, StatusPill } from "@/components/Badges";
 import ConfirmationForm from "@/components/ConfirmationForm";
 import DecisionPanel from "@/components/DecisionPanel";
 import FindingCard from "@/components/FindingCard";
+import { provenance } from "@/components/RecordEntries";
 import { api, formatClock, formatTime } from "@/lib/api";
-import type { AuditRow, Detail, ExtractedItem, Finding, Item } from "@/lib/types";
+import type { AuditRow, Detail, Entry, ExtractedItem, Finding, Item, Patient } from "@/lib/types";
 
 const BUSY = new Set(["processing", "screening"]);
 const DONE = new Set(["approved", "approved_with_override", "escalated"]);
@@ -29,6 +30,8 @@ const AUDIT_LABEL: Record<string, string> = {
   "extraction.confirmed": "Reading confirmed",
   "patient.allergies_recorded": "Allergies recorded",
   "patient.medications_recorded": "Current medicines recorded",
+  "record.entry_added": "Added to the patient's record",
+  "dispense.recorded": "Recorded as dispensed",
   "patient.allergies_reported": "Allergies reported at the counter",
   "patient.active_medications_reported": "Current medicines reported at the counter",
   "patient.read": "Patient record read (with consent)",
@@ -49,6 +52,22 @@ function describeAudit(row: AuditRow): string {
   if (row.reason_code) parts.push(`reason: ${row.reason_code}`);
   if (row.note) parts.push(`note: ${row.note}`);
   return parts.join(" · ");
+}
+
+const norm = (v: unknown) => String(v ?? "").toLowerCase().split(/\s+/).filter(Boolean).join(" ");
+
+/** Where an allergy or medicine in this review came from: the record entry behind it, or the counter. */
+function sourceOf(patient: Patient, kind: "allergy" | "medication", item: Record<string, unknown>): string {
+  const key = kind === "allergy" ? [norm(item.substance)] : [norm(item.name), norm(item.strength)];
+  const entry = (patient.entries ?? []).find((e: Entry) => e.kind === kind
+    && (kind === "allergy" ? [norm(e.body.substance)] : [norm(e.body.name), norm(e.body.strength)]).join("|") === key.join("|"));
+  if (entry) return provenance(entry, "professional");
+  return patient.access === "granted" ? "Reported at the counter for this review" : "Reported at the counter (this review only)";
+}
+
+function NoneSource({ patient, kind }: { patient: Patient; kind: "no_known_allergies" | "no_current_medications" }) {
+  const entry = patient.entries?.find((e) => e.kind === kind);
+  return <div className="fact-source">{entry ? provenance(entry, "professional") : "Reported at the counter"}</div>;
 }
 
 function lineSummary(item: Item): { title: string; sub: string } {
@@ -138,6 +157,16 @@ function PrescriptionView({ id }: { id: string }) {
         <div className={`notice ${status === "escalated" ? "warn" : "info"}`}>
           <strong>{AUDIT_LABEL[`decision.${prescription.decision.action}`]}</strong> by {prescription.decision.by}, {formatTime(prescription.decision.at)}
           {prescription.decision.note && <> — “{prescription.decision.note}”</>}
+          {detail.dispense && (
+            <div className="small" style={{ marginTop: "0.3rem" }}>
+              Recorded as dispensed ({detail.dispense.items.length} line{detail.dispense.items.length === 1 ? "" : "s"}).{" "}
+              {detail.dispense.added_to_record
+                ? "Added to the patient's current medicines until each course ends; the patient has been told."
+                : prescription.patient_id
+                  ? "Not added to the patient's record: no consent covering current medicines was in force."
+                  : "Kept in your pharmacy's records only, as the patient was not identified."}
+            </div>
+          )}
         </div>
       )}
 
@@ -162,14 +191,14 @@ function PrescriptionView({ id }: { id: string }) {
                 <div>
                   <strong>Allergies</strong>
                   {patient.allergies === null ? <div className="unknown">Not recorded</div>
-                    : patient.allergies.length === 0 ? <div className="muted">None recorded</div>
-                    : <ul>{patient.allergies.map((a) => <li key={a.substance}>{a.substance}{a.reaction ? ` (${a.reaction})` : ""}</li>)}</ul>}
+                    : patient.allergies.length === 0 ? <div className="muted">None recorded<NoneSource patient={patient} kind="no_known_allergies" /></div>
+                    : <ul>{patient.allergies.map((a) => <li key={a.substance}>{a.substance}{a.reaction ? ` (${a.reaction})` : ""}<div className="fact-source">{sourceOf(patient, "allergy", a as unknown as Record<string, unknown>)}{patient.entries?.some((e) => e.kind === "allergy" && e.disputed && norm(e.body.substance) === norm(a.substance)) && " · disputed by the patient"}</div></li>)}</ul>}
                 </div>
                 <div>
                   <strong>Current medicines</strong>
                   {patient.active_medications === null ? <div className="unknown">Not recorded</div>
-                    : patient.active_medications.length === 0 ? <div className="muted">None recorded</div>
-                    : <ul>{patient.active_medications.map((m, i) => <li key={i}>{[m.name, m.strength, m.dose, m.frequency].filter(Boolean).join(" ")}</li>)}</ul>}
+                    : patient.active_medications.length === 0 ? <div className="muted">None recorded<NoneSource patient={patient} kind="no_current_medications" /></div>
+                    : <ul>{patient.active_medications.map((m, i) => <li key={i}>{[m.name, m.strength, m.dose, m.frequency].filter(Boolean).join(" ")}<div className="fact-source">{sourceOf(patient, "medication", m as unknown as Record<string, unknown>)}</div></li>)}</ul>}
                 </div>
               </div>
             </section>

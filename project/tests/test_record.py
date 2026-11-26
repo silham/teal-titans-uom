@@ -167,6 +167,7 @@ async def test_the_patient_keeps_their_own_record(settings):
         added = await app.post("/api/me/entries", json={"kind": "allergy", "body": {"substance": "Latex", "reaction": "rash"}})
         assert added.status_code == 201
         assert (await app.post("/api/me/entries", json={"kind": "no_known_allergies"})).status_code == 409
+        assert (await app.post("/api/me/entries", json={"kind": "allergy", "body": {"substance": " latex "}})).status_code == 409
         assert (await app.post("/api/me/entries", json={"kind": "allergy", "body": {}})).status_code == 422
         assert (await app.patch("/api/me/profile", json={"weight_kg": 71.5})).status_code == 200
         assert (await app.patch("/api/me/profile", json={"weight_kg": 70})).status_code == 200

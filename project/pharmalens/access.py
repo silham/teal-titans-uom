@@ -53,6 +53,10 @@ class AccessDenied(Exception):
     pass
 
 
+class AlreadyRecorded(Exception):
+    """The record already lists this item."""
+
+
 @dataclass
 class Access:
     context: PatientContext
@@ -85,10 +89,20 @@ def _norm(text: Any) -> str:
 
 
 def same_item(kind: str, body: dict[str, Any]) -> tuple[str, ...]:
-    """What makes two allergies or two medicines the same item."""
+    """What makes two allergies, medicines or conditions the same item."""
     if kind == "allergy":
         return (_norm(body.get("substance")),)
+    if kind == "condition":
+        return (_norm(body.get("name")),)
     return (_norm(body.get("name")), _norm(body.get("strength")))
+
+
+async def _refuse_duplicate(db: Database, patient_id: str, kind: str, body: dict[str, Any]) -> None:
+    if kind not in ("allergy", "medication", "condition"):
+        return
+    row = await repo.load_patient_record_unchecked(db, patient_id)
+    if row and any(e["kind"] == kind and same_item(kind, e["body"]) == same_item(kind, body) for e in row["entries"]):
+        raise AlreadyRecorded("This is already in the record.")
 
 
 def _items(entries: list[dict], kind: str, model: type[BaseModel]) -> list:
@@ -410,6 +424,7 @@ async def record_dispense(
 async def patient_add_entry(db: Database, actor: dict[str, str], patient_id: str, kind: str,
                             body: dict[str, Any]) -> str:
     cleaned = clean_body(kind, body)
+    await _refuse_duplicate(db, patient_id, kind, cleaned)
     entry_id = new_id("pe")
     await record.add_entry(db, entry_id=entry_id, patient_id=patient_id, kind=kind, body=cleaned, source="patient",
                            origin="self_reported", author_id=actor["id"], author_role="patient")
@@ -462,6 +477,7 @@ async def professional_add_entry(
         raise AccessDenied("A pharmacy can add allergies and current medicines.")
     cleaned = clean_body(kind, body)
     grant = await _write_grant(db, patient_id, organisation_id, purpose, kind)
+    await _refuse_duplicate(db, patient_id, kind, cleaned)
     entry_id = new_id("pe")
     await record.add_entry(db, entry_id=entry_id, patient_id=patient_id, kind=kind, body=cleaned, source=source,
                            origin="clinician" if source == "doctor" else "counter_report", author_id=actor["id"],

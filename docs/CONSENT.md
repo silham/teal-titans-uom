@@ -1,6 +1,6 @@
 # Accounts, consent and access to patient records
 
-**Owner:** Shakil · **Status:** phase 1 of the commercial plan, on `feature/commercial-phase1`. Synthetic data only.
+**Owner:** Shakil · **Status:** phases 1 and 2 of the commercial plan, on `feature/commercial-phase1`. Synthetic data only.
 
 This document describes who can see a patient's record in PharmaLens, how a patient gives and withdraws consent, and what must be true before real patient data is used.
 
@@ -45,7 +45,31 @@ A test fails if any other module calls the unchecked loader.
 
 The record a review used is kept with the prescription as a snapshot, so the pharmacist sees exactly what the rules saw. That snapshot stays visible to the pharmacy on that prescription after the grant ends, because it is part of the dispensing record.
 
-**Writes.** Until profile entries with provenance arrive (phase 2), a pharmacy can only fill in a part of the record that is still unknown. It cannot replace what the record already says, so one pharmacy cannot erase an allergy for everyone. Anything else reported at the counter is used for that review only.
+## The record is a list of entries
+
+Each allergy, current medicine, condition and measurement is an entry that says who added it: the patient, a doctor, a pharmacy, or the earlier record (`import`). Entries are never deleted and their content never changes; the database refuses both. An entry can be **ended** (no longer true, with who ended it and why), **marked as entered in error** by the person who added it, or **disputed** by the patient.
+
+"Not known" and "none" stay different: "none" is its own entry ("no known allergies", "takes no medicines"). An allergy or open-ended medicine added later ends it.
+
+| Who | May add | May end |
+|---|---|---|
+| Patient | Anything, to their own record | Their own entries; any medicine ("no longer taking"). Others' allergies and conditions they dispute instead |
+| Pharmacy, with dispensing consent covering that part | Allergies and current medicines | Nothing |
+| Doctor, with consultation consent covering that part and a verified registration | Anything in scope | Any entry in scope, with a clinical reason |
+
+**Nothing a pharmacy does can reduce what screening sees.** At the counter, what the patient says is merged with the record for that review: a recorded allergy the patient does not mention still counts. New items are added to the record (with consent), and nothing is removed. A disputed entry still counts until a doctor ends it. The plan called these "proposals"; they take effect at once instead, because an addition only adds caution, and the patient sees each one and can dispute it.
+
+A record never takes an entry it already lists (same substance, medicine and strength, or condition).
+
+**Dispensing.** When a pharmacist approves (with or without an override), a dispensing record is kept for the pharmacy, even for an unidentified patient. With dispensing consent covering current medicines still in force at the decision, each line is also added to the patient's current medicines until the course ends: the stated duration, or 30 days (`DISPENSED_MEDICINE_DAYS`) when none is given. Dispensing the same product again replaces the earlier course. An escalated prescription is not dispensed.
+
+**What others see of an entry.** A pharmacy or clinic sees what kind of source added an entry ("a pharmacy", "a doctor", "the patient", "your pharmacy"), never which other organisation or person, as that would reveal where else the patient goes. The patient sees every name.
+
+**Telling the patient.** When someone else adds or ends an entry, the patient is emailed who did it and how many items, never what they are. The details are in the app.
+
+## Pharmacies and clinics reading a record
+
+`/api/records` lists only the patients who have given this organisation consent that is still in force; there is no search. Opening a record is a live read through the gate: audited, limited to the granted scope, and refused (with the same reply whether or not the patient exists) without consent. A pharmacy reads for dispensing; a clinic's doctors read for consultation and need a verified registration.
 
 **Administrators** see accounts, organisations and the full audit log, but not clinical records. Opening one needs a written reason of at least 15 characters. It is audited and the patient is emailed.
 
@@ -56,6 +80,8 @@ The record a review used is kept with the prescription as a snapshot, so the pha
 - Licence checks are manual, from uploaded documents. A query against the SLMC or pharmacy registers has not been confirmed.
 - The sign-in limit is per account. A per-address limit needs the real client address from the proxy (phase 6).
 - Requests leave a small timing difference between registered and unregistered NICs. Email is sent in the background so its delay is not visible.
+- Conditions are recorded and shown but not yet used by the screening rules.
+- A dispensed course ends by date only; refills and courses taken "as needed" use the 30-day default.
 
 ## Before real patient data
 
@@ -67,3 +93,4 @@ No real patient data may enter PharmaLens until all of these are true:
 4. Production keys (`NIC_HASH_KEY`, `DATA_ENCRYPTION_KEY`, `SESSION_SECRET`) are generated, stored outside the repository and backed up. Losing the NIC keys makes every stored NIC unfindable.
 5. Backups, a breach procedure and a penetration test.
 6. Terms, privacy notice and consent wording are reviewed.
+7. Counsel confirms how an append-only record (entries are never deleted) meets the right to erasure and correction under the PDPA, and how long dispensing records must be kept.

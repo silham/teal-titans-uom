@@ -184,3 +184,16 @@ legend { font-weight: 700; font-size: 0.85rem; padding: 0 0.3rem; }
 .status-dot { display: inline-block; width: 0.55rem; height: 0.55rem; border-radius: 50%; background: var(--line-strong); margin-right: 0.3rem; }
 .status-dot.on { background: var(--ok); }
 @media (max-width: 640px) { .who .meta { display: none; } .who { gap: 0.5rem; } }
+
+/* --- patient record entries ----------------------------------------------------- */
+.record-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem 1.2rem; font-size: 0.92rem; }
+@media (max-width: 640px) { .record-grid { grid-template-columns: 1fr; } }
+.entries { list-style: none; margin: 0.3rem 0 0; padding: 0; }
+.entry { padding: 0.35rem 0; border-bottom: 1px solid var(--line); }
+.entry:last-child { border-bottom: none; }
+.entry-main { display: flex; gap: 0.45rem; align-items: center; flex-wrap: wrap; }
+.entry-main > span:first-child { font-weight: 600; }
+.entry-main .actions { margin-left: auto; display: inline-flex; gap: 0.3rem; }
+.entry-meta { color: var(--muted); font-size: 0.8rem; margin-top: 0.1rem; }
+.fact-source { color: var(--muted); font-size: 0.78rem; }
+.history-list li.ended span:first-child { text-decoration: line-through; color: var(--muted); }
