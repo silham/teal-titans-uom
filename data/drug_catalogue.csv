@@ -39,7 +39,7 @@ D037,"Zantac; Rantag",Ranitidine,150 mg,tablet,9143,H2-receptor antagonist,RxNor
 D038,"Ventolin; Asthalin",Salbutamol,100 mcg/dose,inhaler,435,Short-acting beta-2 agonist (SABA),RxNorm; openFDA
 D039,"Prednisolone; Deltacortril",Prednisolone,5 mg,tablet,8638,Corticosteroid (glucocorticoid),RxNorm; openFDA
 D040,"Zyrtec; Alerid",Cetirizine,10 mg,tablet,20610,Antihistamine (2nd generation),RxNorm; openFDA
-D041,"Piriton; Histafen",Chlorpheniramine,4 mg,tablet,2400,Antihistamine (1st generation, sedating),RxNorm; openFDA
+D041,"Piriton; Histafen",Chlorpheniramine,4 mg,tablet,2400,"Antihistamine (1st generation, sedating)",RxNorm; openFDA
 D042,"Eltroxin; Thyronorm",Levothyroxine,100 mcg,tablet,10582,Thyroid hormone,RxNorm; openFDA
 D043,"Lanoxin; Digoxin",Digoxin,0.25 mg,tablet,3407,Cardiac glycoside,RxNorm; openFDA
 D044,"Tramal; Tramadol",Tramadol,50 mg,capsule,10689,Opioid analgesic (weak),RxNorm; openFDA

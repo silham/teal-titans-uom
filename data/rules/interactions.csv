@@ -1,5 +1,5 @@
 rule_id,drug_a,drug_b,severity,mechanism_effect,recommended_action,source
-I001,Warfarin,Ibuprofen,major,Additive bleeding risk plus NSAID GI mucosal injury; antiplatelet effect on top of anticoagulation,Avoid if possible; if used, add gastroprotection and monitor INR and for bleeding,openFDA label: warfarin (Drug Interactions)
+I001,Warfarin,Ibuprofen,major,Additive bleeding risk plus NSAID GI mucosal injury; antiplatelet effect on top of anticoagulation,"Avoid if possible; if used, add gastroprotection and monitor INR and for bleeding",openFDA label: warfarin (Drug Interactions)
 I002,Warfarin,Diclofenac,major,Additive bleeding risk plus NSAID GI mucosal injury,Avoid; prefer paracetamol for analgesia; if used monitor INR and bleeding,openFDA label: warfarin (Drug Interactions)
 I003,Warfarin,Aspirin,major,Additive antiplatelet and anticoagulant effect increases bleeding,Combine only on a clear cardiac indication; monitor INR and bleeding,openFDA label: warfarin (Drug Interactions)
 I004,Warfarin,Clarithromycin,major,CYP3A4/CYP2C9 inhibition raises warfarin levels and INR,Avoid or choose azithromycin; if used monitor INR closely,openFDA label: warfarin (Drug Interactions)
@@ -10,7 +10,7 @@ I008,Simvastatin,Clarithromycin,contraindicated,Strong CYP3A4 inhibition raises 
 I009,Atorvastatin,Clarithromycin,major,CYP3A4 inhibition raises atorvastatin levels increasing myopathy risk,Limit atorvastatin dose or suspend during the course; consider azithromycin,openFDA label: atorvastatin (Drug Interactions)
 I010,Enalapril,Spironolactone,major,Additive potassium retention causes hyperkalaemia,Monitor serum potassium and renal function; avoid in renal impairment,openFDA label: enalapril (Warnings/Drug Interactions)
 I011,Lisinopril,Spironolactone,major,Additive potassium retention causes hyperkalaemia,Monitor serum potassium and renal function,openFDA label: lisinopril (Warnings/Drug Interactions)
-I012,Enalapril,Losartan,major,Dual RAAS blockade increases hyperkalaemia, hypotension and renal impairment,Avoid routine dual ACE inhibitor + ARB use,openFDA label: losartan (Warnings and Precautions)
+I012,Enalapril,Losartan,major,"Dual RAAS blockade increases hyperkalaemia, hypotension and renal impairment",Avoid routine dual ACE inhibitor + ARB use,openFDA label: losartan (Warnings and Precautions)
 I013,Lisinopril,Ibuprofen,moderate,NSAID reduces antihypertensive effect and with diuretic risks acute kidney injury (triple whammy),Monitor blood pressure and renal function; avoid with diuretic + dehydration,openFDA label: lisinopril (Drug Interactions)
 I014,Spironolactone,Ibuprofen,moderate,NSAID reduces diuretic effect and adds hyperkalaemia and renal risk,Monitor potassium and renal function,openFDA label: spironolactone (Drug Interactions)
 I015,Digoxin,Clarithromycin,major,P-glycoprotein inhibition raises digoxin levels toward toxicity,Monitor digoxin level and for toxicity; consider dose reduction,openFDA label: digoxin (Drug Interactions)
