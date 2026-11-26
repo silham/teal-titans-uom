@@ -13,7 +13,7 @@ from ..graph.build import build_graph
 from ..graph.nodes import Runtime
 from ..graph.runner import GraphRunner
 from ..kb.loader import load_kb
-from ..notify import Notifier, get_email_sender
+from ..notify import Notifier, get_email_sender, get_push_sender
 from ..store import repo
 from ..store.db import Database
 from ..store.seed import seed
@@ -34,7 +34,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         if applied:
             log.info("applied migrations %s", ", ".join(applied))
         await seed(db, kb, settings)
-        notifier = Notifier(get_email_sender(settings))
+        notifier = Notifier(get_email_sender(settings), get_push_sender(settings))
 
         checkpointer = AsyncPostgresSaver(db.pool)  # type: ignore[arg-type]
         await checkpointer.setup()
@@ -61,7 +61,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app = FastAPI(
         title="PharmaLens API",
         description="Pharmacist-in-the-loop prescription safety assistant. Prototype; synthetic data only.",
-        version="0.3.0",
+        version="0.4.0",
         lifespan=lifespan,
     )
     app.state.ready = False

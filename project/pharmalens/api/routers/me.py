@@ -9,7 +9,9 @@ from pydantic import BaseModel, Field
 
 from ... import access, security
 from ...store import consent as consent_store
+from ...store import devices as device_store
 from ...store import repo
+from .. import schemas
 from ..auth import Principal, require_patient
 from ..common import app_state, audit
 from .consent import grant_from_request
@@ -21,7 +23,7 @@ ACCESS_ACTIONS = ("patient.read", "patient.read_refused", "patient.admin_opened"
                   "dispense.recorded", "patient.allergies_recorded", "patient.medications_recorded")
 
 
-@router.get("/profile")
+@router.get("/profile", response_model=schemas.Profile)
 async def profile(request: Request, principal: Principal = Depends(require_patient)) -> dict[str, Any]:
     state = app_state(request)
     record = await access.read_own_record(state.db, principal.patient_id)
@@ -40,7 +42,7 @@ class VitalsUpdate(BaseModel):
     blood_type: Literal["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"] | None = None
 
 
-@router.patch("/profile")
+@router.patch("/profile", response_model=schemas.Profile)
 async def update_profile(body: VitalsUpdate, request: Request,
                          principal: Principal = Depends(require_patient)) -> dict[str, Any]:
     """Weight, height and blood type, each kept as a new measurement entry (the latest one counts)."""
@@ -67,7 +69,7 @@ def entry_error(exc: Exception) -> HTTPException:
     return HTTPException(422, str(exc))
 
 
-@router.post("/entries", status_code=status.HTTP_201_CREATED)
+@router.post("/entries", status_code=status.HTTP_201_CREATED, response_model=schemas.EntryCreated)
 async def add_entry(body: NewEntry, request: Request, principal: Principal = Depends(require_patient)) -> dict:
     try:
         entry_id = await access.patient_add_entry(app_state(request).db, principal.actor, principal.patient_id,
@@ -82,7 +84,7 @@ class EndEntry(BaseModel):
     entered_in_error: bool = False
 
 
-@router.post("/entries/{entry_id}/end")
+@router.post("/entries/{entry_id}/end", response_model=schemas.StatusReply)
 async def end_entry(entry_id: str, body: EndEntry, request: Request,
                     principal: Principal = Depends(require_patient)) -> dict[str, str]:
     try:
@@ -97,7 +99,7 @@ class Dispute(BaseModel):
     note: str = Field(max_length=300)
 
 
-@router.post("/entries/{entry_id}/dispute")
+@router.post("/entries/{entry_id}/dispute", response_model=schemas.StatusReply)
 async def dispute_entry(entry_id: str, body: Dispute, request: Request,
                         principal: Principal = Depends(require_patient)) -> dict[str, str]:
     try:
@@ -108,7 +110,7 @@ async def dispute_entry(entry_id: str, body: Dispute, request: Request,
     return {"status": "disputed"}
 
 
-@router.get("/consent/requests")
+@router.get("/consent/requests", response_model=list[schemas.PendingRequest])
 async def pending_requests(request: Request, principal: Principal = Depends(require_patient)) -> list[dict]:
     await consent_store.expire_stale_requests(app_state(request).db)
     return await consent_store.pending_for_patient(app_state(request).db, principal.patient_id)
@@ -130,7 +132,7 @@ async def _pending_for_me(request: Request, principal: Principal, request_id: st
     return row
 
 
-@router.post("/consent/requests/{request_id}/approve")
+@router.post("/consent/requests/{request_id}/approve", response_model=schemas.ApprovalReply)
 async def approve(request_id: str, body: Approval, request: Request,
                   principal: Principal = Depends(require_patient)) -> dict[str, Any]:
     row = await _pending_for_me(request, principal, request_id)
@@ -145,7 +147,7 @@ async def approve(request_id: str, body: Approval, request: Request,
     return {"grant_id": grant_id, "scope": scope, "duration_hours": hours}
 
 
-@router.post("/consent/requests/{request_id}/deny")
+@router.post("/consent/requests/{request_id}/deny", response_model=schemas.StatusReply)
 async def deny(request_id: str, request: Request, principal: Principal = Depends(require_patient)) -> dict[str, str]:
     row = await _pending_for_me(request, principal, request_id)
     await consent_store.set_request_outcome(app_state(request).db, request_id, "denied", via="app")
@@ -154,12 +156,12 @@ async def deny(request_id: str, request: Request, principal: Principal = Depends
     return {"status": "denied"}
 
 
-@router.get("/consent/grants")
+@router.get("/consent/grants", response_model=list[schemas.Grant])
 async def grants(request: Request, principal: Principal = Depends(require_patient)) -> list[dict]:
     return await consent_store.grants_for_patient(app_state(request).db, principal.patient_id)
 
 
-@router.post("/consent/grants/{grant_id}/revoke")
+@router.post("/consent/grants/{grant_id}/revoke", response_model=schemas.StatusReply)
 async def revoke(grant_id: str, request: Request, principal: Principal = Depends(require_patient)) -> dict[str, str]:
     db = app_state(request).db
     grant = await consent_store.get_grant(db, grant_id)
@@ -171,7 +173,7 @@ async def revoke(grant_id: str, request: Request, principal: Principal = Depends
     return {"status": "revoked"}
 
 
-@router.get("/access-log")
+@router.get("/access-log", response_model=list[schemas.AccessLogEntry])
 async def access_log(request: Request, principal: Principal = Depends(require_patient)) -> list[dict]:
     """Who looked at or asked for this patient's record, newest first."""
     db = app_state(request).db
@@ -186,3 +188,37 @@ async def access_log(request: Request, principal: Principal = Depends(require_pa
         (principal.patient_id, principal.account_id),
     )
     return [r for r in rows if r["action"].startswith(ACCESS_ACTIONS)]
+
+
+# --- this phone ------------------------------------------------------------------------
+
+class DeviceRegistration(BaseModel):
+    device_id: str = Field(pattern=r"^[A-Za-z0-9-]{16,64}$", description="An id the app makes once per install")
+    platform: Literal["ios", "android"]
+    push_token: str | None = Field(default=None, max_length=4096)
+    label: str | None = Field(default=None, max_length=80)
+
+
+@router.post("/devices", response_model=schemas.Device)
+async def register_device(body: DeviceRegistration, request: Request,
+                          principal: Principal = Depends(require_patient)) -> dict:
+    """Register this install for push notifications (call again whenever the push token changes)."""
+    try:
+        return await device_store.register(app_state(request).db, device_id=body.device_id,
+                                           account_id=principal.account_id, app="patient", platform=body.platform,
+                                           push_token=body.push_token, label=body.label)
+    except LookupError as exc:
+        raise HTTPException(status.HTTP_409_CONFLICT, str(exc)) from exc
+
+
+@router.get("/devices", response_model=list[schemas.Device])
+async def list_devices(request: Request, principal: Principal = Depends(require_patient)) -> list[dict]:
+    return await device_store.for_account(app_state(request).db, principal.account_id)
+
+
+@router.delete("/devices/{device_id}", response_model=schemas.StatusReply)
+async def remove_device(device_id: str, request: Request,
+                        principal: Principal = Depends(require_patient)) -> dict[str, str]:
+    """Stop notifications to this install (the app calls it when signing out)."""
+    await device_store.revoke(app_state(request).db, device_id, principal.account_id)
+    return {"status": "removed"}

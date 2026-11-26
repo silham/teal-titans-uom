@@ -1,4 +1,4 @@
-"""Outgoing messages: email now, SMS later, behind one interface.
+"""Outgoing messages: email and app push now, SMS later, each behind one interface.
 
 The console sender logs each message and keeps it in memory, which is what
 development and the tests use (codes are read from the API log or the outbox).
@@ -82,6 +82,48 @@ class SmsSender(Sender):
         raise NotImplementedError("SMS is not available yet.")
 
 
+@dataclass(frozen=True)
+class PushMessage:
+    tokens: tuple[str, ...]
+    title: str
+    body: str
+    data: dict[str, str] = field(default_factory=dict)
+    sent_at: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
+
+
+class PushSender:
+    """Sends a notification to app installs. A push says who is asking, never health details."""
+
+    name = "base"
+
+    async def send(self, message: PushMessage) -> None:
+        raise NotImplementedError
+
+
+class ConsolePushSender(PushSender):
+    """Development and tests: logs and keeps each push. Firebase Cloud Messaging replaces it once the
+    PharmaLens Firebase project exists (see docs/MOBILE.md)."""
+
+    name = "console"
+
+    def __init__(self) -> None:
+        self.outbox: list[PushMessage] = []
+
+    async def send(self, message: PushMessage) -> None:
+        self.outbox.append(message)
+        log.info("PUSH to %d device(s) | %s | %s %s", len(message.tokens), message.title, message.body, message.data)
+
+
+def get_push_sender(settings: Settings) -> PushSender | None:
+    provider = settings.push_provider.strip().lower()
+    if provider == "none":
+        return None
+    if provider == "console":
+        return ConsolePushSender()
+    raise ValueError(f"Unknown PUSH_PROVIDER '{settings.push_provider}'. Use console or none "
+                     "(Firebase Cloud Messaging is not set up yet).")
+
+
 def get_email_sender(settings: Settings) -> Sender:
     provider = settings.email_provider.strip().lower()
     if provider == "console":
@@ -95,14 +137,33 @@ class Notifier:
     """Sends in the background so a slow mail server never changes response times
     (which would also reveal whether a NIC matched a registered patient)."""
 
-    def __init__(self, sender: Sender) -> None:
+    def __init__(self, sender: Sender, push_sender: PushSender | None = None) -> None:
         self.sender = sender
+        self.push_sender = push_sender
         self._tasks: set[asyncio.Task] = set()
 
-    def email(self, to: str, subject: str, body: str) -> None:
-        task = asyncio.create_task(self._deliver(Message(to=to, subject=subject, body=body)))
+    def _later(self, coro) -> None:
+        task = asyncio.create_task(coro)
         self._tasks.add(task)
         task.add_done_callback(self._tasks.discard)
+
+    def email(self, to: str, subject: str, body: str) -> None:
+        self._later(self._deliver(Message(to=to, subject=subject, body=body)))
+
+    def push(self, db, account_id: str, title: str, body: str, data: dict[str, str] | None = None) -> None:
+        """Push to the account's patient-app installs. The device lookup also runs in the background."""
+        if self.push_sender is not None:
+            self._later(self._push(db, account_id, title, body, data or {}))
+
+    async def _push(self, db, account_id: str, title: str, body: str, data: dict[str, str]) -> None:
+        from ..store import devices
+
+        try:
+            tokens = await devices.push_tokens(db, account_id)
+            if tokens:
+                await self.push_sender.send(PushMessage(tokens=tuple(tokens), title=title, body=body, data=data))
+        except Exception:
+            log.exception("could not send push to account %s (%s)", account_id, title)
 
     async def _deliver(self, message: Message) -> None:
         try:
