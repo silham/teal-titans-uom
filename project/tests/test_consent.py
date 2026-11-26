@@ -152,10 +152,48 @@ async def test_new_requests_cannot_be_used_to_keep_guessing_a_code(settings):
             await owner.post(f"/api/consent/{first}/otp", json={"code": "999999"})
         second = (await owner.post("/api/consent", json={"nic": nic})).json()["request_id"]
         assert (await owner.post(f"/api/consent/{second}/otp", json={"code": "999999"})).status_code == 422
-        locked = await owner.post(f"/api/consent/{second}/otp", json={"code": "999999"})
-        assert locked.status_code == 422 and "Too many wrong codes" in locked.text
-        refused = await owner.post("/api/consent", json={"nic": "2000 1112 2233"})
-        assert refused.status_code == 429
+        capped = await owner.post(f"/api/consent/{second}/otp", json={"code": "999999"})
+        assert capped.status_code == 429 and "approve in the PharmaLens app" in capped.text
+        # New requests are still possible (the patient can approve them in the app); codes are not.
+        third = await owner.post("/api/consent", json={"nic": "2000 1112 2233"})
+        assert third.status_code == 201
+        assert (await owner.post(f"/api/consent/{third.json()['request_id']}/otp", json={"code": "123456"})).status_code == 429
+
+
+async def test_a_rejected_licence_upload_leaves_nothing_behind(settings):
+    async with running(settings) as s:
+        form = {"organisation_kind": "pharmacy", "organisation_name": "Retry Pharmacy", "licence_number": "NMRA-1",
+                "owner_name": "Retry Owner", "email": "retry@pharmacy.test", "password": OWNER_PASSWORD,
+                "professional_kind": "pharmacist", "professional_number": "SLPC-1"}
+        bad = await s.anonymous.post("/api/organisations/register", data=form,
+                                     files={"licence_document": ("licence.txt", b"not a document", "text/plain")})
+        assert bad.status_code == 422 and "PDF, PNG or JPEG" in bad.text
+        retry = await s.anonymous.post("/api/organisations/register", data=form,
+                                       files={"licence_document": ("licence.pdf", b"%PDF-1.4 ok", "application/pdf")})
+        assert retry.status_code == 201, retry.text
+
+
+async def test_a_registration_counts_only_for_its_own_kind(settings):
+    async with running(settings) as s:
+        # The demo doctor is made a pharmacist in a pharmacy: their doctor registration does not let them decide.
+        await s.app.state.db.execute(
+            "INSERT INTO memberships (account_id, organisation_id, roles, status) "
+            "VALUES ('doctor', 'org_demo_pharmacy', ARRAY['pharmacist'], 'active')")
+        doctor = s.client()
+        await doctor.post("/api/auth/login", json={"identifier": "doctor", "password": "doctor-pw-123",
+                                                   "organisation_id": "org_demo_pharmacy"})
+        me = (await doctor.get("/api/auth/me")).json()
+        assert me["organisation"]["organisation_id"] == "org_demo_pharmacy" and me["licence_verified"] is False
+        pid = await create_typed(s.staff, "pt_f005", [{"drug_name": "Panadol", "strength": "500 mg", "dose": "2",
+                                                       "frequency": "TDS"}])
+        await s.wait_for(pid, "awaiting_decision")
+        refused = await doctor.post(f"/api/prescriptions/{pid}/decision", json={"action": "approve"})
+        assert refused.status_code == 403
+        assert (await doctor.post("/api/consent", json={"nic": demo_nic("pt_f005")})).status_code == 403
+        # They can submit a pharmacist registration for review.
+        submitted = await doctor.post("/api/organisations/current/licence", data={"kind": "pharmacist", "number": "SLPC-77"})
+        assert submitted.status_code == 201
+        assert (await doctor.post("/api/organisations/current/licence", data={"kind": "doctor", "number": "x1"})).status_code == 422
 
 
 async def test_a_counter_report_never_overwrites_what_the_record_already_says(settings):

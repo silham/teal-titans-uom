@@ -39,21 +39,33 @@ def _document_kind(data: bytes) -> tuple[str, str] | None:
     return None
 
 
-async def save_licence_document(request: Request, licence_id: str, upload: UploadFile | None) -> tuple[str | None, str | None]:
+async def read_licence_document(request: Request, upload: UploadFile | None) -> tuple[bytes, tuple[str, str]] | None:
+    """Read and check an uploaded licence document. Call before creating anything, so a bad file
+    leaves nothing half-made."""
     if upload is None:
-        return None, None
+        return None
     settings = app_state(request).settings
     data = await upload.read(settings.licence_upload_max_bytes + 1)
+    if not data:
+        return None
     if len(data) > settings.licence_upload_max_bytes:
         raise HTTPException(422, "The licence document is larger than 10 MB.")
     kind = _document_kind(data)
     if kind is None:
         raise HTTPException(422, "Upload the licence as a PDF, PNG or JPEG.")
-    folder: Path = settings.upload_dir / "licences"
+    return data, kind
+
+
+def store_licence_document(request: Request, licence_id: str,
+                           document: tuple[bytes, tuple[str, str]] | None) -> tuple[str | None, str | None]:
+    if document is None:
+        return None, None
+    data, (media_type, extension) = document
+    folder: Path = app_state(request).settings.upload_dir / "licences"
     folder.mkdir(parents=True, exist_ok=True)
-    path = folder / f"{licence_id}.{kind[1]}"
+    path = folder / f"{licence_id}.{extension}"
     path.write_bytes(data)
-    return str(path), kind[0]
+    return str(path), media_type
 
 
 @router.post("/register", status_code=status.HTTP_201_CREATED)
@@ -86,6 +98,7 @@ async def register(
         raise HTTPException(422, "A clinic's owner registers as a doctor or with no professional role.")
     if await identity.find_account_by_email(state.db, email) is not None:
         raise HTTPException(status.HTTP_409_CONFLICT, "An account with this email already exists. Sign in instead.")
+    document = await read_licence_document(request, licence_document) if professional_kind != "none" else None
 
     account_id, organisation_id = security.new_id("acc"), security.new_id("org")
     await identity.create_account(state.db, account_id=account_id, email=email, display_name=owner_name,
@@ -99,7 +112,7 @@ async def register(
     licence_id = None
     if professional_kind != "none":
         licence_id = security.new_id("lic")
-        path, media_type = await save_licence_document(request, licence_id, licence_document)
+        path, media_type = store_licence_document(request, licence_id, document)
         await identity.create_licence(state.db, licence_id=licence_id, account_id=account_id, kind=professional_kind,
                                       number=professional_number, document_path=path, document_type=media_type)
     _, code = await issue_code(request, "email_verify", account_id, minutes=30)
@@ -193,3 +206,26 @@ async def remove_member(account_id: str, request: Request, principal: Principal 
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Member not found.")
     await audit(request, principal, "organisation.member_removed", entity=f"account:{account_id}")
     return {"status": "removed"}
+
+
+@router.post("/current/licence", status_code=status.HTTP_201_CREATED)
+async def submit_licence(
+    request: Request,
+    kind: Literal["pharmacist", "doctor"] = Form(...),
+    number: str = Form(..., min_length=2, max_length=60),
+    licence_document: UploadFile | None = File(None),
+    principal: Principal = Depends(require_signed_in_member),
+) -> dict[str, Any]:
+    """Submit (or resubmit after a rejection) your own professional registration for review."""
+    if kind not in principal.roles:
+        raise HTTPException(422, f"You do not have the {kind} role in this organisation.")
+    if kind in principal.verified_licences:
+        raise HTTPException(status.HTTP_409_CONFLICT, "Your registration is already verified.")
+    document = await read_licence_document(request, licence_document)
+    licence_id = security.new_id("lic")
+    path, media_type = store_licence_document(request, licence_id, document)
+    await identity.create_licence(app_state(request).db, licence_id=licence_id, account_id=principal.account_id,
+                                  kind=kind, number=number, document_path=path, document_type=media_type)
+    await audit(request, principal, "licence.submitted", entity=f"licence:{licence_id}",
+                after={"kind": kind, "number": number.strip(), "document": path is not None})
+    return {"licence_id": licence_id, "status": "pending"}

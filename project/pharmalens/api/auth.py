@@ -70,8 +70,18 @@ class Principal(BaseModel):
     organisation_kind: str | None = None
     organisation_status: str | None = None
     roles: list[str] = []
-    licence_verified: bool = False
+    verified_licences: list[str] = []  # kinds of professional registration an admin has verified
     patient_id: str | None = None
+
+    def licensed_for(self, role: str) -> bool:
+        """Holds `role` and a verified registration of the same kind (a doctor's registration does not
+        make someone a pharmacist)."""
+        return role in self.roles and role in self.verified_licences
+
+    @property
+    def licence_verified(self) -> bool:
+        clinical = [r for r in ("pharmacist", "doctor") if r in self.roles]
+        return bool(clinical) and all(self.licensed_for(r) for r in clinical)
 
     @property
     def role(self) -> str:
@@ -100,7 +110,8 @@ class Principal(BaseModel):
             "organisation": ({"organisation_id": self.organisation_id, "name": self.organisation_name,
                               "kind": self.organisation_kind, "status": self.organisation_status}
                              if self.organisation_id else None),
-            "licence_verified": self.licence_verified, "patient_id": self.patient_id,
+            "licence_verified": self.licence_verified, "verified_licences": self.verified_licences,
+            "patient_id": self.patient_id,
         }
 
 
@@ -138,7 +149,7 @@ async def load_principal(request: Request, account_id: str, organisation_id: str
         account_status=row["account_status"], organisation_id=row["organisation_id"],
         organisation_name=row["organisation_name"], organisation_kind=row["organisation_kind"],
         organisation_status=row["organisation_status"], roles=list(row["roles"] or []),
-        licence_verified=bool(row["licence_verified"]), patient_id=patient_id,
+        verified_licences=list(row["verified_licences"] or []), patient_id=patient_id,
     )
 
 
@@ -177,7 +188,8 @@ def require_member(*roles: str, licence: bool = False):
             raise HTTPException(status.HTTP_403_FORBIDDEN, "Your account is not active.")
         if roles and not set(roles) & set(principal.roles):
             raise HTTPException(status.HTTP_403_FORBIDDEN, f"This action needs the {' or '.join(roles)} role.")
-        if licence and not principal.licence_verified:
+        clinical = [r for r in roles if r in ("pharmacist", "doctor")] if roles else []
+        if licence and not any(principal.licensed_for(r) for r in clinical or ("pharmacist", "doctor")):
             raise HTTPException(status.HTTP_403_FORBIDDEN,
                                 "Your professional registration has not been verified yet.")
         return principal

@@ -13,7 +13,7 @@ This document describes who can see a patient's record in PharmaLens, how a pati
 | Administrator | Web, with an emailed sign-in code | Approve or reject registrations, suspend accounts and organisations, read the full audit log |
 
 - **Organisations** register themselves and stay `pending` until an administrator checks the licence. Pending organisations cannot ask for patient records, but their owner can add the team.
-- **Professional registrations** (pharmacist, SLMC doctor) are checked separately. A pharmacist or doctor whose registration is not verified cannot request records or decide on a prescription. Counter staff need no registration.
+- **Professional registrations** (pharmacist, SLMC doctor) are checked separately, and a registration counts only for its own kind: a verified doctor given the pharmacist role still cannot dispense. A pharmacist or doctor without a verified registration cannot request records or decide on a prescription; they can submit or resubmit one from the Team page. Counter staff need no registration, so staff in a verified pharmacy can request records.
 - **Suspension** of an account or an organisation applies to the next request: the account and organisation are re-read on every request, and refresh tokens are revoked.
 
 ## How a pharmacy gets consent
@@ -25,7 +25,7 @@ This document describes who can see a patient's record in PharmaLens, how a pati
 
 The reply to step 1 is the same whether or not the NIC is registered. A request for an unknown NIC looks pending until it expires, and any code entered against it is "not right". The pharmacy's own audit view does not show whether a request matched.
 
-**Limits that stop guessing.** Each code allows 5 attempts and expires after 5 minutes. Wrong codes for one NIC are capped at 10 a day across all organisations, so starting new requests does not give more guesses. One organisation can make at most 5 requests a day for one NIC, plus overall caps per member and per organisation.
+**Limits that stop guessing.** Each code allows 5 attempts and lasts as long as its request, 15 minutes. Wrong codes for one NIC are capped at 10 a day across all organisations, so starting new requests does not give more guesses. Once the cap is reached, codes are refused but requests can still be made and approved in the app, so one pharmacy cannot cut a patient off from others. One organisation can make at most 5 requests a day for one NIC, plus overall caps per member and per organisation.
 
 **Default scopes.** For dispensing, a grant covers allergies and current medicines for 24 hours, at most 72. Doctors can ask for a consultation scope (vitals, history) for up to 90 days.
 

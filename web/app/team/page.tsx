@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Shell, { useSession } from "@/components/Shell";
-import { ApiError, api, formatTime, postJson } from "@/lib/api";
+import { ApiError, api, formatTime, postForm, postJson } from "@/lib/api";
 
 interface Licence { licence_id?: string; kind: string; number: string; status: string; status_reason?: string | null }
 interface Member {
@@ -63,6 +63,24 @@ function Team() {
   }
 
   const professionalRole = clinic ? "doctor" : "pharmacist";
+  const myClinicalRole = user.roles.find((r) => r === "pharmacist" || r === "doctor");
+  const needsRegistration = myClinicalRole && !current?.my_licences.some((l) => l.kind === myClinicalRole && (l.status === "verified" || l.status === "pending"));
+
+  async function submitLicence(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setError(null);
+    const data = new FormData(event.currentTarget);
+    data.set("kind", myClinicalRole ?? "");
+    const file = data.get("licence_document");
+    if (file instanceof File && file.size === 0) data.delete("licence_document");
+    try {
+      await postForm("/organisations/current/licence", data);
+      setNotice("Your registration was sent for review.");
+      load();
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : "Could not reach the server.");
+    }
+  }
   return (
     <div className="stack">
       <div>
@@ -78,8 +96,8 @@ function Team() {
       {error && <div className="notice error" role="alert">{error}</div>}
       {notice && <div className="notice info" role="status">{notice}</div>}
 
-      {current && current.my_licences.length > 0 && (
-        <section className="card">
+      {current && (current.my_licences.length > 0 || needsRegistration) && (
+        <section className="card stack">
           <h2>Your professional registration</h2>
           {current.my_licences.map((l) => (
             <p key={l.number} style={{ margin: 0 }}>
@@ -87,6 +105,18 @@ function Team() {
               {l.status_reason && <> ({l.status_reason})</>}
             </p>
           ))}
+          {needsRegistration && (
+            <form className="stack" onSubmit={submitLicence}>
+              <p className="muted small" style={{ margin: 0 }}>
+                Send your {myClinicalRole === "doctor" ? "SLMC" : "pharmacist"} registration for review. Until it is verified you cannot ask for patient records or make decisions.
+              </p>
+              <div className="form-grid">
+                <div><label htmlFor="lic-number">Registration number</label><input id="lic-number" name="number" type="text" required minLength={2} /></div>
+                <div><label htmlFor="lic-doc">Document (PDF, PNG or JPEG)</label><input id="lic-doc" name="licence_document" type="file" accept="application/pdf,image/png,image/jpeg" /></div>
+              </div>
+              <div><button type="submit" className="primary">Send for review</button></div>
+            </form>
+          )}
         </section>
       )}
 

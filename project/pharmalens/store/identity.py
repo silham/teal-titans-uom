@@ -191,8 +191,8 @@ async def principal_row(db: Database, account_id: str, organisation_id: str | No
         """SELECT a.account_id, a.display_name, a.email, a.kind, a.status AS account_status,
                   m.roles, o.organisation_id, o.name AS organisation_name, o.kind AS organisation_kind,
                   o.status AS organisation_status,
-                  EXISTS (SELECT 1 FROM professional_licences l WHERE l.account_id = a.account_id
-                          AND l.status = 'verified') AS licence_verified
+                  ARRAY(SELECT DISTINCT l.kind FROM professional_licences l WHERE l.account_id = a.account_id
+                        AND l.status = 'verified') AS verified_licences
            FROM accounts a
            LEFT JOIN memberships m ON m.account_id = a.account_id AND m.organisation_id = %s AND m.status = 'active'
            LEFT JOIN organisations o ON o.organisation_id = m.organisation_id

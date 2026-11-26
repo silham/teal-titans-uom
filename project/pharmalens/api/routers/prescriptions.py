@@ -269,7 +269,7 @@ async def get_prescription(prescription_id: str, request: Request, user: User = 
         "findings": await repo.list_findings(app.db, prescription_id),
         "can": {
             "confirm": row["status"] == "awaiting_confirmation",
-            "decide": row["status"] == "awaiting_decision" and "pharmacist" in user.roles and user.licence_verified,
+            "decide": row["status"] == "awaiting_decision" and user.licensed_for("pharmacist"),
         },
     }
 

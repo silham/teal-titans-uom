@@ -5,7 +5,7 @@ export interface Organisation { organisation_id: string; name: string; kind: "ph
 export interface User {
   account_id: string; username: string; display_name: string; email: string;
   kind: "patient" | "professional" | "admin"; role: Role; roles: string[];
-  organisation: Organisation | null; licence_verified: boolean; patient_id: string | null;
+  organisation: Organisation | null; licence_verified: boolean; verified_licences?: string[]; patient_id: string | null;
   organisations?: { organisation_id: string; name: string; kind: string; roles: string[]; organisation_status: string }[];
 }
 

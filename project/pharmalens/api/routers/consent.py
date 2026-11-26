@@ -78,8 +78,10 @@ async def create_request(body: ConsentRequestBody, request: Request,
         raise HTTPException(422, str(exc)) from exc
     if body.purpose == "consult" and "doctor" not in principal.roles:
         raise HTTPException(status.HTTP_403_FORBIDDEN, "Only a doctor can ask for access for a consultation.")
-    clinician_only = bool({"pharmacist", "doctor"} & set(principal.roles)) and "staff" not in principal.roles
-    if (body.purpose == "consult" or clinician_only) and not principal.licence_verified:
+    clinical_roles = {"pharmacist", "doctor"} & set(principal.roles)
+    clinician_only = bool(clinical_roles) and "staff" not in principal.roles
+    needs = {"doctor"} if body.purpose == "consult" else (clinical_roles if clinician_only else set())
+    if needs and not any(principal.licensed_for(role) for role in needs):
         raise HTTPException(status.HTTP_403_FORBIDDEN, "Your professional registration has not been verified yet, "
                                                        "so you cannot ask for access to patient records.")
     if body.purpose == "dispense" and principal.organisation_kind != "pharmacy":
@@ -98,16 +100,15 @@ async def create_request(body: ConsentRequestBody, request: Request,
             >= settings.consent_requests_per_org_hour:
         await audit(request, principal, "consent.rate_limited")
         raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, "Too many access requests. Try again later.")
-    # Limits per NIC. Wrong codes count across every organisation, so new requests cannot be used to keep
-    # guessing; requests count per organisation, so one organisation cannot flood a patient or lock out
-    # others. Both apply the same way whether or not the NIC belongs to anyone.
+    # Requests per NIC count per organisation, so one organisation cannot flood a patient with emails or lock
+    # out others. (Wrong codes are capped per NIC at code entry; a request can still be approved in the app.)
+    # Both apply the same way whether or not the NIC belongs to anyone.
     if await consent_store.count_recent_requests(state.db, nic_hash=nic_hash, organisation_id=principal.organisation_id,
-                                                 minutes=24 * 60) >= settings.consent_requests_per_nic_day or \
-            await consent_store.failed_codes_for_nic(state.db, nic_hash) >= settings.consent_code_failures_per_nic_day:
+                                                 minutes=24 * 60) >= settings.consent_requests_per_nic_day:
         await audit(request, principal, "consent.rate_limited", after={"per": "nic"})
         raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS,
-                            "Too many access requests or wrong codes for this NIC today. Try again tomorrow, or "
-                            "continue without the patient's record.")
+                            "Too many access requests for this NIC today. Try again tomorrow, or continue "
+                            "without the patient's record.")
 
     patient = await repo.find_patient_by_nic_hash(state.db, nic_hash)
     patient_id = patient["patient_id"] if patient else None
@@ -165,8 +166,11 @@ async def submit_code(request_id: str, body: CodeBody, request: Request,
     if row["status"] != "pending":
         raise HTTPException(status.HTTP_409_CONFLICT, f"This request is {row['status']}.")
     if await consent_store.failed_codes_for_nic(state.db, row["nic_hash"]) >= state.settings.consent_code_failures_per_nic_day:
-        await consent_store.set_request_outcome(state.db, request_id, "locked")
-        raise code_error("locked")
+        # Too many wrong codes for this NIC today, across all organisations: codes are refused, but the
+        # request stays open for the patient to approve in the app.
+        raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS,
+                            "Too many wrong codes have been entered for this NIC today. Ask the patient to "
+                            "approve in the PharmaLens app, or continue without their record.")
     challenge = await identity.get_challenge(state.db, row["otp_challenge_id"])
     outcome = await check_code(request, challenge, body.code)
     if outcome != "ok" or row["patient_id"] is None:
