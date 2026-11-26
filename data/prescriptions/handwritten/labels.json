@@ -1,0 +1,45 @@
+{
+  "_about": "Labels for the six handwritten test images in this folder. Written by engineering by reading each image; NOT checked by a pharmacist. A null field means it is absent or the labeller could not read it with confidence, and it is left out of scoring. A list means any of those readings counts as correct. Lines marked label_confidence 'low' are hard to read even for a person.",
+  "_privacy": "Images 1, 2, 3, 5 and 6 look like real prescriptions (patient names, phone numbers). Do not commit them; replace them with synthetic or redacted images before the demo.",
+  "prescriptions": [
+    {"prescription_id": "hw_1", "image": "1.jpg", "image_type": "handwritten",
+     "items": [
+       {"line_no": 1, "drug_name": "Augmentin", "strength": "625 mg", "form": "tablet", "dose": null, "frequency": "1-0-1", "duration": "5 days"},
+       {"line_no": 2, "drug_name": "Enzoflam", "strength": null, "form": "tablet", "dose": null, "frequency": "1-0-1", "duration": "5 days"},
+       {"line_no": 3, "drug_name": ["Pan-D", "Pan D"], "strength": "40 mg", "form": "tablet", "dose": null, "frequency": "1-0-0", "duration": "5 days"},
+       {"line_no": 4, "drug_name": ["Hexigel", "Hexigel gum paint"], "strength": null, "form": null, "dose": null, "frequency": "1-0-1", "duration": ["1 week", "7 days"]}
+     ]},
+    {"prescription_id": "hw_2", "image": "2.jpg", "image_type": "handwritten",
+     "items": [
+       {"line_no": 1, "label_confidence": "low", "drug_name": ["Vertin", "Vertin 16"], "strength": ["16 mg", "16"], "form": null, "dose": "1", "frequency": "TDS", "duration": "10 days"},
+       {"line_no": 2, "label_confidence": "low", "drug_name": ["Sompraz D", "Sompraz-D", "Sompraz D 40"], "strength": ["40 mg", "40"], "form": null, "dose": "1", "frequency": "OD", "duration": "10 days"},
+       {"line_no": 3, "label_confidence": "low", "drug_name": ["Ondem", "Ondem 4"], "strength": ["4 mg", "4"], "form": null, "dose": "1", "frequency": null, "duration": null},
+       {"line_no": 4, "label_confidence": "low", "drug_name": ["Nexito", "Nexito 5"], "strength": ["5 mg", "5"], "form": null, "dose": "1", "frequency": null, "duration": "10 days"},
+       {"line_no": 5, "label_confidence": "low", "drug_name": null, "strength": null, "form": null, "dose": "1", "frequency": null, "duration": "10 days"}
+     ]},
+    {"prescription_id": "hw_3", "image": "3.jpg", "image_type": "handwritten",
+     "items": [
+       {"line_no": 1, "drug_name": ["5% Dextrose", "Dextrose 5%", "Dextrose"], "strength": null, "form": null, "dose": null, "frequency": null, "duration": null},
+       {"line_no": 2, "drug_name": "ORS", "strength": null, "form": null, "dose": null, "frequency": null, "duration": null}
+     ]},
+    {"prescription_id": "hw_4", "image": "4.webp", "image_type": "handwritten",
+     "items": [
+       {"line_no": 1, "drug_name": "Amoxicillin", "strength": "500 mg", "form": "capsule", "dose": "1", "frequency": "TID", "duration": "7 days"},
+       {"line_no": 2, "drug_name": "Paracetamol", "strength": "500 mg", "form": null, "dose": null, "frequency": null, "duration": null}
+     ]},
+    {"prescription_id": "hw_5", "image": "5.jpeg", "image_type": "handwritten",
+     "items": [
+       {"line_no": 1, "drug_name": "Calpol", "strength": ["250 mg/5 ml", "250/5"], "form": "syrup", "dose": "4 ml", "frequency": "Q6H", "duration": "3 days"},
+       {"line_no": 2, "drug_name": "Delcon", "strength": null, "form": "syrup", "dose": "3 ml", "frequency": "TDS", "duration": "5 days"},
+       {"line_no": 3, "drug_name": "Levolin", "strength": null, "form": "syrup", "dose": "3 ml", "frequency": "TDS", "duration": "5 days"},
+       {"line_no": 4, "drug_name": ["Meftal-P", "Meftal P"], "strength": ["100 mg/5 ml", "100/5"], "form": "syrup", "dose": "3 ml", "frequency": null, "duration": null}
+     ]},
+    {"prescription_id": "hw_6", "image": "6.webp", "image_type": "handwritten",
+     "items": [
+       {"line_no": 1, "label_confidence": "low", "drug_name": ["Opox-CV", "Opox CV"], "strength": "200 mg", "form": "tablet", "dose": null, "frequency": "1-0-1", "duration": null},
+       {"line_no": 2, "label_confidence": "low", "drug_name": null, "strength": null, "form": "tablet", "dose": null, "frequency": null, "duration": null},
+       {"line_no": 3, "label_confidence": "low", "drug_name": null, "strength": null, "form": "tablet", "dose": null, "frequency": "0-0-1", "duration": null},
+       {"line_no": 4, "label_confidence": "low", "drug_name": null, "strength": "40 mg", "form": "tablet", "dose": null, "frequency": "1-0-0", "duration": null}
+     ]}
+  ]
+}

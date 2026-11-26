@@ -42,7 +42,7 @@ make test       # all tests (rules engine, API end to end against Postgres)
 make eval       # screening-only evaluation; results go to docs/research/eval_results/
 ```
 
-By default the prescription reader is an offline mock that recognises the bundled sample images. To read other images with Claude, set `EXTRACTOR_PROVIDER=anthropic`, `ANTHROPIC_MODEL` and `ANTHROPIC_API_KEY` in `.env`. Images are then sent to an external service, so use synthetic prescriptions only.
+By default the prescription reader is an offline mock that recognises the bundled sample images. To read other images with a model, set `EXTRACTOR_PROVIDER` to `anthropic`, `openai` or `gemini` in `.env`, together with that provider's model ID and API key (`ANTHROPIC_MODEL` / `ANTHROPIC_API_KEY`, `OPENAI_MODEL` / `OPENAI_API_KEY`, `GEMINI_MODEL` / `GEMINI_API_KEY`). Images are then sent to an external service, so use synthetic prescriptions only.
 
 ## Repository layout
 
@@ -85,5 +85,5 @@ Working prototype of the full five-stage workflow, with these caveats:
 
 - Patients, test cases and prescription images under `data/fixtures/` are engineering placeholders until the team's real synthetic sets arrive.
 - Severities for allergy and duplicate rules and a few thresholds are provisional (`data/rules/engine_policy.csv`) and await clinical-advisor sign-off.
-- The Claude image reader is implemented but has not yet been run against the live API; no accuracy figures exist for real or handwritten prescriptions.
+- The Claude, OpenAI and Gemini image readers are implemented and tested against fake clients, but none has yet been run against its live API; no accuracy figures exist for real or handwritten prescriptions.
 - Evaluation figures so far come from the fixture set, which the same person wrote as the engine. They show the pipeline works, not that the ruleset is clinically complete.

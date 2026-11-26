@@ -110,8 +110,8 @@ function NewPrescription() {
         {mode === "image" ? (
           <div className="stack">
             <div>
-              <label htmlFor="image">Prescription image (PNG or JPEG, up to 12 MB)</label>
-              <input id="image" type="file" accept="image/png,image/jpeg" onChange={(e) => { setSampleName(""); setFile(e.target.files?.[0] ?? null); }} />
+              <label htmlFor="image">Prescription image (PNG, JPEG or WebP, up to 12 MB)</label>
+              <input id="image" type="file" accept="image/png,image/jpeg,image/webp" onChange={(e) => { setSampleName(""); setFile(e.target.files?.[0] ?? null); }} />
             </div>
             {samples.length > 0 && (
               <div>

@@ -21,3 +21,9 @@ out/
 uploads/
 *.log
 .DS_Store
+
+# Test images that may show real people; keep them out of the repository
+data/prescriptions/handwritten/*.jpg
+data/prescriptions/handwritten/*.jpeg
+data/prescriptions/handwritten/*.webp
+data/prescriptions/handwritten/*.png

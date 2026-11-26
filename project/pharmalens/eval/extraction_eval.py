@@ -9,6 +9,8 @@ A silent error is a wrong field that no review trigger flagged.
 from __future__ import annotations
 
 import asyncio
+import hashlib
+import json
 import re
 import time
 from collections import defaultdict
@@ -23,7 +25,8 @@ from ..datasets import labels_file, load_labels, load_patients, load_test_cases,
 from ..extraction.base import ProviderError, get_provider
 from ..extraction.image import prepare_image
 from ..extraction.review_triggers import apply_review_triggers
-from ..kb.glossary import parse_duration_days, parse_frequency
+from ..agents.medication_identity import reconcile_item
+from ..kb.glossary import parse_dose, parse_duration_days, parse_frequency
 from ..kb.loader import KnowledgeBase, load_kb
 from ..kb.strength import parse_strength
 from ..pipeline import run_screening
@@ -37,33 +40,61 @@ def _plain(value: Any) -> str:
     return re.sub(r"\s+", " ", str(value or "").strip().lower())
 
 
+def _name_key(value: Any) -> str:
+    return re.sub(r"[^a-z0-9%]+", "", str(value or "").lower())
+
+
 def field_matches(name: str, got: Any, expected: Any, kb: KnowledgeBase) -> bool:
-    """A field is correct when its normalised value means the same as the label."""
+    """A field is correct when its normalised value means the same as the label.
+
+    A label may be a list of acceptable readings.
+    """
+    if isinstance(expected, list):
+        return any(field_matches(name, got, option, kb) for option in expected)
     if _plain(got) == _plain(expected):
         return True
     if not got or not expected:
         return False
+    if name == "drug_name":
+        return _name_key(got) == _name_key(expected)
     if name == "strength":
         a, b = parse_strength(str(got)), parse_strength(str(expected))
         return bool(a and b) and [(c.amount_mg, c.per_amount, c.per_unit) for c in a] == [
             (c.amount_mg, c.per_amount, c.per_unit) for c in b]
+    if name == "dose":
+        a, b = parse_dose(str(got)), parse_dose(str(expected))
+        return a[0] is not None and a == b
     if name == "frequency":
         a, b = parse_frequency(str(got), kb.glossary), parse_frequency(str(expected), kb.glossary)
-        return "per_day" in a and a.get("per_day") == b.get("per_day") and a.get("as_needed") == b.get("as_needed")
+        return "per_day" in a and a.get("per_day") == b.get("per_day") and a.get("as_needed") == b.get("as_needed") \
+            and a.get("slot_total") == b.get("slot_total")
     if name == "duration":
         a = parse_duration_days(str(got))
         return a is not None and a == parse_duration_days(str(expected))
     return False
 
 
-async def _extract_all(data_dir: Path, kb: KnowledgeBase) -> tuple[dict[str, ExtractionOutput], dict[str, float], list[dict]]:
+def _read_labels(data_dir: Path, labels_path: Path | None) -> tuple[dict[str, dict], Path, dict[str, Any]]:
+    """Labels, the folder their images are in, and a dataset stamp."""
+    if labels_path is None:
+        source = labels_file(data_dir)
+        return load_labels(data_dir), source.path.parent, source.stamp(data_dir)
+    raw = labels_path.read_bytes()
+    payload = json.loads(raw)
+    records = payload["prescriptions"] if isinstance(payload, dict) else payload
+    stamp = {"path": str(labels_path), "is_fixture": False, "sha256": hashlib.sha256(raw).hexdigest()[:12]}
+    return {r["prescription_id"]: r for r in records}, labels_path.parent, stamp
+
+
+async def _extract_all(
+    labels: dict[str, dict], folder: Path, kb: KnowledgeBase
+) -> tuple[dict[str, ExtractionOutput], dict[str, float], list[dict]]:
     settings = get_settings()
     provider = get_provider(settings)
-    folder = labels_file(data_dir).path.parent
     out: dict[str, ExtractionOutput] = {}
     seconds: dict[str, float] = {}
     errors: list[dict] = []
-    for pid, label in load_labels(data_dir).items():
+    for pid, label in labels.items():
         path = folder / label.get("image", "")
         if not path.is_file():
             errors.append({"prescription_id": pid, "cause": "image file missing"})
@@ -89,9 +120,25 @@ def _score_extraction(extractions: dict[str, ExtractionOutput], labels: dict[str
     per_field: dict[str, Ratio] = defaultdict(Ratio)
     per_type: dict[str, Ratio] = defaultdict(Ratio)
     failures: list[dict] = []
+    lines_read, lines_labelled, with_box = 0, 0, 0
+    catalogue = {"exact": 0, "fuzzy": 0, "unresolved": 0}
+    readings: dict[str, Any] = {}
     for pid, extraction in extractions.items():
         label = labels[pid]
         got_lines = {item.line_no: item for item in extraction.items}
+        lines_read += len(extraction.items)
+        lines_labelled += len(label["items"])
+        readings[pid] = {"image_quality": extraction.image_quality, "unreadable_regions": extraction.unreadable_regions, "lines": []}
+        for item in extraction.items:
+            with_box += item.bbox is not None
+            match = reconcile_item(item, kb).match if item.drug_name.text else "unresolved"
+            catalogue[match] += 1
+            readings[pid]["lines"].append({
+                "line_no": item.line_no, "catalogue_match": match, "bbox": item.bbox,
+                **{name: {"value": getattr(item, name).value, "raw_text": getattr(item, name).raw_text,
+                          "needs_review": getattr(item, name).needs_review,
+                          "review_reasons": getattr(item, name).review_reasons} for name in FIELDS},
+            })
         for expected in label["items"]:
             got = got_lines.get(expected["line_no"])
             for name in FIELDS:
@@ -123,19 +170,24 @@ def _score_extraction(extractions: dict[str, ExtractionOutput], labels: dict[str
         "M2a_silent_errors_over_all_fields": silent_all.as_dict(),
         "M2b_silent_errors_over_wrong_fields": silent_wrong.as_dict(),
         "drug_and_strength_flagged_for_a_substantive_reason": substantive.as_dict(),
+        "lines": {"labelled": lines_labelled, "read": lines_read, "with_bounding_box": with_box},
+        "catalogue_match_of_lines_read": catalogue,
         "failures": failures,
+        "readings": readings,
     }
 
 
-def run_extraction_eval(data_dir: Path, runs: int = 3, end_to_end: bool = False) -> dict[str, Any]:
+def run_extraction_eval(
+    data_dir: Path, runs: int = 3, end_to_end: bool = False, labels_path: Path | None = None
+) -> dict[str, Any]:
     kb = load_kb(data_dir)
-    labels = load_labels(data_dir)
+    labels, folder, stamp = _read_labels(data_dir, labels_path)
     settings = get_settings()
     run_reports: list[dict[str, Any]] = []
     last: dict[str, ExtractionOutput] = {}
     timings: list[float] = []
     for _ in range(max(1, runs)):
-        extractions, seconds, errors = asyncio.run(_extract_all(data_dir, kb))
+        extractions, seconds, errors = asyncio.run(_extract_all(labels, folder, kb))
         scored = _score_extraction(extractions, labels, kb)
         scored["provider_errors"] = errors
         run_reports.append(scored)
@@ -148,8 +200,9 @@ def run_extraction_eval(data_dir: Path, runs: int = 3, end_to_end: bool = False)
         "generated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "kb_version": kb.version,
         "provider": settings.extractor_provider,
-        "model": settings.anthropic_model if settings.extractor_provider == "anthropic" else None,
-        "datasets": {"labels": labels_file(data_dir).stamp(data_dir)},
+        "model": {"anthropic": settings.anthropic_model, "openai": settings.openai_model,
+                  "gemini": settings.gemini_model}.get(settings.extractor_provider.strip().lower()),
+        "datasets": {"labels": stamp},
         "images": len(labels),
         "runs": run_reports,
         "M1_range_percent": [min(accuracies), max(accuracies)] if accuracies else None,
@@ -158,9 +211,12 @@ def run_extraction_eval(data_dir: Path, runs: int = 3, end_to_end: bool = False)
             "worst": round(max(timings), 3) if timings else None,
         },
         "limits": [
-            "Fixture images are rendered from their own labels in a clean printed style, so these figures "
-            "say nothing about handwriting or poor photos.",
-            "The mock provider recognises fixture images by hash; its accuracy is not a model result.",
+            *(["Fixture images are rendered from their own labels in a clean printed style, so these figures "
+               "say nothing about handwriting or poor photos."] if stamp["is_fixture"] else
+              ["Labels were written by engineering from the images and not checked by a pharmacist; "
+               "fields the labeller could not read are not scored."]),
+            *(["The mock provider recognises fixture images by hash; its accuracy is not a model result."]
+              if settings.extractor_provider.strip().lower() == "mock" else []),
             "Human confirmation time (the other half of M7) is not measured here.",
         ],
     }
@@ -201,6 +257,9 @@ def format_extraction_report(report: dict[str, Any]) -> str:
                      f"M2a {run['M2a_silent_errors_over_all_fields']['text']}, "
                      f"M2b {run['M2b_silent_errors_over_wrong_fields']['text']}, "
                      f"{len(run['provider_errors'])} provider error(s)")
+        lines.append(f"       by field: " + ", ".join(f"{k} {v['text']}" for k, v in run["M1_by_field"].items()))
+        lines.append(f"       lines labelled/read/with box: {run['lines']['labelled']}/{run['lines']['read']}/"
+                     f"{run['lines']['with_bounding_box']}; catalogue match of lines read: {run['catalogue_match_of_lines_read']}")
     lines.append(f"M1 range across runs: {report['M1_range_percent']}")
     lines.append(f"Extraction time per image (s): {report['M7_machine_seconds_extraction']}")
     if "end_to_end" in report:

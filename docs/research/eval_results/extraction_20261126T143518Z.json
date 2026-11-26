@@ -1,0 +1,656 @@
+{
+  "mode": "extraction",
+  "generated_at": "2026-11-26T14:35:18+00:00",
+  "kb_version": "c10b64e398e9",
+  "provider": "gemini",
+  "model": "gemini-4-hydrogen",
+  "datasets": {
+    "labels": {
+      "path": "/app/data/prescriptions/handwritten/labels.json",
+      "is_fixture": false,
+      "sha256": "85bcef095325"
+    }
+  },
+  "images": 6,
+  "runs": [
+    {
+      "M1_field_accuracy": {
+        "hits": 28,
+        "total": 29,
+        "percent": 96.6,
+        "text": "28 of 29"
+      },
+      "M1_by_field": {
+        "drug_name": {
+          "hits": 7,
+          "total": 8,
+          "percent": 87.5,
+          "text": "7 of 8"
+        },
+        "strength": {
+          "hits": 6,
+          "total": 6,
+          "percent": 100.0,
+          "text": "6 of 6"
+        },
+        "dose": {
+          "hits": 6,
+          "total": 6,
+          "percent": 100.0,
+          "text": "6 of 6"
+        },
+        "frequency": {
+          "hits": 3,
+          "total": 3,
+          "percent": 100.0,
+          "text": "3 of 3"
+        },
+        "duration": {
+          "hits": 5,
+          "total": 5,
+          "percent": 100.0,
+          "text": "5 of 5"
+        },
+        "form": {
+          "hits": 1,
+          "total": 1,
+          "percent": 100.0,
+          "text": "1 of 1"
+        }
+      },
+      "M1_by_image_type": {
+        "handwritten": {
+          "hits": 28,
+          "total": 29,
+          "percent": 96.6,
+          "text": "28 of 29"
+        }
+      },
+      "M2a_silent_errors_over_all_fields": {
+        "hits": 0,
+        "total": 29,
+        "percent": 0.0,
+        "text": "0 of 29"
+      },
+      "M2b_silent_errors_over_wrong_fields": {
+        "hits": 0,
+        "total": 1,
+        "percent": 0.0,
+        "text": "0 of 1"
+      },
+      "drug_and_strength_flagged_for_a_substantive_reason": {
+        "hits": 10,
+        "total": 14,
+        "percent": 71.4,
+        "text": "10 of 14"
+      },
+      "lines": {
+        "labelled": 9,
+        "read": 9,
+        "with_bounding_box": 9
+      },
+      "catalogue_match_of_lines_read": {
+        "exact": 2,
+        "fuzzy": 0,
+        "unresolved": 7
+      },
+      "failures": [
+        {
+          "prescription_id": "hw_2",
+          "line_no": 4,
+          "field": "drug_name",
+          "expected": [
+            "Nexito",
+            "Nexito 5"
+          ],
+          "got": null,
+          "flagged": true,
+          "cause": "extraction error"
+        }
+      ],
+      "readings": {
+        "hw_2": {
+          "image_quality": "fair",
+          "unreadable_regions": [
+            "Line 4 drug name"
+          ],
+          "lines": [
+            {
+              "line_no": 1,
+              "catalogue_match": "unresolved",
+              "bbox": [
+                165,
+                160,
+                479,
+                216
+              ],
+              "drug_name": {
+                "value": "Vertin",
+                "raw_text": "Vertin",
+                "needs_review": true,
+                "review_reasons": [
+                  "always_confirm_drug",
+                  "not_in_catalogue"
+                ]
+              },
+              "strength": {
+                "value": "16",
+                "raw_text": "16",
+                "needs_review": true,
+                "review_reasons": [
+                  "missing_required",
+                  "always_confirm_strength"
+                ]
+              },
+              "form": {
+                "value": null,
+                "raw_text": null,
+                "needs_review": false,
+                "review_reasons": []
+              },
+              "dose": {
+                "value": "1",
+                "raw_text": "1",
+                "needs_review": false,
+                "review_reasons": []
+              },
+              "frequency": {
+                "value": "3/day",
+                "raw_text": "tds",
+                "needs_review": false,
+                "review_reasons": []
+              },
+              "duration": {
+                "value": "10 days",
+                "raw_text": "x 10day",
+                "needs_review": false,
+                "review_reasons": []
+              }
+            },
+            {
+              "line_no": 2,
+              "catalogue_match": "unresolved",
+              "bbox": [
+                167,
+                212,
+                486,
+                282
+              ],
+              "drug_name": {
+                "value": "Sompraz D",
+                "raw_text": "Sompraz D",
+                "needs_review": true,
+                "review_reasons": [
+                  "always_confirm_drug",
+                  "not_in_catalogue"
+                ]
+              },
+              "strength": {
+                "value": "40",
+                "raw_text": "40",
+                "needs_review": true,
+                "review_reasons": [
+                  "missing_required",
+                  "always_confirm_strength"
+                ]
+              },
+              "form": {
+                "value": null,
+                "raw_text": null,
+                "needs_review": false,
+                "review_reasons": []
+              },
+              "dose": {
+                "value": "1",
+                "raw_text": "1",
+                "needs_review": false,
+                "review_reasons": []
+              },
+              "frequency": {
+                "value": "1/day",
+                "raw_text": "OD",
+                "needs_review": true,
+                "review_reasons": [
+                  "error_prone_abbreviation"
+                ]
+              },
+              "duration": {
+                "value": "10 days",
+                "raw_text": "x 10day",
+                "needs_review": false,
+                "review_reasons": []
+              }
+            },
+            {
+              "line_no": 3,
+              "catalogue_match": "unresolved",
+              "bbox": [
+                175,
+                295,
+                412,
+                334
+              ],
+              "drug_name": {
+                "value": "ondem",
+                "raw_text": "ondem.",
+                "needs_review": true,
+                "review_reasons": [
+                  "always_confirm_drug",
+                  "not_in_catalogue"
+                ]
+              },
+              "strength": {
+                "value": "4",
+                "raw_text": "4",
+                "needs_review": true,
+                "review_reasons": [
+                  "missing_required",
+                  "always_confirm_strength"
+                ]
+              },
+              "form": {
+                "value": null,
+                "raw_text": null,
+                "needs_review": false,
+                "review_reasons": []
+              },
+              "dose": {
+                "value": "1",
+                "raw_text": "1",
+                "needs_review": false,
+                "review_reasons": []
+              },
+              "frequency": {
+                "value": "if needed",
+                "raw_text": "s.os",
+                "needs_review": true,
+                "review_reasons": [
+                  "unknown_abbreviation"
+                ]
+              },
+              "duration": {
+                "value": null,
+                "raw_text": null,
+                "needs_review": false,
+                "review_reasons": []
+              }
+            },
+            {
+              "line_no": 4,
+              "catalogue_match": "unresolved",
+              "bbox": [
+                174,
+                320,
+                475,
+                374
+              ],
+              "drug_name": {
+                "value": null,
+                "raw_text": "Nee?o",
+                "needs_review": true,
+                "review_reasons": [
+                  "illegible",
+                  "missing_required",
+                  "always_confirm_drug"
+                ]
+              },
+              "strength": {
+                "value": "5",
+                "raw_text": "5",
+                "needs_review": true,
+                "review_reasons": [
+                  "missing_required",
+                  "always_confirm_strength"
+                ]
+              },
+              "form": {
+                "value": null,
+                "raw_text": null,
+                "needs_review": false,
+                "review_reasons": []
+              },
+              "dose": {
+                "value": "1",
+                "raw_text": "1",
+                "needs_review": false,
+                "review_reasons": []
+              },
+              "frequency": {
+                "value": null,
+                "raw_text": null,
+                "needs_review": true,
+                "review_reasons": [
+                  "missing_required"
+                ]
+              },
+              "duration": {
+                "value": "10 days",
+                "raw_text": "x 10days",
+                "needs_review": false,
+                "review_reasons": []
+              }
+            },
+            {
+              "line_no": 5,
+              "catalogue_match": "unresolved",
+              "bbox": [
+                187,
+                384,
+                457,
+                477
+              ],
+              "drug_name": {
+                "value": "Jupiros EZ",
+                "raw_text": "Jupiros EZ",
+                "needs_review": true,
+                "review_reasons": [
+                  "always_confirm_drug",
+                  "not_in_catalogue"
+                ]
+              },
+              "strength": {
+                "value": null,
+                "raw_text": null,
+                "needs_review": true,
+                "review_reasons": [
+                  "missing_required",
+                  "always_confirm_strength"
+                ]
+              },
+              "form": {
+                "value": null,
+                "raw_text": null,
+                "needs_review": false,
+                "review_reasons": []
+              },
+              "dose": {
+                "value": "1",
+                "raw_text": "1",
+                "needs_review": false,
+                "review_reasons": []
+              },
+              "frequency": {
+                "value": null,
+                "raw_text": null,
+                "needs_review": true,
+                "review_reasons": [
+                  "missing_required"
+                ]
+              },
+              "duration": {
+                "value": "10 days",
+                "raw_text": "x 10days",
+                "needs_review": false,
+                "review_reasons": []
+              }
+            }
+          ]
+        },
+        "hw_3": {
+          "image_quality": "good",
+          "unreadable_regions": [
+            "Prescriber name/signature above 'Signature of Doctor' (only registration number 131441 is readable)",
+            "Prefix/dose symbol before '5% Dextrose' (looks like '10' or '1' with a circle/dot)"
+          ],
+          "lines": [
+            {
+              "line_no": 1,
+              "catalogue_match": "unresolved",
+              "bbox": [
+                248,
+                614,
+                662,
+                691
+              ],
+              "drug_name": {
+                "value": "Dextrose",
+                "raw_text": "Dextrose",
+                "needs_review": true,
+                "review_reasons": [
+                  "always_confirm_drug",
+                  "not_in_catalogue"
+                ]
+              },
+              "strength": {
+                "value": "5%",
+                "raw_text": "5%",
+                "needs_review": true,
+                "review_reasons": [
+                  "always_confirm_strength"
+                ]
+              },
+              "form": {
+                "value": null,
+                "raw_text": null,
+                "needs_review": false,
+                "review_reasons": []
+              },
+              "dose": {
+                "value": null,
+                "raw_text": "10",
+                "needs_review": true,
+                "review_reasons": [
+                  "illegible",
+                  "missing_required"
+                ]
+              },
+              "frequency": {
+                "value": "immediately, once",
+                "raw_text": "stat.",
+                "needs_review": true,
+                "review_reasons": [
+                  "unknown_abbreviation"
+                ]
+              },
+              "duration": {
+                "value": null,
+                "raw_text": null,
+                "needs_review": false,
+                "review_reasons": []
+              }
+            },
+            {
+              "line_no": 2,
+              "catalogue_match": "unresolved",
+              "bbox": [
+                198,
+                781,
+                590,
+                838
+              ],
+              "drug_name": {
+                "value": "ORS",
+                "raw_text": "ORS",
+                "needs_review": true,
+                "review_reasons": [
+                  "unknown_abbreviation",
+                  "always_confirm_drug",
+                  "not_in_catalogue"
+                ]
+              },
+              "strength": {
+                "value": null,
+                "raw_text": null,
+                "needs_review": true,
+                "review_reasons": [
+                  "missing_required",
+                  "always_confirm_strength"
+                ]
+              },
+              "form": {
+                "value": null,
+                "raw_text": "sachets.",
+                "needs_review": true,
+                "review_reasons": [
+                  "model_flagged"
+                ]
+              },
+              "dose": {
+                "value": null,
+                "raw_text": null,
+                "needs_review": true,
+                "review_reasons": [
+                  "missing_required"
+                ]
+              },
+              "frequency": {
+                "value": null,
+                "raw_text": null,
+                "needs_review": true,
+                "review_reasons": [
+                  "missing_required"
+                ]
+              },
+              "duration": {
+                "value": null,
+                "raw_text": null,
+                "needs_review": false,
+                "review_reasons": []
+              }
+            }
+          ]
+        },
+        "hw_4": {
+          "image_quality": "good",
+          "unreadable_regions": [],
+          "lines": [
+            {
+              "line_no": 1,
+              "catalogue_match": "exact",
+              "bbox": [
+                59,
+                310,
+                529,
+                432
+              ],
+              "drug_name": {
+                "value": "Amoxicillin",
+                "raw_text": "Amoxicillin",
+                "needs_review": true,
+                "review_reasons": [
+                  "always_confirm_drug"
+                ]
+              },
+              "strength": {
+                "value": "500 mg",
+                "raw_text": "500mg",
+                "needs_review": true,
+                "review_reasons": [
+                  "always_confirm_strength"
+                ]
+              },
+              "form": {
+                "value": "capsule",
+                "raw_text": "caps",
+                "needs_review": false,
+                "review_reasons": []
+              },
+              "dose": {
+                "value": "1",
+                "raw_text": "1 cap",
+                "needs_review": false,
+                "review_reasons": []
+              },
+              "frequency": {
+                "value": "3/day",
+                "raw_text": "TID",
+                "needs_review": false,
+                "review_reasons": []
+              },
+              "duration": {
+                "value": "7 days",
+                "raw_text": "x 7 days",
+                "needs_review": false,
+                "review_reasons": []
+              }
+            },
+            {
+              "line_no": 2,
+              "catalogue_match": "exact",
+              "bbox": [
+                128,
+                465,
+                535,
+                535
+              ],
+              "drug_name": {
+                "value": "Paracetamol",
+                "raw_text": "Paracetamol",
+                "needs_review": true,
+                "review_reasons": [
+                  "always_confirm_drug"
+                ]
+              },
+              "strength": {
+                "value": "500 mg",
+                "raw_text": "500mg",
+                "needs_review": true,
+                "review_reasons": [
+                  "always_confirm_strength"
+                ]
+              },
+              "form": {
+                "value": null,
+                "raw_text": null,
+                "needs_review": true,
+                "review_reasons": [
+                  "missing_required"
+                ]
+              },
+              "dose": {
+                "value": null,
+                "raw_text": null,
+                "needs_review": true,
+                "review_reasons": [
+                  "missing_required"
+                ]
+              },
+              "frequency": {
+                "value": "as needed",
+                "raw_text": "PRN",
+                "needs_review": true,
+                "review_reasons": [
+                  "missing_required",
+                  "unknown_abbreviation"
+                ]
+              },
+              "duration": {
+                "value": null,
+                "raw_text": null,
+                "needs_review": false,
+                "review_reasons": []
+              }
+            }
+          ]
+        }
+      },
+      "provider_errors": [
+        {
+          "prescription_id": "hw_1",
+          "cause": "provider error: The Gemini API returned an error (503)."
+        },
+        {
+          "prescription_id": "hw_5",
+          "cause": "provider error: The Gemini API returned an error (503)."
+        },
+        {
+          "prescription_id": "hw_6",
+          "cause": "provider error: The Gemini API returned an error (503)."
+        }
+      ]
+    }
+  ],
+  "M1_range_percent": [
+    96.6,
+    96.6
+  ],
+  "M7_machine_seconds_extraction": {
+    "median": 71.585,
+    "worst": 132.869
+  },
+  "limits": [
+    "Labels were written by engineering from the images and not checked by a pharmacist; fields the labeller could not read are not scored.",
+    "Human confirmation time (the other half of M7) is not measured here."
+  ],
+  "targets": {}
+}

@@ -56,6 +56,9 @@ class LlmItem(BaseModel):
     bbox: list[int] | None
 
 
+MAX_OUTPUT_TOKENS = 16000  # room for a long prescription plus any model reasoning
+
+
 class LlmExtraction(BaseModel):
     prescriber: LlmField
     date: LlmField
@@ -137,8 +140,12 @@ def get_provider(settings: Settings) -> ExtractionProvider:
         from .anthropic_provider import AnthropicProvider
 
         return AnthropicProvider(model=settings.anthropic_model, api_key=settings.anthropic_api_key)
-    if name in {"openai", "gemini"}:
-        from .stubs import NotImplementedProvider
+    if name == "openai":
+        from .openai_provider import OpenAIProvider
 
-        return NotImplementedProvider(name)
+        return OpenAIProvider(model=settings.openai_model, api_key=settings.openai_api_key)
+    if name == "gemini":
+        from .gemini_provider import GeminiProvider
+
+        return GeminiProvider(model=settings.gemini_model, api_key=settings.gemini_api_key)
     raise ProviderError(f"Unknown EXTRACTOR_PROVIDER {settings.extractor_provider!r}")

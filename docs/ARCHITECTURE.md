@@ -28,7 +28,7 @@ Browser ── Next.js (web/) ──/api proxy──► FastAPI (project/) ─�
 | Workflow | `project/pharmalens/graph/` | LangGraph, one thread per prescription, checkpointed in Postgres. |
 | Rules engine | `project/pharmalens/rules/` | Pure functions. No database, no model. |
 | Knowledge base | `project/pharmalens/kb/` | Loads and cross-checks the CSVs in `data/`; refuses to start on inconsistent data. |
-| Extraction | `project/pharmalens/extraction/` | Provider interface, offline mock, Claude adapter, review triggers. |
+| Extraction | `project/pharmalens/extraction/` | Provider interface, offline mock, Claude, OpenAI and Gemini adapters, review triggers. |
 | Storage | `project/pharmalens/store/`, `project/db/schema.sql` | psycopg 3, plain SQL, no ORM. |
 | Evaluation | `project/pharmalens/eval/` | Metrics M1–M8 from [evaluation_plan.md](research/evaluation_plan.md). |
 
@@ -105,7 +105,10 @@ Not implemented: `runs_disagree` (double extraction) and `low_ocr_confidence` (n
 |---|---|---|
 | `mock` | Works offline (default) | Recognises the bundled fixture images by hash. Any other image yields an empty reading and staff type the lines in. No image leaves the machine. |
 | `anthropic` | Implemented, **not yet run against the live API** | Claude vision with schema-constrained output. Needs `ANTHROPIC_MODEL` and credentials. |
-| `openai`, `gemini` | Stubs | The interface and wire schema are ready; see `extraction/stubs.py`. |
+| `openai` | Implemented, **not yet run against the live API** | Responses API with a strict schema. Needs `OPENAI_MODEL` and `OPENAI_API_KEY`. Sent with `store=False`. |
+| `gemini` | Implemented, **not yet run against the live API** | `generate_content` with a JSON schema. Needs `GEMINI_MODEL` and `GEMINI_API_KEY`. Gemini reports boxes as `[ymin, xmin, ymax, xmax]` on a 0–1000 scale; the adapter converts them to pixels. |
+
+All three real providers get the same prompt and the same output schema (`LlmExtraction` in `extraction/base.py`), and their results pass through the same review triggers, so they can be compared like for like with `make eval-e2e`.
 
 If a provider fails, the workflow does not stop and does not guess: it asks staff to enter the lines by hand.
 

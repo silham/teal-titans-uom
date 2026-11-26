@@ -39,8 +39,7 @@ drops, or null. A release suffix such as SR or XR belongs in form, and always ne
 - timing.value is a food or time-of-day instruction such as "after food", else null.
 - quantity.value is the quantity to dispense if written, else null.
 - as_needed is true for PRN or SOS, otherwise false.
-- bbox is [x1, y1, x2, y2] in pixels of this image around the whole medication line, or null if \
-you cannot place it.
+- bbox is {bbox_rule} around the whole medication line, or null if you cannot place it.
 
 Use the glossary below to normalise abbreviations. Any abbreviation that is not in the glossary \
 gets needs_review true with reason unknown_abbreviation. Entries marked error-prone always get \
@@ -55,11 +54,19 @@ Glossary:
 {glossary}
 """
 
+# Providers differ in the box convention their models are trained on, so each adapter says which it wants.
+BBOX_PIXELS = "[x1, y1, x2, y2] in pixels of this image"
+BBOX_NORMALISED = "[ymin, xmin, ymax, xmax] with each value scaled to 0-1000 relative to the image height and width"
+
 USER_PROMPT = (
     "Transcribe every medication line on this prescription. "
     "The image is {width} x {height} pixels; give bounding boxes in those pixel coordinates."
 )
+USER_PROMPT_NORMALISED = (
+    "Transcribe every medication line on this prescription. "
+    "Give each bounding box as [ymin, xmin, ymax, xmax] scaled to 0-1000."
+)
 
 
-def system_prompt(glossary: Glossary) -> str:
-    return SYSTEM_PROMPT.format(glossary=glossary.prompt_table())
+def system_prompt(glossary: Glossary, bbox_rule: str = BBOX_PIXELS) -> str:
+    return SYSTEM_PROMPT.format(glossary=glossary.prompt_table(), bbox_rule=bbox_rule)

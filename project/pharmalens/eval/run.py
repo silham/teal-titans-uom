@@ -131,6 +131,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--out", type=Path, default=None, help="directory for the JSON result file")
     parser.add_argument("--strict", action="store_true", help="exit 1 when a target is not met")
     parser.add_argument("--runs", type=int, default=3, help="extraction repeats (extraction mode)")
+    parser.add_argument("--labels", type=Path, default=None,
+                        help="extraction mode: a labels.json next to its images, instead of the default set")
     args = parser.parse_args(argv)
 
     data_dir = get_settings().data_dir
@@ -140,7 +142,7 @@ def main(argv: list[str] | None = None) -> int:
     else:
         from .extraction_eval import format_extraction_report, run_extraction_eval
 
-        report = run_extraction_eval(data_dir, runs=args.runs, end_to_end=args.mode == "e2e")
+        report = run_extraction_eval(data_dir, runs=args.runs, end_to_end=args.mode == "e2e", labels_path=args.labels)
         text = format_extraction_report(report)
     print(text)
 

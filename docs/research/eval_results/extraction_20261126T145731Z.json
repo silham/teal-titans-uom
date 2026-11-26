@@ -1,0 +1,605 @@
+{
+  "mode": "extraction",
+  "generated_at": "2026-11-26T14:57:31+00:00",
+  "kb_version": "c10b64e398e9",
+  "provider": "gemini",
+  "model": "gemini-3.8-flash",
+  "datasets": {
+    "labels": {
+      "path": "/app/data/prescriptions/handwritten/labels.json",
+      "is_fixture": false,
+      "sha256": "85bcef095325"
+    }
+  },
+  "images": 6,
+  "runs": [
+    {
+      "M1_field_accuracy": {
+        "hits": 11,
+        "total": 12,
+        "percent": 91.7,
+        "text": "11 of 12"
+      },
+      "M1_by_field": {
+        "drug_name": {
+          "hits": 3,
+          "total": 3,
+          "percent": 100.0,
+          "text": "3 of 3"
+        },
+        "strength": {
+          "hits": 2,
+          "total": 2,
+          "percent": 100.0,
+          "text": "2 of 2"
+        },
+        "form": {
+          "hits": 4,
+          "total": 4,
+          "percent": 100.0,
+          "text": "4 of 4"
+        },
+        "frequency": {
+          "hits": 2,
+          "total": 3,
+          "percent": 66.7,
+          "text": "2 of 3"
+        }
+      },
+      "M1_by_image_type": {
+        "handwritten": {
+          "hits": 11,
+          "total": 12,
+          "percent": 91.7,
+          "text": "11 of 12"
+        }
+      },
+      "M2a_silent_errors_over_all_fields": {
+        "hits": 1,
+        "total": 12,
+        "percent": 8.3,
+        "text": "1 of 12"
+      },
+      "M2b_silent_errors_over_wrong_fields": {
+        "hits": 1,
+        "total": 1,
+        "percent": 100.0,
+        "text": "1 of 1"
+      },
+      "drug_and_strength_flagged_for_a_substantive_reason": {
+        "hits": 3,
+        "total": 5,
+        "percent": 60.0,
+        "text": "3 of 5"
+      },
+      "lines": {
+        "labelled": 6,
+        "read": 6,
+        "with_bounding_box": 6
+      },
+      "catalogue_match_of_lines_read": {
+        "exact": 0,
+        "fuzzy": 0,
+        "unresolved": 6
+      },
+      "failures": [
+        {
+          "prescription_id": "hw_6",
+          "line_no": 4,
+          "field": "frequency",
+          "expected": "1-0-0",
+          "got": "1-0-1",
+          "flagged": false,
+          "cause": "extraction error"
+        }
+      ],
+      "readings": {
+        "hw_3": {
+          "image_quality": "good",
+          "unreadable_regions": [],
+          "lines": [
+            {
+              "line_no": 1,
+              "catalogue_match": "unresolved",
+              "bbox": [
+                251,
+                605,
+                661,
+                689
+              ],
+              "drug_name": {
+                "value": "Dextrose",
+                "raw_text": "Dextrose",
+                "needs_review": true,
+                "review_reasons": [
+                  "always_confirm_drug",
+                  "not_in_catalogue"
+                ]
+              },
+              "strength": {
+                "value": "5%",
+                "raw_text": "5%",
+                "needs_review": true,
+                "review_reasons": [
+                  "always_confirm_strength"
+                ]
+              },
+              "form": {
+                "value": null,
+                "raw_text": null,
+                "needs_review": false,
+                "review_reasons": []
+              },
+              "dose": {
+                "value": null,
+                "raw_text": null,
+                "needs_review": true,
+                "review_reasons": [
+                  "missing_required"
+                ]
+              },
+              "frequency": {
+                "value": "immediately, once",
+                "raw_text": "stat.",
+                "needs_review": true,
+                "review_reasons": [
+                  "unknown_abbreviation"
+                ]
+              },
+              "duration": {
+                "value": null,
+                "raw_text": null,
+                "needs_review": false,
+                "review_reasons": []
+              }
+            },
+            {
+              "line_no": 2,
+              "catalogue_match": "unresolved",
+              "bbox": [
+                196,
+                778,
+                590,
+                835
+              ],
+              "drug_name": {
+                "value": "ORS",
+                "raw_text": "ORS",
+                "needs_review": true,
+                "review_reasons": [
+                  "always_confirm_drug",
+                  "not_in_catalogue"
+                ]
+              },
+              "strength": {
+                "value": null,
+                "raw_text": null,
+                "needs_review": true,
+                "review_reasons": [
+                  "missing_required",
+                  "always_confirm_strength"
+                ]
+              },
+              "form": {
+                "value": null,
+                "raw_text": null,
+                "needs_review": false,
+                "review_reasons": []
+              },
+              "dose": {
+                "value": null,
+                "raw_text": null,
+                "needs_review": true,
+                "review_reasons": [
+                  "missing_required"
+                ]
+              },
+              "frequency": {
+                "value": null,
+                "raw_text": null,
+                "needs_review": true,
+                "review_reasons": [
+                  "missing_required"
+                ]
+              },
+              "duration": {
+                "value": null,
+                "raw_text": null,
+                "needs_review": false,
+                "review_reasons": []
+              }
+            }
+          ]
+        },
+        "hw_6": {
+          "image_quality": "good",
+          "unreadable_regions": [],
+          "lines": [
+            {
+              "line_no": 1,
+              "catalogue_match": "unresolved",
+              "bbox": [
+                69,
+                410,
+                545,
+                512
+              ],
+              "drug_name": {
+                "value": "Opox-CV",
+                "raw_text": "Opox-CV",
+                "needs_review": true,
+                "review_reasons": [
+                  "always_confirm_drug",
+                  "not_in_catalogue"
+                ]
+              },
+              "strength": {
+                "value": "200 mg",
+                "raw_text": "200mg",
+                "needs_review": true,
+                "review_reasons": [
+                  "always_confirm_strength"
+                ]
+              },
+              "form": {
+                "value": "tablet",
+                "raw_text": "T.",
+                "needs_review": false,
+                "review_reasons": []
+              },
+              "dose": {
+                "value": null,
+                "raw_text": null,
+                "needs_review": true,
+                "review_reasons": [
+                  "missing_required"
+                ]
+              },
+              "frequency": {
+                "value": "1-0-1",
+                "raw_text": "1-0-1",
+                "needs_review": false,
+                "review_reasons": []
+              },
+              "duration": {
+                "value": null,
+                "raw_text": null,
+                "needs_review": false,
+                "review_reasons": []
+              }
+            },
+            {
+              "line_no": 2,
+              "catalogue_match": "unresolved",
+              "bbox": [
+                77,
+                512,
+                588,
+                599
+              ],
+              "drug_name": {
+                "value": "Allitose-SP",
+                "raw_text": "Allitose-SP",
+                "needs_review": true,
+                "review_reasons": [
+                  "lookalike_drug",
+                  "always_confirm_drug",
+                  "not_in_catalogue"
+                ]
+              },
+              "strength": {
+                "value": null,
+                "raw_text": null,
+                "needs_review": true,
+                "review_reasons": [
+                  "missing_required",
+                  "always_confirm_strength"
+                ]
+              },
+              "form": {
+                "value": "tablet",
+                "raw_text": "T.",
+                "needs_review": false,
+                "review_reasons": []
+              },
+              "dose": {
+                "value": null,
+                "raw_text": null,
+                "needs_review": true,
+                "review_reasons": [
+                  "missing_required"
+                ]
+              },
+              "frequency": {
+                "value": null,
+                "raw_text": "1-1-1 | 1-0-1",
+                "needs_review": true,
+                "review_reasons": [
+                  "illegible",
+                  "missing_required"
+                ]
+              },
+              "duration": {
+                "value": null,
+                "raw_text": null,
+                "needs_review": false,
+                "review_reasons": []
+              }
+            },
+            {
+              "line_no": 3,
+              "catalogue_match": "unresolved",
+              "bbox": [
+                77,
+                599,
+                522,
+                671
+              ],
+              "drug_name": {
+                "value": "Breezy",
+                "raw_text": "Breezy",
+                "needs_review": true,
+                "review_reasons": [
+                  "always_confirm_drug",
+                  "not_in_catalogue"
+                ]
+              },
+              "strength": {
+                "value": null,
+                "raw_text": null,
+                "needs_review": true,
+                "review_reasons": [
+                  "missing_required",
+                  "always_confirm_strength"
+                ]
+              },
+              "form": {
+                "value": "tablet",
+                "raw_text": "T.",
+                "needs_review": false,
+                "review_reasons": []
+              },
+              "dose": {
+                "value": null,
+                "raw_text": null,
+                "needs_review": true,
+                "review_reasons": [
+                  "missing_required"
+                ]
+              },
+              "frequency": {
+                "value": "0-0-1",
+                "raw_text": "0-0-1",
+                "needs_review": false,
+                "review_reasons": []
+              },
+              "duration": {
+                "value": null,
+                "raw_text": null,
+                "needs_review": false,
+                "review_reasons": []
+              }
+            },
+            {
+              "line_no": 4,
+              "catalogue_match": "unresolved",
+              "bbox": [
+                88,
+                666,
+                684,
+                788
+              ],
+              "drug_name": {
+                "value": "Shipen-D",
+                "raw_text": "Shipen-D",
+                "needs_review": true,
+                "review_reasons": [
+                  "lookalike_drug",
+                  "always_confirm_drug",
+                  "not_in_catalogue"
+                ]
+              },
+              "strength": {
+                "value": "40 mg",
+                "raw_text": "40mg",
+                "needs_review": true,
+                "review_reasons": [
+                  "always_confirm_strength"
+                ]
+              },
+              "form": {
+                "value": "tablet",
+                "raw_text": "T.",
+                "needs_review": false,
+                "review_reasons": []
+              },
+              "dose": {
+                "value": null,
+                "raw_text": null,
+                "needs_review": true,
+                "review_reasons": [
+                  "missing_required"
+                ]
+              },
+              "frequency": {
+                "value": "1-0-1",
+                "raw_text": "1-0-1",
+                "needs_review": false,
+                "review_reasons": []
+              },
+              "duration": {
+                "value": null,
+                "raw_text": null,
+                "needs_review": false,
+                "review_reasons": []
+              }
+            }
+          ]
+        }
+      },
+      "provider_errors": [
+        {
+          "prescription_id": "hw_1",
+          "cause": "provider error: The Gemini API returned an error (503) after 3 attempts."
+        },
+        {
+          "prescription_id": "hw_2",
+          "cause": "provider error: The Gemini API returned an error (503) after 3 attempts."
+        },
+        {
+          "prescription_id": "hw_4",
+          "cause": "provider error: The Gemini API returned an error (503) after 3 attempts."
+        },
+        {
+          "prescription_id": "hw_5",
+          "cause": "provider error: The Gemini API returned an error (503) after 3 attempts."
+        }
+      ]
+    },
+    {
+      "M1_field_accuracy": {
+        "hits": 0,
+        "total": 0,
+        "percent": null,
+        "text": "0 of 0"
+      },
+      "M1_by_field": {},
+      "M1_by_image_type": {},
+      "M2a_silent_errors_over_all_fields": {
+        "hits": 0,
+        "total": 0,
+        "percent": null,
+        "text": "0 of 0"
+      },
+      "M2b_silent_errors_over_wrong_fields": {
+        "hits": 0,
+        "total": 0,
+        "percent": null,
+        "text": "0 of 0"
+      },
+      "drug_and_strength_flagged_for_a_substantive_reason": {
+        "hits": 0,
+        "total": 0,
+        "percent": null,
+        "text": "0 of 0"
+      },
+      "lines": {
+        "labelled": 0,
+        "read": 0,
+        "with_bounding_box": 0
+      },
+      "catalogue_match_of_lines_read": {
+        "exact": 0,
+        "fuzzy": 0,
+        "unresolved": 0
+      },
+      "failures": [],
+      "readings": {},
+      "provider_errors": [
+        {
+          "prescription_id": "hw_1",
+          "cause": "provider error: The Gemini API rate limit or quota was reached; try again shortly."
+        },
+        {
+          "prescription_id": "hw_2",
+          "cause": "provider error: The Gemini API rate limit or quota was reached; try again shortly."
+        },
+        {
+          "prescription_id": "hw_3",
+          "cause": "provider error: The Gemini API rate limit or quota was reached; try again shortly."
+        },
+        {
+          "prescription_id": "hw_4",
+          "cause": "provider error: The Gemini API rate limit or quota was reached; try again shortly."
+        },
+        {
+          "prescription_id": "hw_5",
+          "cause": "provider error: The Gemini API rate limit or quota was reached; try again shortly."
+        },
+        {
+          "prescription_id": "hw_6",
+          "cause": "provider error: The Gemini API rate limit or quota was reached; try again shortly."
+        }
+      ]
+    },
+    {
+      "M1_field_accuracy": {
+        "hits": 0,
+        "total": 0,
+        "percent": null,
+        "text": "0 of 0"
+      },
+      "M1_by_field": {},
+      "M1_by_image_type": {},
+      "M2a_silent_errors_over_all_fields": {
+        "hits": 0,
+        "total": 0,
+        "percent": null,
+        "text": "0 of 0"
+      },
+      "M2b_silent_errors_over_wrong_fields": {
+        "hits": 0,
+        "total": 0,
+        "percent": null,
+        "text": "0 of 0"
+      },
+      "drug_and_strength_flagged_for_a_substantive_reason": {
+        "hits": 0,
+        "total": 0,
+        "percent": null,
+        "text": "0 of 0"
+      },
+      "lines": {
+        "labelled": 0,
+        "read": 0,
+        "with_bounding_box": 0
+      },
+      "catalogue_match_of_lines_read": {
+        "exact": 0,
+        "fuzzy": 0,
+        "unresolved": 0
+      },
+      "failures": [],
+      "readings": {},
+      "provider_errors": [
+        {
+          "prescription_id": "hw_1",
+          "cause": "provider error: The Gemini API rate limit or quota was reached; try again shortly."
+        },
+        {
+          "prescription_id": "hw_2",
+          "cause": "provider error: The Gemini API rate limit or quota was reached; try again shortly."
+        },
+        {
+          "prescription_id": "hw_3",
+          "cause": "provider error: The Gemini API rate limit or quota was reached; try again shortly."
+        },
+        {
+          "prescription_id": "hw_4",
+          "cause": "provider error: The Gemini API rate limit or quota was reached; try again shortly."
+        },
+        {
+          "prescription_id": "hw_5",
+          "cause": "provider error: The Gemini API rate limit or quota was reached; try again shortly."
+        },
+        {
+          "prescription_id": "hw_6",
+          "cause": "provider error: The Gemini API rate limit or quota was reached; try again shortly."
+        }
+      ]
+    }
+  ],
+  "M1_range_percent": [
+    91.7,
+    91.7
+  ],
+  "M7_machine_seconds_extraction": {
+    "median": 222.269,
+    "worst": 405.765
+  },
+  "limits": [
+    "Labels were written by engineering from the images and not checked by a pharmacist; fields the labeller could not read are not scored.",
+    "Human confirmation time (the other half of M7) is not measured here."
+  ],
+  "targets": {}
+}

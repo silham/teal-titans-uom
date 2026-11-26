@@ -39,7 +39,7 @@ def prepare_image(raw: bytes, max_edge: int) -> PreparedImage:
             image = ImageOps.exif_transpose(opened)
             fmt = (opened.format or "").upper()
     except (UnidentifiedImageError, OSError) as exc:
-        raise ImageError("The file is not a readable image (use PNG or JPEG).") from exc
+        raise ImageError("The file is not a readable image (use PNG, JPEG or WebP).") from exc
 
     longest = max(image.size)
     unchanged = longest <= max_edge and upright and fmt in {"PNG", "JPEG"}

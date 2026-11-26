@@ -10,3 +10,5 @@ pillow>=10.3
 langgraph==1.2.24
 langgraph-checkpoint-postgres==3.2.1
 anthropic>=2.14,<3
+openai>=3.60,<4
+google-genai>=3.6,<4
