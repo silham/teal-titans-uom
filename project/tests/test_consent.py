@@ -57,12 +57,14 @@ async def test_pharmacy_registration_needs_admin_approval_and_suspension_applies
         rejected = await admin.post(f"/api/admin/organisations/{organisation_id}/review", json={"action": "reject"})
         assert rejected.status_code == 422  # a reason is required
         assert (await admin.post(f"/api/admin/organisations/{organisation_id}/review", json={"action": "approve"})).status_code == 200
-        assert (await owner.post("/api/consent", json={"nic": demo_nic("pt_f005")})).status_code == 201
 
-        # A pharmacist whose own registration is unverified cannot decide.
+        # A pharmacist whose own registration is unverified cannot ask for patient records yet.
         assert (await owner.get("/api/auth/me")).json()["licence_verified"] is False
+        unlicensed = await owner.post("/api/consent", json={"nic": demo_nic("pt_f005")})
+        assert unlicensed.status_code == 403 and "registration has not been verified" in unlicensed.text
         assert (await admin.post(f"/api/admin/licences/{licence_id}/review", json={"action": "approve"})).status_code == 200
         assert (await owner.get("/api/auth/me")).json()["licence_verified"] is True
+        assert (await owner.post("/api/consent", json={"nic": demo_nic("pt_f005")})).status_code == 201
 
         suspended = await admin.post(f"/api/admin/organisations/{organisation_id}/review",
                                      json={"action": "suspend", "reason": "Licence under investigation"})
@@ -123,6 +125,51 @@ async def test_a_nic_lookup_does_not_reveal_whether_the_person_is_registered(set
             assert (await owner.get(f"/api/consent/{reply['request_id']}")).json()["status"] == "locked"
         assert outcomes[registered["request_id"]] == outcomes[unknown["request_id"]]
         assert (await owner.post("/api/consent", json={"nic": "12345"})).status_code == 422
+
+        # The pharmacy's own audit view does not say which NIC matched either.
+        consent_rows = [r for r in (await owner.get("/api/audit")).json() if r["action"].startswith("consent.")]
+        assert consent_rows and all(r["patient_id"] is None for r in consent_rows)
+        assert all("matched" not in (r["after"] or {}) and "outcome" not in (r["after"] or {}) for r in consent_rows)
+        by_request = {}
+        for row in consent_rows:
+            key = (row["after"] or {}).get("request_id")
+            by_request.setdefault(key, []).append((row["action"], {k: v for k, v in (row["after"] or {}).items()
+                                                                   if k != "request_id"}))
+        assert by_request[registered["request_id"]] == by_request[unknown["request_id"]]
+
+
+async def test_new_requests_cannot_be_used_to_keep_guessing_a_code(settings):
+    settings = settings.model_copy(update={"consent_code_failures_per_nic_day": 6, "consent_requests_per_nic_day": 50})
+    async with running(settings) as s:
+        _, owner = await verified_pharmacy(s, "owner7@pharmacy.test")
+        nic = "200011122233"  # unregistered: the limit must behave the same as for a real patient
+        first = (await owner.post("/api/consent", json={"nic": nic})).json()["request_id"]
+        for _ in range(5):
+            await owner.post(f"/api/consent/{first}/otp", json={"code": "999999"})
+        second = (await owner.post("/api/consent", json={"nic": nic})).json()["request_id"]
+        assert (await owner.post(f"/api/consent/{second}/otp", json={"code": "999999"})).status_code == 422
+        locked = await owner.post(f"/api/consent/{second}/otp", json={"code": "999999"})
+        assert locked.status_code == 422 and "Too many wrong codes" in locked.text
+        refused = await owner.post("/api/consent", json={"nic": "2000 1112 2233"})
+        assert refused.status_code == 429
+
+
+async def test_a_counter_report_never_overwrites_what_the_record_already_says(settings):
+    async with running(settings) as s:
+        # pt_f005's record says "no allergies". At the counter the patient mentions penicillin.
+        pid = await create_typed(s.staff, "pt_f005", [{"drug_name": "Zentrolex", "strength": "10 mg"}])
+        detail = await s.wait_for(pid, "awaiting_confirmation")
+        payload = confirm_as_read(detail, allergies=[{"substance": "Penicillin"}])
+        payload["items"][0].update(drug_name="Amoxil", strength="500 mg")
+        assert (await s.staff.post(f"/api/prescriptions/{pid}/confirmation", json=payload)).status_code == 200
+        detail = await s.wait_for(pid, "awaiting_decision")
+        # This review uses what the patient said...
+        assert [f["rule_refs"] for f in detail["findings"]] == [["penicillin"]]
+        actions = [e["action"] for e in (await s.staff.get(f"/api/prescriptions/{pid}/audit")).json()]
+        assert "patient.allergies_reported" in actions and "patient.allergies_recorded" not in actions
+        # ...but the stored record is unchanged: one pharmacy cannot rewrite it for everyone.
+        patient = await s.login("patient", "patient-pw-123")
+        assert (await patient.get("/api/me/profile")).json()["record"]["allergies"] == []
 
 
 async def test_expired_codes_and_grants_are_refused(settings):

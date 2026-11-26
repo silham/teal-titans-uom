@@ -3,7 +3,8 @@
 #   docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
 #
 # Requires in .env: PL_DOMAIN (DNS pointing at this server), strong SESSION_SECRET,
-# POSTGRES_PASSWORD, DEMO_*_PASSWORD, and COOKIE_SECURE=true.
+# POSTGRES_PASSWORD, DEMO_*_PASSWORD, NIC_HASH_KEY, DATA_ENCRYPTION_KEY and COOKIE_SECURE=true.
+# Set EMAIL_PROVIDER=smtp and the SMTP_* settings so codes reach real inboxes.
 # Keep EXTRACTOR_PROVIDER=mock unless you accept that uploaded images go to a third party.
 
 services:
@@ -22,6 +23,14 @@ services:
       SESSION_SECRET: ${SESSION_SECRET:?set SESSION_SECRET in .env}
       DEMO_STAFF_PASSWORD: ${DEMO_STAFF_PASSWORD:?set DEMO_STAFF_PASSWORD in .env}
       DEMO_PHARMACIST_PASSWORD: ${DEMO_PHARMACIST_PASSWORD:?set DEMO_PHARMACIST_PASSWORD in .env}
+      DEMO_ADMIN_PASSWORD: ${DEMO_ADMIN_PASSWORD:?set DEMO_ADMIN_PASSWORD in .env}
+      DEMO_DOCTOR_PASSWORD: ${DEMO_DOCTOR_PASSWORD:?set DEMO_DOCTOR_PASSWORD in .env}
+      DEMO_PATIENT_PASSWORD: ${DEMO_PATIENT_PASSWORD:?set DEMO_PATIENT_PASSWORD in .env}
+      # The NIC lookup key and the field-encryption key must be set and kept: losing them makes
+      # every stored NIC unreadable and unfindable.
+      NIC_HASH_KEY: ${NIC_HASH_KEY:?set NIC_HASH_KEY in .env}
+      DATA_ENCRYPTION_KEY: ${DATA_ENCRYPTION_KEY:?set DATA_ENCRYPTION_KEY in .env}
+      ADMIN_MFA: "true"
 
   web:
     ports: !reset []

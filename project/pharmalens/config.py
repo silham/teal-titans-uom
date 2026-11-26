@@ -53,6 +53,9 @@ class Settings(BaseSettings):
     consult_grant_hours_max: int = 24 * 90
     consent_requests_per_member_hour: int = 30
     consent_requests_per_org_hour: int = 200
+    # Per NIC: requests per organisation per day, and wrong codes across all organisations per day.
+    consent_requests_per_nic_day: int = 5
+    consent_code_failures_per_nic_day: int = 10
     licence_upload_max_bytes: int = 10 * 1024 * 1024
 
     extractor_provider: str = "mock"

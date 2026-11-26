@@ -104,11 +104,23 @@ async def read_patient(
     return Access(context=_context(record, scope), status="granted", grant_id=grant["grant_id"], scope=scope)
 
 
+class AlreadyRecorded(AccessDenied):
+    """The record already holds this information; a counter report must not replace it."""
+
+
 async def _writable_grant(db: Database, patient_id: str, organisation_id: str, scope_item: str,
                           grant_id: str | None) -> dict:
+    """A grant that lets this organisation fill in a part of the record that is still unknown.
+
+    Until profile entries with provenance exist (phase 2), a pharmacy may only fill a gap: it may not
+    replace what the record already says, or one pharmacy could erase an allergy for everyone."""
     grant = await consent_store.live_grant(db, patient_id, organisation_id, None, grant_id)
     if grant is None or scope_item not in grant["scope"]:
         raise AccessDenied(f"No consent in force to record {scope_item.replace('_', ' ')} for this patient.")
+    record = await repo.load_patient_record_unchecked(db, patient_id)
+    known_flag = "allergies_known" if scope_item == "allergies" else "medications_known"
+    if record is None or record[known_flag]:
+        raise AlreadyRecorded(f"The record already holds {scope_item.replace('_', ' ')}.")
     return grant
 
 

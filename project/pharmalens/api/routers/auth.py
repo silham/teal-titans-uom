@@ -26,8 +26,9 @@ from ..common import Email, app_state, audit, check_code, client_ip, code_error,
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
 
+# Per account identifier. There is no per-IP limit: behind the web proxy every request shares one address,
+# so it would lock everyone out at once. (Phase 6 adds a limit on the forwarded client address at the edge.)
 _limiter = AttemptLimiter(limit=10, window_s=15 * 60)
-_ip_limiter = AttemptLimiter(limit=60, window_s=15 * 60)
 
 
 class LoginRequest(BaseModel):
@@ -46,13 +47,12 @@ class LoginRequest(BaseModel):
 
 
 async def _authenticate(request: Request, body: LoginRequest) -> dict:
-    ip_key, id_key = f"ip:{client_ip(request)}", f"id:{body.identifier.lower()}"
-    if _limiter.blocked(id_key) or _ip_limiter.blocked(ip_key):
+    id_key = f"id:{body.identifier.lower()}"
+    if _limiter.blocked(id_key):
         raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, "Too many attempts. Wait 15 minutes and try again.")
     account = await identity.find_account_for_login(app_state(request).db, body.identifier)
     if account is None or not verify_password(body.password, account["password_hash"]):
         _limiter.fail(id_key)
-        _ip_limiter.fail(ip_key)
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Wrong email or password.")
     _limiter.clear(id_key)
     if account["status"] == "suspended":
@@ -237,12 +237,15 @@ async def register_patient(body: PatientRegistration, request: Request) -> dict[
 
     existing_email = await identity.find_account_by_email(state.db, body.email)
     existing_nic = await repo.find_patient_by_nic_hash(state.db, nic_hash)
-    if existing_email is not None or (existing_nic is not None and existing_nic["account_id"] is not None):
+    if existing_email is not None or existing_nic is not None:
+        # An NIC that already has a record is never attached by self-registration: anyone could type it.
+        # Linking an existing record to a person needs an identity check (support process, later phase).
         state.notifier.email(
             body.email, "About your PharmaLens registration",
             "Someone tried to create a PharmaLens account with this email address or with an NIC number that "
-            "already has an account. No new account was created. If this was you, sign in instead or reset "
-            "your password. If it was not you, you can ignore this message.")
+            "is already registered. No new account was created. If this was you, sign in instead, or contact "
+            "PharmaLens support to have your existing record linked after an identity check. If it was not "
+            "you, you can ignore this message.")
         return REGISTRATION_REPLY
 
     account_id = security.new_id("acc")
@@ -250,20 +253,14 @@ async def register_patient(body: PatientRegistration, request: Request) -> dict[
                                   kind="patient", status="pending_email", password_hash=hash_password(body.password),
                                   phone=body.phone)
     cipher = security.FieldCipher(state.settings.data_encryption_key)
-    if existing_nic is not None:
-        # A record created before the person registered (e.g. by an earlier version): link it.
-        await state.db.execute("UPDATE patients SET account_id = %s WHERE patient_id = %s",
-                               (account_id, existing_nic["patient_id"]))
-        patient_id = existing_nic["patient_id"]
-    else:
-        patient_id = security.new_id("pt")
-        await repo.insert_patient_if_absent(
-            state.db, PatientContext(patient_id=patient_id, name=body.display_name, sex=body.sex), is_fixture=False,
-            nic_hash=nic_hash, nic_encrypted=cipher.encrypt(nic), account_id=account_id)
-        # A new record starts as "not known", which is not the same as "none".
-        await state.db.execute(
-            "UPDATE patients SET allergies_known = false, medications_known = false WHERE patient_id = %s",
-            (patient_id,))
+    patient_id = security.new_id("pt")
+    await repo.insert_patient_if_absent(
+        state.db, PatientContext(patient_id=patient_id, name=body.display_name, sex=body.sex), is_fixture=False,
+        nic_hash=nic_hash, nic_encrypted=cipher.encrypt(nic), account_id=account_id)
+    # A new record starts as "not known", which is not the same as "none".
+    await state.db.execute(
+        "UPDATE patients SET allergies_known = false, medications_known = false WHERE patient_id = %s",
+        (patient_id,))
     await repo.update_patient_vitals(state.db, patient_id, date_of_birth=body.date_of_birth)
     await _send_verification(request, account_id, body.email)
     await audit(request, {"id": account_id, "role": "patient"}, "account.registered", patient_id=patient_id)

@@ -128,4 +128,5 @@ def settings(test_database_url, tmp_path):
         demo_patient_password="patient-pw-123",
         session_secret="test-secret-test-secret-test-secret",
         email_provider="console",
+        consent_code_failures_per_nic_day=50,
     )

@@ -329,13 +329,26 @@ async def decide(
 @router.get("/prescriptions/{prescription_id}/audit")
 async def prescription_audit(prescription_id: str, request: Request, user: User = Depends(any_role)) -> list[dict]:
     await _load(request, prescription_id, user)
-    return await repo.list_audit(_state(request).db, prescription_id)
+    return [organisation_view(row) for row in await repo.list_audit(_state(request).db, prescription_id)]
 
 
 @router.get("/audit")
 async def audit_log(request: Request, user: User = Depends(pharmacist_only)) -> list[dict]:
     """This organisation's audit log (administrators see every organisation's in /api/admin/audit)."""
-    return await repo.list_audit(_state(request).db, None, limit=300, organisation_id=user.organisation_id)
+    rows = await repo.list_audit(_state(request).db, None, limit=300, organisation_id=user.organisation_id)
+    return [organisation_view(row) for row in rows]
+
+
+_HIDDEN_FROM_REQUESTER = {"matched", "outcome"}
+
+
+def organisation_view(row: dict) -> dict:
+    """An audit row as the organisation may see it. Consent rows lose anything that would tell the
+    requester whether the NIC they typed belongs to a registered patient."""
+    if not row["action"].startswith("consent."):
+        return row
+    after = {k: v for k, v in (row.get("after") or {}).items() if k not in _HIDDEN_FROM_REQUESTER}
+    return {**row, "patient_id": None, "after": after or None}
 
 
 @router.get("/prescriptions/{prescription_id}/events")

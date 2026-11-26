@@ -46,13 +46,27 @@ async def set_request_outcome(
     return count == 1
 
 
-async def count_recent_requests(db: Database, *, requested_by: str | None = None,
-                                organisation_id: str | None = None, minutes: int = 60) -> int:
-    column, value = ("requested_by", requested_by) if requested_by else ("organisation_id", organisation_id)
+async def count_recent_requests(db: Database, *, requested_by: str | None = None, organisation_id: str | None = None,
+                                nic_hash: str | None = None, minutes: int = 60) -> int:
+    filters = [(c, v) for c, v in (("requested_by", requested_by), ("organisation_id", organisation_id),
+                                   ("nic_hash", nic_hash)) if v is not None]
+    assert filters, "count_recent_requests needs at least one filter"
+    where = " AND ".join(f"{column} = %s" for column, _ in filters)
     row = await db.fetch_one(
         f"""SELECT count(*) AS n FROM consent_requests
-            WHERE {column} = %s AND created_at > now() - make_interval(mins => %s)""",
-        (value, minutes),
+            WHERE {where} AND created_at > now() - make_interval(mins => %s)""",
+        (*[v for _, v in filters], minutes),
+    )
+    return int(row["n"]) if row else 0
+
+
+async def failed_codes_for_nic(db: Database, nic_hash: str, hours: int = 24) -> int:
+    """Wrong codes entered against any request for this NIC, by anyone, in the last `hours`."""
+    row = await db.fetch_one(
+        """SELECT COALESCE(sum(c.attempts - CASE WHEN c.consumed_at IS NOT NULL THEN 1 ELSE 0 END), 0) AS n
+           FROM consent_requests r JOIN otp_challenges c ON c.challenge_id = r.otp_challenge_id
+           WHERE r.nic_hash = %s AND r.created_at > now() - make_interval(hours => %s)""",
+        (nic_hash, hours),
     )
     return int(row["n"]) if row else 0
 

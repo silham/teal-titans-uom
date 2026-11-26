@@ -304,7 +304,7 @@ def build_nodes(rt: Runtime) -> dict[str, Any]:
         if stored_any:
             refreshed = await read_patient(state)
             snapshot = {**refreshed.snapshot(), **{k: snapshot[k] for k in reported}}
-        if reported:
+        if reported or not state.get("patient_snapshot"):
             await repo.update_prescription(db, pid, patient_snapshot=snapshot)
 
         await audit(state, actor, "extraction.confirmed", note=payload.note,
