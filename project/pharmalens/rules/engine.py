@@ -1,0 +1,39 @@
+"""Clinical Evidence agent: the deterministic screening engine."""
+
+from __future__ import annotations
+
+from ..contracts.finding import Finding, ScreeningResult, derive_outcome
+from ..contracts.medication import ReconciledMedication
+from ..contracts.patient import PatientContext
+from ..kb.loader import KnowledgeBase
+from .allergy import check_allergies
+from .common import Lines
+from .duplicates import check_duplicates
+from .interactions import check_interactions
+from .merge import merge_findings, order_findings
+from .missing_context import check_missing_context
+
+
+def screen(
+    meds: list[ReconciledMedication],
+    patient: PatientContext,
+    kb: KnowledgeBase,
+    lines: Lines | None = None,
+) -> ScreeningResult:
+    """Apply every curated rule to the reconciled medicines and patient context.
+
+    `meds` holds the newly prescribed lines and the patient's current medicines.
+    Unresolved medicines are not screened; they surface as missing context.
+    """
+    lines = lines or {}
+    screenable = [m for m in meds if m.resolved]
+
+    allergy_findings, unrecognised = check_allergies(screenable, patient, kb, lines)
+    findings: list[Finding] = [
+        *allergy_findings,
+        *check_interactions(screenable, kb, lines),
+        *check_duplicates(screenable, kb, lines),
+        *check_missing_context(meds, patient, unrecognised, kb, lines),
+    ]
+    findings = order_findings(merge_findings(findings))
+    return ScreeningResult(findings=findings, outcome=derive_outcome(findings), kb_version=kb.version)
