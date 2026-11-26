@@ -9,8 +9,8 @@ _COLUMNS = "device_id, app, platform, label, push_token IS NOT NULL AS has_push,
 
 async def register(db: Database, *, device_id: str, account_id: str, app: str, platform: str,
                    push_token: str | None, label: str | None) -> dict:
-    """Add a device, or refresh it if this account already registered the same id. A push token another
-    live device holds moves to this one."""
+    """Add a device, refresh it, or bring back one that signed out (for whoever signs in next). A push token
+    another live device holds moves to this one."""
     async with db.pool.connection() as conn, conn.transaction():
         if push_token:
             await conn.execute(
@@ -19,9 +19,12 @@ async def register(db: Database, *, device_id: str, account_id: str, app: str, p
         await conn.execute(
             """INSERT INTO devices (device_id, account_id, app, platform, push_token, label)
                VALUES (%s, %s, %s, %s, %s, %s)
-               ON CONFLICT (device_id) DO UPDATE SET push_token = EXCLUDED.push_token, label = EXCLUDED.label,
-                   last_seen_at = now()
-               WHERE devices.account_id = EXCLUDED.account_id AND devices.revoked_at IS NULL""",
+               ON CONFLICT (device_id) DO UPDATE SET account_id = EXCLUDED.account_id, app = EXCLUDED.app,
+                   platform = EXCLUDED.platform, push_token = EXCLUDED.push_token, label = EXCLUDED.label,
+                   last_seen_at = now(), revoked_at = NULL
+               -- The same account again, or a phone that signed out (whoever signs in next).
+               -- A phone signed in to another account is never taken over.
+               WHERE devices.account_id = EXCLUDED.account_id OR devices.revoked_at IS NOT NULL""",
             (device_id, account_id, app, platform, push_token, label))
     row = await db.fetch_one(
         f"SELECT {_COLUMNS} FROM devices WHERE device_id = %s AND account_id = %s AND revoked_at IS NULL",

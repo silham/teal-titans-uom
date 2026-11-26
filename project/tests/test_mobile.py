@@ -74,3 +74,28 @@ async def test_an_unverified_account_is_told_why_it_cannot_sign_in(settings):
         app = s.client(headers={"Authorization": f"Bearer {tokens.json()['access_token']}"})
         record = (await app.get("/api/me/profile")).json()["record"]
         assert record["allergies"] is None and record["active_medications"] is None  # "not known", not "none"
+
+
+async def test_a_phone_that_signed_out_can_register_again_for_anyone(settings):
+    async with running(settings) as s:
+        app = await app_client(s)
+        assert (await app.post("/api/me/devices", json={"device_id": DEVICE, "platform": "ios", "push_token": "t1"})).status_code == 200
+        assert (await app.delete(f"/api/me/devices/{DEVICE}")).status_code == 200
+        # The same patient signs in again on the same phone.
+        again = await app.post("/api/me/devices", json={"device_id": DEVICE, "platform": "ios", "push_token": "t2"})
+        assert again.status_code == 200 and [d["device_id"] for d in (await app.get("/api/me/devices")).json()] == [DEVICE]
+        assert (await app.delete(f"/api/me/devices/{DEVICE}")).status_code == 200
+
+        # Then someone else signs in on that phone.
+        await s.anonymous.post("/api/auth/register", json={
+            "email": "second@example.test", "password": "a-long-password", "display_name": "Second Patient",
+            "nic": "199612345678", "date_of_birth": "1996-01-01"})
+        code = await s.code_for("second@example.test")
+        await s.anonymous.post("/api/auth/verify-email", json={"email": "second@example.test", "code": code})
+        tokens = (await s.anonymous.post("/api/auth/token", json={"identifier": "second@example.test",
+                                                                   "password": "a-long-password"})).json()
+        second = s.client(headers={"Authorization": f"Bearer {tokens['access_token']}"})
+        assert (await second.post("/api/me/devices", json={"device_id": DEVICE, "platform": "ios", "push_token": "t3"})).status_code == 200
+        assert (await app.get("/api/me/devices")).json() == []
+        # While the second patient is signed in there, the first cannot take the phone over.
+        assert (await app.post("/api/me/devices", json={"device_id": DEVICE, "platform": "ios"})).status_code == 409
