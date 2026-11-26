@@ -57,7 +57,8 @@ function describeAudit(row: AuditRow): string {
 const norm = (v: unknown) => String(v ?? "").toLowerCase().split(/\s+/).filter(Boolean).join(" ");
 
 /** Where an allergy or medicine in this review came from: the record entry behind it, or the counter. */
-function sourceOf(patient: Patient, kind: "allergy" | "medication", item: Record<string, unknown>): string {
+function sourceOf(patient: Patient, kind: "allergy" | "medication", item: Record<string, unknown>): string | null {
+  if (!patient.entries) return null;  // a review from before record entries existed
   const key = kind === "allergy" ? [norm(item.substance)] : [norm(item.name), norm(item.strength)];
   const entry = (patient.entries ?? []).find((e: Entry) => e.kind === kind
     && (kind === "allergy" ? [norm(e.body.substance)] : [norm(e.body.name), norm(e.body.strength)]).join("|") === key.join("|"));
@@ -66,7 +67,8 @@ function sourceOf(patient: Patient, kind: "allergy" | "medication", item: Record
 }
 
 function NoneSource({ patient, kind }: { patient: Patient; kind: "no_known_allergies" | "no_current_medications" }) {
-  const entry = patient.entries?.find((e) => e.kind === kind);
+  if (!patient.entries) return null;
+  const entry = patient.entries.find((e) => e.kind === kind);
   return <div className="fact-source">{entry ? provenance(entry, "professional") : "Reported at the counter"}</div>;
 }
 

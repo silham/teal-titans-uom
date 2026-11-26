@@ -242,7 +242,8 @@ async def test_a_doctor_reads_and_corrects_the_record_under_consent(settings):
         assert (await s.staff.post(url, json={"reason": "Patient says this is wrong."})).status_code == 403
         assert (await doctor.post(url, json={"reason": "Tolerated co-trimoxazole in 2025 without reaction."})).status_code == 200
         profile = (await app.get("/api/me/profile")).json()
-        assert profile["record"]["allergies"] == [] or profile["record"]["allergies"] is None
+        # Removing an allergy does not say the patient has none: the record goes back to "not known".
+        assert profile["record"]["allergies"] is None
         ended = next(e for e in profile["entries"] if e["entry_id"] == sulfa["entry_id"])
         assert ended["status"] == "ended" and ended["ended_by_role"] == "doctor" and "co-trimoxazole" in ended["end_reason"]
         assert [c["name"] for c in profile["record"]["conditions"]] == ["Asthma"]
@@ -300,3 +301,28 @@ async def test_migration_moves_an_existing_record_into_entries(settings):
     assert rows[0]["body"] == {"substance": "Penicillin", "reaction": "rash"} and rows[0]["source"] == "import"
     assert {(r["body"]["measure"], r["body"]["value"]) for r in rows if r["kind"] == "vital"} == \
         {("weight_kg", 64.5), ("blood_type", "O+")}
+
+
+async def test_record_writes_are_safe_to_repeat(settings):
+    """A graph node can run again after a crash: the same prescription never adds or audits twice."""
+    from pharmalens import access
+    from pharmalens.contracts import Allergy
+
+    async with running(settings) as s:
+        db, actor = s.app.state.db, {"id": "pharmacist", "role": "pharmacist"}
+        pid = await create_typed(s.pharmacist, "pt_f005", [PANADOL])
+        await s.wait_for(pid, "awaiting_decision", client=s.pharmacist)
+        items = [{"line_no": 1, "name": "Panadol", "strength": "500 mg", "catalogue_id": "x", "duration_days": 3},
+                 {"line_no": 2, "name": " ", "strength": "5 mg"}]
+        for _ in range(2):
+            kept = await access.record_dispense(db, actor, prescription_id=pid, organisation_id="org_demo_pharmacy",
+                                                patient_id="pt_f005", decision="approve", items=items, default_days=30)
+            reported = await access.record_counter_report(db, actor, "pt_f005", "allergies", [Allergy(substance="Latex")],
+                                                          organisation_id="org_demo_pharmacy", prescription_id=pid)
+        assert kept["created"] is False and kept["added"] == [] and reported == []
+        count = lambda sql: db.fetch_one(sql, (pid,))  # noqa: E731
+        assert (await count("SELECT count(*) AS n FROM dispense_records WHERE prescription_id = %s"))["n"] == 1
+        assert (await count("SELECT count(*) AS n FROM profile_entries WHERE prescription_id = %s"))["n"] == 2  # no nameless line
+        assert (await count("SELECT count(*) AS n FROM audit_log WHERE prescription_id = %s AND action = 'record.entry_added'"))["n"] == 2
+        assert (await count("SELECT count(*) AS n FROM audit_log WHERE prescription_id = %s AND action = 'dispense.recorded'"))["n"] == 1
+        assert (await s.pharmacist.get("/api/records/pt_f005")).status_code == 200

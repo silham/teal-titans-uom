@@ -114,7 +114,10 @@ def _items(entries: list[dict], kind: str, model: type[BaseModel]) -> list:
         if key in seen:
             continue
         seen.add(key)
-        out.append(model(**{k: v for k, v in entry["body"].items() if k in model.model_fields}))
+        try:
+            out.append(model(**{k: v for k, v in entry["body"].items() if k in model.model_fields}))
+        except ValidationError:  # written outside clean_body; never break a read over one entry
+            continue
     return out
 
 
@@ -393,6 +396,8 @@ async def record_dispense(
         now = datetime.now(timezone.utc)
         for item in items:
             body = {k: item[k] for k in ("name", "strength", "dose", "frequency", "catalogue_id") if item.get(k)}
+            if not str(body.get("name") or "").strip():
+                continue  # nothing to screen against; it stays in the dispensing record
             days = item.get("duration_days") or default_days
             entry_id = _stable_id(prescription_id, "dispensed", str(item["line_no"]))
             if await record.add_entry(db, entry_id=entry_id, patient_id=patient_id, kind="medication", body=body,

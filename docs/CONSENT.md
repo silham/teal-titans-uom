@@ -49,7 +49,7 @@ The record a review used is kept with the prescription as a snapshot, so the pha
 
 Each allergy, current medicine, condition and measurement is an entry that says who added it: the patient, a doctor, a pharmacy, or the earlier record (`import`). Entries are never deleted and their content never changes; the database refuses both. An entry can be **ended** (no longer true, with who ended it and why), **marked as entered in error** by the person who added it, or **disputed** by the patient.
 
-"Not known" and "none" stay different: "none" is its own entry ("no known allergies", "takes no medicines"). An allergy or open-ended medicine added later ends it.
+"Not known" and "none" stay different: "none" is its own entry ("no known allergies", "takes no medicines"). An allergy or open-ended medicine added later ends it. Removing the last allergy or medicine does not bring "none" back: the record returns to "not known" until someone states "none" again, so the next review asks.
 
 | Who | May add | May end |
 |---|---|---|
