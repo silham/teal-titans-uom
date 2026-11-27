@@ -13,7 +13,6 @@ import hashlib
 import hmac
 import secrets
 import time
-from collections import defaultdict, deque
 from datetime import datetime, timedelta, timezone
 from typing import Literal
 
@@ -217,34 +216,6 @@ def require_patient(principal: Principal = Depends(current_principal)) -> Princi
     if principal.account_status != "active":
         raise HTTPException(status.HTTP_403_FORBIDDEN, "Verify your email address first.")
     return principal
-
-
-# --- sign-in rate limiting ----------------------------------------------------------
-
-class AttemptLimiter:
-    """Failed sign-ins per key within a window. In memory: the API runs as a single
-    worker for now; this moves to the database when it scales out (phase 6)."""
-
-    def __init__(self, limit: int, window_s: int) -> None:
-        self.limit, self.window_s = limit, window_s
-        self._failures: dict[str, deque[float]] = defaultdict(deque)
-
-    def _trim(self, key: str) -> deque[float]:
-        entries, cutoff = self._failures[key], time.monotonic() - self.window_s
-        while entries and entries[0] < cutoff:
-            entries.popleft()
-        return entries
-
-    def blocked(self, *keys: str) -> bool:
-        return any(len(self._trim(k)) >= self.limit for k in keys)
-
-    def fail(self, *keys: str) -> None:
-        now = time.monotonic()
-        for key in keys:
-            self._trim(key).append(now)
-
-    def clear(self, key: str) -> None:
-        self._failures.pop(key, None)
 
 
 # --- scanner phones -------------------------------------------------------------------

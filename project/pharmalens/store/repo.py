@@ -226,11 +226,11 @@ async def count_external_extractions_today(db: Database, extractor: str) -> int:
     return int(row["n"]) if row else 0
 
 
-async def list_unfinished(db: Database) -> list[dict]:
-    """Runs that were mid-flight (not waiting on a person) when the API last stopped."""
+async def list_unfinished(db: Database, min_age_seconds: int = 0) -> list[dict]:
+    """Runs that were mid-flight (not waiting on a person) and have not changed for `min_age_seconds`."""
     return await db.fetch_all(
-        "SELECT prescription_id FROM prescriptions WHERE status IN ('processing', 'screening')"
-    )
+        "SELECT prescription_id FROM prescriptions WHERE status IN ('processing', 'screening') "
+        "AND updated_at < now() - make_interval(secs => %s)", (min_age_seconds,))
 
 
 # --- items ------------------------------------------------------------------------

@@ -10,18 +10,41 @@ from fastapi import FastAPI
 from langgraph.checkpoint.postgres.aio import AsyncPostgresSaver
 
 from ..config import Settings, get_settings
+from .. import observability
+from ..events import EventBus
 from ..graph.build import build_graph
 from ..graph.nodes import Runtime
 from ..graph.runner import GraphRunner
 from ..kb.loader import load_kb
 from ..monitoring.engine import run_forever as run_monitoring
+from ..observability import RequestLogMiddleware, configure_logging
 from ..notify import Notifier, get_email_sender, get_push_sender
 from ..store import repo
 from ..store.db import Database
+from ..store.locks import RunLocks, SetupLock
 from ..store.seed import seed
 from .routers import admin, auth, consent, erx, me, monitoring, organisations, prescriptions, records, scanner, scanning
 
 log = logging.getLogger("pharmalens")
+
+
+async def _recover_runs(app: FastAPI, min_age_seconds: int) -> None:
+    """Continue runs that were mid-step when a worker stopped. A run another worker is still executing holds its
+    lock, so it is skipped; one whose worker died has lost the lock and is picked up here."""
+    for row in await repo.list_unfinished(app.state.db, min_age_seconds):
+        if await app.state.runner.continue_interrupted(row["prescription_id"]):
+            log.info("continuing interrupted run %s", row["prescription_id"])
+
+
+async def _recovery_loop(app: FastAPI) -> None:
+    while True:
+        await asyncio.sleep(30)
+        try:
+            await _recover_runs(app, 60)
+        except asyncio.CancelledError:
+            raise
+        except Exception:
+            log.exception("run recovery failed")
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -29,57 +52,66 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
+        problems = settings.startup_problems()
+        if problems:
+            raise RuntimeError(f"Refusing to start in {settings.environment}:\n - " + "\n - ".join(problems))
+        configure_logging(settings)
         kb = load_kb(settings.data_dir)  # fails fast on inconsistent reference data
-        db = Database(settings.database_url)
+        db = Database(settings.database_url, settings.db_pool_max)
         await db.open()
-        applied = await db.migrate()
+        applied = await db.migrate()  # under its own lock: workers starting together apply each migration once
         if applied:
             log.info("applied migrations %s", ", ".join(applied))
-        await seed(db, kb, settings)
         notifier = Notifier(get_email_sender(settings), get_push_sender(settings))
 
         checkpointer = AsyncPostgresSaver(db.pool)  # type: ignore[arg-type]
-        await checkpointer.setup()
+        async with SetupLock(settings.database_url):  # seed and checkpointer tables: one worker at a time
+            await seed(db, kb, settings)
+            await checkpointer.setup()
         runtime = Runtime(db=db, kb=kb, settings=settings, notifier=notifier)
-        runner = GraphRunner(build_graph(runtime, checkpointer), runtime)
+        bus = EventBus(settings.database_url, db)
+        await bus.start()
+        locks = RunLocks(settings.database_url)
+        runner = GraphRunner(build_graph(runtime, checkpointer), runtime, bus, locks)
 
         app.state.settings, app.state.kb, app.state.db, app.state.runner = settings, kb, db, runner
-        app.state.notifier = notifier
+        app.state.notifier, app.state.bus = notifier, bus
         app.state.ready = True
 
-        # Runs that were mid-step when the API stopped continue from their last checkpoint.
-        for row in await repo.list_unfinished(db):
-            log.info("continuing interrupted run %s", row["prescription_id"])
-            runner.continue_interrupted(row["prescription_id"])
-        monitor = asyncio.create_task(run_monitoring(db, settings, notifier)) \
-            if settings.monitor_interval_minutes > 0 else None
-        log.info("PharmaLens ready: knowledge base %s, extractor %s", kb.version, settings.extractor_provider)
+        await _recover_runs(app, 10)
+        background = [asyncio.create_task(_recovery_loop(app))]
+        if settings.monitor_interval_minutes > 0:
+            background.append(asyncio.create_task(run_monitoring(db, settings, notifier)))
+        log.info("PharmaLens ready: knowledge base %s, extractor %s, environment %s", kb.version,
+                 settings.extractor_provider, settings.environment)
         try:
             yield
         finally:
             app.state.ready = False
-            if monitor is not None:  # stop before the database closes
-                monitor.cancel()
-                try:
-                    await monitor
-                except asyncio.CancelledError:
-                    pass
+            for task in background:  # stop before the database closes
+                task.cancel()
+            await asyncio.gather(*background, return_exceptions=True)
             await runner.shutdown()
+            await bus.stop()
+            await locks.close()
             await notifier.drain()
             await db.close()
 
     app = FastAPI(
         title="PharmaLens API",
         description="Pharmacist-in-the-loop prescription safety assistant. Prototype; synthetic data only.",
-        version="0.5.0",
+        version="0.6.0",
         lifespan=lifespan,
     )
     app.state.ready = False
+    app.add_middleware(RequestLogMiddleware)
     for module in (auth, prescriptions, consent, organisations, admin, monitoring, me, records, scanning, scanner, erx):
         app.include_router(module.router)
+    app.include_router(observability.router)
 
     @app.get("/healthz", include_in_schema=False)
     async def healthz() -> dict[str, object]:
+        """Liveness: the process answers and the database does. See /readyz for readiness."""
         if not app.state.ready:
             return {"status": "starting"}
         await app.state.db.fetch_one("SELECT 1 AS ok")

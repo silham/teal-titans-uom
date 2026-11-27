@@ -45,6 +45,8 @@ def demo_nics(data_dir: Path) -> list[dict[str, str]]:
 
 async def seed(db: Database, kb: KnowledgeBase, settings: Settings) -> None:
     await repo.sync_drugs(db, kb)
+    if not settings.seed_demo:
+        return  # no synthetic patients, demo accounts or guessable demo NICs outside a demo
     is_fixture = patients_file(settings.data_dir).is_fixture
     cipher = FieldCipher(settings.data_encryption_key)
     patients = load_patients(settings.data_dir)

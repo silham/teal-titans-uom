@@ -315,6 +315,7 @@ async def test_a_review_that_loses_the_race_inside_the_graph_records_nothing(set
         winner, loser = reviews
         assert (await s.pharmacist.post(f"/api/prescriptions/{winner}/decision", json={"action": "approve"})).status_code == 200
         actor = {"id": "pharmacist", "role": "pharmacist", "organisation_id": "org_demo_pharmacy"}
+        assert await s.app.state.runner.claim(loser)
         s.app.state.runner.resume(loser, {"action": "approve", "overrides": [], "note": None, "_actor": actor})
         await s.app.state.runner.wait(loser)
         row = await db.fetch_one("SELECT status, error FROM prescriptions WHERE prescription_id = %s", (loser,))
