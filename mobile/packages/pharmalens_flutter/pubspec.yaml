@@ -1,0 +1,18 @@
+name: pharmalens_flutter
+description: Flutter code shared by the PharmaLens apps (secure token storage, API address, theme).
+version: 0.1.0
+publish_to: none
+
+environment:
+  sdk: ^3.8.0
+  flutter: ">=3.32.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_secure_storage: ^11.2.0
+  pharmalens_api:
+    path: ../pharmalens_api
+
+dev_dependencies:
+  flutter_lints: ^6.0.0

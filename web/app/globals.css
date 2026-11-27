@@ -197,3 +197,13 @@ legend { font-weight: 700; font-size: 0.85rem; padding: 0 0.3rem; }
 .entry-meta { color: var(--muted); font-size: 0.8rem; margin-top: 0.1rem; }
 .fact-source { color: var(--muted); font-size: 0.78rem; }
 .history-list li.ended span:first-child { text-decoration: line-through; color: var(--muted); }
+
+/* --- scanner phones ------------------------------------------------------------- */
+.scan-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr)); gap: 0.8rem; }
+.scan-tile { border: 1px solid var(--line); border-radius: 8px; padding: 0.6rem; display: grid; gap: 0.5rem; background: var(--surface-2); }
+.scan-tile img { width: 100%; height: 9rem; object-fit: cover; border-radius: 6px; background: #fff; }
+.scan-code { height: 9rem; display: grid; place-items: center; border-radius: 6px; background: var(--brand-soft); color: var(--brand-dark); font-weight: 700; }
+.scan-preview { max-width: 22rem; border: 1px solid var(--line); border-radius: 8px; }
+.pair-box { display: flex; gap: 1.2rem; flex-wrap: wrap; align-items: flex-start; }
+.pair-box img { width: 14rem; height: 14rem; image-rendering: pixelated; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
+.pair-code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; word-break: break-all; font-size: 0.85rem; background: var(--surface-2); padding: 0.4rem 0.6rem; border-radius: 6px; }

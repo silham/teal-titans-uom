@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import Shell, { useSession } from "@/components/Shell";
 import { OutcomeBadge, StatusPill } from "@/components/Badges";
+import IncomingScans from "@/components/IncomingScans";
 import { api, formatTime } from "@/lib/api";
 import type { QueueRow } from "@/lib/types";
 
@@ -45,6 +46,7 @@ function Queue() {
         </div>
         <Link href="/new" className="button primary">New prescription</Link>
       </div>
+      <IncomingScans />
       <div className="tabs" role="tablist" aria-label="Filter queue">
         {FILTERS.map((f) => (
           <button key={f.key} role="tab" aria-selected={filter === f.key} className={filter === f.key ? "active" : ""}

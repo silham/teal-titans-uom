@@ -56,6 +56,14 @@ const endpoints = <(String, String)>[
   ('get', '/api/me/access-log'),
   ('post', '/api/me/devices'),
   ('delete', '/api/me/devices/{device_id}'),
+  ('post', '/api/me/consent/share-code'),
+  // The pharmacy scanner app
+  ('post', '/api/auth/pair'),
+  ('get', '/api/scanner/me'),
+  ('get', '/api/scanner/sessions'),
+  ('post', '/api/scanner/scans/image'),
+  ('post', '/api/scanner/scans/patient-code'),
+  ('post', '/api/scanner/unpair'),
 ];
 
 /// The PharmaLens API for the patient app.
@@ -164,6 +172,48 @@ class PharmaLensClient {
   Future<List<AccessLogEntry>> accessLog() async =>
       ((await _send('get', '/api/me/access-log')) as List).map((e) => AccessLogEntry.fromJson(e as Json)).toList();
 
+  /// A one-time code to show at the pharmacy instead of saying the NIC.
+  Future<ShareCode> shareCode() async => ShareCode.fromJson(await _send('post', '/api/me/consent/share-code', body: {}) as Json);
+
+  // --- the pharmacy scanner app -------------------------------------------------------
+
+  /// Exchange the code shown on the web for this phone's scanner-only session.
+  Future<ScannerPairing> pair(String code, {required String platform, String? label}) async {
+    final json = await _send('post', '/api/auth/pair', auth: false,
+        body: {'code': code, 'platform': platform, if (label != null) 'label': label}) as Json;
+    await store.writeRefreshToken(json['refresh_token'] as String);
+    _access = json['access_token'] as String;
+    return ScannerPairing.fromJson(json);
+  }
+
+  Future<ScannerMe> scannerMe() async => ScannerMe.fromJson(await _send('get', '/api/scanner/me') as Json);
+
+  Future<List<CaptureSessionRef>> waitingSessions() async =>
+      ((await _send('get', '/api/scanner/sessions')) as List).map((e) => CaptureSessionRef.fromJson(e as Json)).toList();
+
+  /// A prescription photo, to the page waiting at the desk ([sessionId]) or the pharmacy's tray.
+  Future<ScanSent> sendPhoto(List<int> bytes, {required String filename, required String mediaType, String? sessionId,
+      Map<String, Object?>? quality}) async {
+    final json = await _sendMultipart('/api/scanner/scans/image', fields: {
+      if (sessionId != null) 'session_id': sessionId,
+      if (quality != null) 'quality': jsonEncode(quality),
+    }, file: (field: 'image', bytes: bytes, filename: filename, mediaType: mediaType));
+    return ScanSent.fromJson(json as Json);
+  }
+
+  Future<ScanSent> sendPatientCode(String code, {String? sessionId}) async => ScanSent.fromJson(await _send(
+      'post', '/api/scanner/scans/patient-code', body: {'code': code, if (sessionId != null) 'session_id': sessionId}) as Json);
+
+  /// Unpair this phone and forget its session.
+  Future<void> unpair() async {
+    try {
+      await _send('post', '/api/scanner/unpair', body: {});
+    } finally {
+      _access = null;
+      await store.writeRefreshToken(null);
+    }
+  }
+
   // --- this phone --------------------------------------------------------------------
 
   Future<Device> registerDevice({required String deviceId, required String platform, String? pushToken, String? label}) async =>
@@ -177,15 +227,31 @@ class PharmaLensClient {
 
   // --- transport -----------------------------------------------------------------------
 
-  Future<Object?> _send(String method, String path, {Object? body, bool auth = true}) async {
+  Future<Object?> _send(String method, String path, {Object? body, bool auth = true}) =>
+      _authorised((token) => _raw(method, path, body, token), auth: auth);
+
+  Future<Object?> _sendMultipart(String path, {required Map<String, String> fields,
+      required ({String field, List<int> bytes, String filename, String mediaType}) file}) =>
+      _authorised((token) {
+        final request = http.MultipartRequest('POST', baseUrl.resolve(path))
+          ..headers['Accept'] = 'application/json'
+          ..fields.addAll(fields)
+          ..files.add(http.MultipartFile.fromBytes(file.field, file.bytes, filename: file.filename,
+              contentType: http.MediaType.parse(file.mediaType)));
+        if (token != null) request.headers['Authorization'] = 'Bearer $token';
+        return _http.send(request).then(http.Response.fromStream).timeout(const Duration(seconds: 60));
+      });
+
+  /// Send with the current access token; on a 401, share one refresh and retry once.
+  Future<Object?> _authorised(Future<http.Response> Function(String? token) attempt, {bool auth = true}) async {
     if (auth && _access == null && !await _refresh()) throw SignedOutException();
     final used = _access;
-    var response = await _raw(method, path, body, auth ? used : null);
+    var response = await attempt(auth ? used : null);
     if (auth && response.statusCode == 401) {
       // Another request may already have refreshed while this one was in flight.
       final renewed = _access != used || await _refresh();
       if (!renewed) throw SignedOutException();
-      response = await _raw(method, path, body, _access);
+      response = await attempt(_access);
       if (response.statusCode == 401) {
         await _end();
         throw SignedOutException();

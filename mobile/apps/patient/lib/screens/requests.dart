@@ -3,8 +3,9 @@ import 'package:pharmalens_api/pharmalens_api.dart';
 
 import '../app_state.dart';
 import '../labels.dart';
-import '../theme.dart';
+import 'package:pharmalens_flutter/pharmalens_flutter.dart';
 import 'home.dart';
+import 'share_code.dart';
 
 /// Pharmacies and clinics asking to see the record, waiting for the patient's answer.
 class RequestsScreen extends StatelessWidget {
@@ -18,6 +19,14 @@ class RequestsScreen extends StatelessWidget {
       body: RefreshIndicator(
         onRefresh: state.refreshPending,
         child: ListView(padding: const EdgeInsets.symmetric(vertical: 8), children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
+            child: OutlinedButton.icon(
+              icon: const Icon(Icons.qr_code_2),
+              onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const ShareCodeScreen())),
+              label: const Text('Show my code at the pharmacy'),
+            ),
+          ),
           if (state.pending.isEmpty)
             const Padding(
               padding: EdgeInsets.all(24),

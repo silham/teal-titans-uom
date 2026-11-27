@@ -48,6 +48,11 @@ const Map<String, Map<String, bool>> contract = {
   },
   'AccessLogEntry': {'at': false, 'action': false, 'note': true, 'organisation_name': true, 'actor_name': true, 'actor_role': false},
   'Device': {'device_id': false, 'platform': false, 'has_push': false},
+  'ShareCode': {'code': false, 'qr': false, 'expires_at': false},
+  'ScannerPairing': {'access_token': false, 'refresh_token': false, 'device_id': false, 'member_name': false, 'organisation_name': true},
+  'ScannerMe': {'device_id': false, 'member_name': false, 'organisation_name': false},
+  'CaptureSessionRef': {'session_id': false, 'purpose': false, 'created_at': false, 'expires_at': false},
+  'ScanSent': {'scan_id': false, 'delivered': false, 'message': false},
 };
 
 class Account {
@@ -259,4 +264,49 @@ class Device {
   final bool hasPush;
   factory Device.fromJson(Json j) =>
       Device(deviceId: j['device_id'] as String, platform: j['platform'] as String, hasPush: j['has_push'] as bool);
+}
+
+/// A one-time code for the patient to show at the pharmacy instead of their NIC.
+class ShareCode {
+  ShareCode({required this.code, required this.qr, required this.expiresAt});
+  final String code, qr;
+  final DateTime expiresAt;
+  factory ShareCode.fromJson(Json j) =>
+      ShareCode(code: j['code'] as String, qr: j['qr'] as String, expiresAt: _time(j['expires_at']));
+}
+
+// --- the pharmacy scanner app ---------------------------------------------------------
+
+class ScannerPairing {
+  ScannerPairing({required this.deviceId, required this.memberName, this.organisationName});
+  final String deviceId, memberName;
+  final String? organisationName;
+  factory ScannerPairing.fromJson(Json j) => ScannerPairing(
+      deviceId: j['device_id'] as String, memberName: j['member_name'] as String,
+      organisationName: j['organisation_name'] as String?);
+}
+
+class ScannerMe {
+  ScannerMe({required this.deviceId, required this.memberName, required this.organisationName});
+  final String deviceId, memberName, organisationName;
+  factory ScannerMe.fromJson(Json j) => ScannerMe(
+      deviceId: j['device_id'] as String, memberName: j['member_name'] as String,
+      organisationName: j['organisation_name'] as String);
+}
+
+/// A web page at the desk waiting for this phone.
+class CaptureSessionRef {
+  CaptureSessionRef({required this.sessionId, required this.purpose, required this.createdAt, required this.expiresAt});
+  final String sessionId, purpose; // purpose: prescription_image or patient_code
+  final DateTime createdAt, expiresAt;
+  factory CaptureSessionRef.fromJson(Json j) => CaptureSessionRef(
+      sessionId: j['session_id'] as String, purpose: j['purpose'] as String,
+      createdAt: _time(j['created_at']), expiresAt: _time(j['expires_at']));
+}
+
+class ScanSent {
+  ScanSent({required this.scanId, required this.delivered, required this.message});
+  final String scanId, delivered, message; // delivered: desk or tray
+  factory ScanSent.fromJson(Json j) =>
+      ScanSent(scanId: j['scan_id'] as String, delivered: j['delivered'] as String, message: j['message'] as String);
 }

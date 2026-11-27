@@ -5791,6 +5791,51 @@
         ]
       }
     },
+    "/api/scanning/scans/{scan_id}/use": {
+      "post": {
+        "description": "Take a scanned patient code out of the tray once a page continues with its consent request.\n(A prescription photo is used by starting a review with it.)",
+        "operationId": "use_patient_code_scan_api_scanning_scans__scan_id__use_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "scan_id",
+            "required": true,
+            "schema": {
+              "title": "Scan Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Use Patient Code Scan Api Scanning Scans  Scan Id  Use Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Use Patient Code Scan",
+        "tags": [
+          "scanning"
+        ]
+      }
+    },
     "/api/scanning/sessions": {
       "post": {
         "operationId": "open_session_api_scanning_sessions_post",

@@ -14,13 +14,19 @@ const ENDED: Record<string, string> = {
 
 /** Ask a patient for consent by NIC: they approve in the app, or read back the code from their email.
  *  A request still pending when this unmounts is cancelled. */
-export default function ConsentLookup({ purpose, scope, durationHours, onApproved }: {
+export default function ConsentLookup({ purpose, scope, durationHours, onApproved, initial }: {
   purpose: "dispense" | "consult"; scope?: string[]; durationHours?: number;
   onApproved: (request: ConsentRequest) => void;
+  /** A request already made (for example by scanning the patient's code with a phone). */
+  initial?: ConsentRequest | null;
 }) {
   const { meta } = useSession();
   const [nic, setNic] = useState("");
-  const [request, setRequest] = useState<ConsentRequest | null>(null);
+  const [request, setRequest] = useState<ConsentRequest | null>(initial ?? null);
+
+  useEffect(() => {
+    if (initial?.status === "approved") onApproved(initial);
+  }, [initial, onApproved]);
   const [code, setCode] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);

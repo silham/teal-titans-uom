@@ -151,3 +151,15 @@ async def discard_scan(scan_id: str, request: Request, principal: Principal = De
         Path(scan["image_path"]).unlink(missing_ok=True)
     await audit(request, principal, "scan.discarded", entity=f"scan:{scan_id}")
     return {"status": "discarded"}
+
+
+@router.post("/scans/{scan_id}/use")
+async def use_patient_code_scan(scan_id: str, request: Request, principal: Principal = Depends(pharmacy_member)) -> dict:
+    """Take a scanned patient code out of the tray once a page continues with its consent request.
+    (A prescription photo is used by starting a review with it.)"""
+    db = app_state(request).db
+    scan = await scanner_store.get_scan(db, scan_id, principal.organisation_id)
+    if scan is None or scan["kind"] != "patient_code":
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Scan not found.")
+    await scanner_store.finish_scan(db, scan_id, principal.organisation_id, "used")
+    return {"status": "used", "consent_request_id": scan["consent_request_id"]}
