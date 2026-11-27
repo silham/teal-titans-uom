@@ -33,6 +33,7 @@ Patient record reads and writes go through one gate, pharmalens/access.py (conse
 | Knowledge base | `project/pharmalens/kb/` | Loads and cross-checks the CSVs in `data/`; refuses to start on inconsistent data. |
 | Extraction | `project/pharmalens/extraction/` | Provider interface, offline mock, Claude, OpenAI and Gemini adapters, review triggers. |
 | Storage | `project/pharmalens/store/`, `project/db/migrations/` | psycopg 3, plain SQL, no ORM. Numbered migrations applied at start-up under an advisory lock. |
+| Monitoring | `project/pharmalens/monitoring/` | Fixed rules over audit metadata raise alerts and, at hard thresholds, pause a member's access to patient records; an advisory AI step ranks open alerts from counts only. See [MONITORING.md](MONITORING.md). |
 | Email | `project/pharmalens/notify/` | Console sender (development, tests) or SMTP. SMS is a stub. |
 | Evaluation | `project/pharmalens/eval/` | Metrics M1–M8 from [evaluation_plan.md](research/evaluation_plan.md). |
 

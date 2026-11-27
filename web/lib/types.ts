@@ -54,7 +54,7 @@ export interface Patient {
   weight_kg?: number | null; height_cm?: number | null; blood_type?: string | null;
   conditions?: Condition[] | null;
   /** How the record was obtained for this review: under consent, refused (no consent), or no patient identified. */
-  access?: "granted" | "no_consent" | "unidentified"; scope?: string[];
+  access?: "granted" | "no_consent" | "unidentified" | "paused"; scope?: string[];
   /** The record entries behind the lists above, with their source (see RecordEntries). */
   entries?: Entry[];
 }

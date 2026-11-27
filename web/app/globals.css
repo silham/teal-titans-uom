@@ -58,6 +58,7 @@ main { max-width: 1240px; margin: 0 auto; padding: 1.5rem 1.25rem 4rem; }
 .card.flush { padding: 0; overflow: hidden; }
 .card-head { padding: 0.8rem 1.2rem; border-bottom: 1px solid var(--line); background: var(--surface-2); }
 .card-body { padding: 1rem 1.2rem; }
+.table-scroll { overflow-x: auto; max-width: 100%; }
 
 button, .button { font: inherit; border-radius: 8px; border: 1px solid var(--line-strong); background: var(--surface); color: var(--text); padding: 0.5rem 0.95rem; font-weight: 600; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; gap: 0.4rem; }
 button:hover:not(:disabled), .button:hover { border-color: var(--brand); }

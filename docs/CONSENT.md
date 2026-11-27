@@ -99,6 +99,8 @@ A clinic's doctor writes an e-prescription for a patient who has given the clini
 
 **Back to the doctor.** Every pharmacist's decision on an e-prescription is reported to the clinic: what the pharmacist did, the pharmacy and pharmacist, the note, and for each finding its type, severity, how it was resolved and the override reason code. It never includes the finding text, which can quote the record as that pharmacy saw it. The doctor is emailed, without the patient's name or medicines.
 
+**Monitoring.** Rules over the audit log look for misuse by people who do have access, such as NIC look-ups that patients rarely approve, codes that do not work, or records read with no review. At hard thresholds they pause that member's access to patient records until an administrator reviews it. The gate refuses their reads (`patient.read_paused`) and the API refuses their requests, while their prescription work goes on without records. See [MONITORING.md](MONITORING.md).
+
 **Administrators** see accounts, organisations and the full audit log, but not clinical records. Opening one needs a written reason of at least 15 characters. It is audited and the patient is emailed.
 
 ## Known limits of this phase
