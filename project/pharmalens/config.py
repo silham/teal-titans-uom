@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from functools import lru_cache
 from pathlib import Path
+from typing import Literal
 
 from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -18,7 +19,8 @@ class Settings(BaseSettings):
 
     # "development" (default) and "demo" accept development defaults except where noted; "production" refuses
     # them (see `production_problems`). Opt-in, so tests and the synthetic demo start as before.
-    environment: str = "development"
+    # The variable is PHARMALENS_ENV (like PHARMALENS_DATA_DIR). Anything but these three is an error.
+    pharmalens_env: Literal["development", "demo", "production"] = "development"
     database_url: str = "postgresql://pharmalens:pharmalens@localhost:55432/pharmalens"
     db_pool_max: int = 10              # per worker
     # How many reverse proxies stand in front of the API (Caddy: 1). Only then is X-Forwarded-For read, taking
@@ -146,6 +148,10 @@ class Settings(BaseSettings):
         if not self.admin_mfa:
             problems.append("ADMIN_MFA must be true.")
         return problems
+
+    @property
+    def environment(self) -> str:
+        return self.pharmalens_env
 
     @property
     def data_dir(self) -> Path:

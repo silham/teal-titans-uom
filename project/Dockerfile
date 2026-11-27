@@ -20,4 +20,5 @@ EXPOSE 8000
 
 # Any number of workers: runs are claimed with database locks and progress goes over LISTEN/NOTIFY.
 # One is the default for development; set WEB_CONCURRENCY for more. The access log is our own (no query strings).
-CMD ["sh", "-c", "exec uvicorn main:app --host 0.0.0.0 --port 8000 --workers ${WEB_CONCURRENCY:-1} --no-access-log"]
+# The settings are checked first, so an unsafe production configuration is a failed container with a message.
+CMD ["sh", "-c", "python -m pharmalens.ops check-config && exec uvicorn main:app --host 0.0.0.0 --port 8000 --workers ${WEB_CONCURRENCY:-1} --no-access-log"]

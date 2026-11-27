@@ -2,6 +2,7 @@
 
     python -m pharmalens.ops create-admin --email you@example.lk --name "Your Name"
     python -m pharmalens.ops verify-restore
+    python -m pharmalens.ops check-config
 
 `create-admin` makes the first administrator on a deployment that has no demo accounts (SEED_DEMO=false); the
 invitation code is printed here, never emailed, so only whoever runs the command sees it.
@@ -18,8 +19,9 @@ import sys
 from . import security
 from .config import get_settings
 from .eprescribing import intact
+from .contracts.audit import AuditEvent
 from .store import erx as erx_store
-from .store import identity
+from .store import identity, repo
 from .store.db import Database, migration_files
 
 AUDIT_TRIGGERS = ("audit_log_no_change", "audit_log_no_truncate")
@@ -35,6 +37,8 @@ async def create_admin(db: Database, secret: str, email: str, name: str) -> tupl
     challenge_id, code = security.new_id("otp"), security.new_code()
     await identity.create_challenge(db, challenge_id=challenge_id, purpose="invite", subject_id=account_id,
                                     code_hash=security.code_hash(secret, challenge_id, code), minutes=60 * 24)
+    await repo.audit(db, AuditEvent(actor_id="operator", actor_role="system", action="admin.admin_added",
+                                    entity=f"account:{account_id}", note="Created from the command line."))
     return account_id, code
 
 
@@ -83,6 +87,17 @@ async def verify_restore(db: Database, settings) -> list[tuple[str, bool, str]]:
     return results
 
 
+def check_config() -> int:
+    """Exit non-zero, saying why, if this environment's settings may not start. Run before the server starts,
+    so a refusal is a failed container with a clear message and an exit status, not worker processes that
+    quietly give up one by one."""
+    problems = get_settings().startup_problems()
+    if problems:
+        print(f"Refusing to start in {get_settings().pharmalens_env}:\n - " + "\n - ".join(problems), file=sys.stderr)
+        return 1
+    return 0
+
+
 async def _main(args: argparse.Namespace) -> int:
     settings = get_settings()
     db = Database(settings.database_url, 2)
@@ -108,7 +123,9 @@ def main() -> None:
     admin.add_argument("--email", required=True)
     admin.add_argument("--name", required=True)
     sub.add_parser("verify-restore", help="check a restored database against the keys in the environment")
-    sys.exit(asyncio.run(_main(parser.parse_args())))
+    sub.add_parser("check-config", help="refuse (exit 1) if the settings may not start in this environment")
+    args = parser.parse_args()
+    sys.exit(check_config() if args.command == "check-config" else asyncio.run(_main(args)))
 
 
 if __name__ == "__main__":

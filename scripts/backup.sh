@@ -17,6 +17,7 @@ mkdir -p "$OUT"
 
 $COMPOSE exec -T db sh -c 'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" --format=custom' > "$OUT/pharmalens-$STAMP.dump"
 $COMPOSE exec -T api sh -c 'mkdir -p /app/uploads && tar -C /app -cz uploads' > "$OUT/uploads-$STAMP.tar.gz"
-(cd "$OUT" && shasum -a 256 "pharmalens-$STAMP.dump" "uploads-$STAMP.tar.gz" > "SHA256SUMS-$STAMP")
+SUM=$(command -v sha256sum || echo "shasum -a 256")   # Linux, or macOS
+(cd "$OUT" && $SUM "pharmalens-$STAMP.dump" "uploads-$STAMP.tar.gz" > "SHA256SUMS-$STAMP")
 echo "Backed up to $OUT/pharmalens-$STAMP.dump and $OUT/uploads-$STAMP.tar.gz"
 echo "Next: scripts/restore.sh $OUT/pharmalens-$STAMP.dump   (restores into a scratch database and verifies it)"

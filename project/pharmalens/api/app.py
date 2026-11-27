@@ -54,7 +54,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     async def lifespan(app: FastAPI):
         problems = settings.startup_problems()
         if problems:
-            raise RuntimeError(f"Refusing to start in {settings.environment}:\n - " + "\n - ".join(problems))
+            raise RuntimeError(f"Refusing to start in {settings.pharmalens_env}:\n - " + "\n - ".join(problems))
         configure_logging(settings)
         kb = load_kb(settings.data_dir)  # fails fast on inconsistent reference data
         db = Database(settings.database_url, settings.db_pool_max)

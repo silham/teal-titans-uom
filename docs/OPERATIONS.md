@@ -12,7 +12,9 @@ This covers running the API for real use: several workers, configuration that re
 | `demo` | A hosted synthetic demo | The development keys and `COOKIE_SECURE=false`, and demo logins left at their defaults. |
 | `production` | Real use | All of the above, plus: console email (it writes codes to the log), `SEED_DEMO=true`, and `ADMIN_MFA=false`. |
 
-The API refuses to start and says what to change. The hosted overlay (`docker-compose.prod.yml`) defaults to `production` and `SEED_DEMO=false`; outside a demo no synthetic patients or demo accounts are created.
+Any other value is an error, so a typo cannot start the API unchecked. The container runs `python -m pharmalens.ops check-config` before the server starts: a refused configuration is a failed container, exit status 1, with the list of what to change. The hosted overlay (`docker-compose.prod.yml`) defaults to `production` and `SEED_DEMO=false`; outside a demo no synthetic patients or demo accounts are created, and a demo is never seeded with an empty password.
+
+**An existing hosted demo must change its settings before it is redeployed with this overlay:** set `PHARMALENS_ENV=demo`, `SEED_DEMO=true` and the five `DEMO_*_PASSWORD` values. Otherwise it starts as `production` and is refused.
 
 ### First administrator
 
@@ -56,6 +58,7 @@ scripts/backup.sh            # ./backups/pharmalens-<time>.dump, uploads-<time>.
 scripts/restore.sh backups/pharmalens-<time>.dump   # into a NEW database, then checks it
 ```
 
+- On a hosted server run both with the overlay: `COMPOSE="docker compose -f docker-compose.yml -f docker-compose.prod.yml" scripts/backup.sh`.
 - Backups stay on the machine. Copying them elsewhere, encrypting them, and keeping them for as long as the law requires is up to you.
 - **The secret keys are not in the dump.** Back up `NIC_HASH_KEY`, `DATA_ENCRYPTION_KEY`, `ERX_SIGNING_KEY` and `SESSION_SECRET` separately, and not beside the dump. Without the first two, stored NICs cannot be read or found; without the third, unfilled e-prescriptions fail their seal check.
 - The uploads archive holds prescription images. Treat it as patient data.

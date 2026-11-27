@@ -136,8 +136,8 @@ async def test_the_misuse_checks_run_once_per_interval_however_many_workers(sett
 
 def test_production_refuses_development_defaults_and_nothing_else_does():
     assert Settings().production_problems()  # the defaults are not acceptable there ...
-    assert Settings().environment == "development"  # ... but they are not checked unless asked for
-    good = Settings(environment="production", session_secret="s" * 40, nic_hash_key="n" * 40,
+    assert Settings().pharmalens_env == "development"  # ... but they are not checked unless asked for
+    good = Settings(pharmalens_env="production", session_secret="s" * 40, nic_hash_key="n" * 40,
                     data_encryption_key="ZmFrZS1rZXktZm9yLXRlc3RzLW9ubHktMzItYnl0ZXMh", erx_signing_key="e" * 40,
                     cookie_secure=True, email_provider="smtp", seed_demo=False, admin_mfa=True)
     assert good.production_problems() == []
@@ -150,11 +150,11 @@ def test_production_refuses_development_defaults_and_nothing_else_does():
 
 
 async def test_the_app_will_not_start_in_production_with_development_defaults(settings):
-    app = create_app(settings.model_copy(update={"environment": "production"}))
+    app = create_app(settings.model_copy(update={"pharmalens_env": "production"}))
     with pytest.raises(RuntimeError, match="Refusing to start in production"):
         async with app.router.lifespan_context(app):
             pass
-    demo = create_app(settings.model_copy(update={"environment": "demo", "demo_staff_password": "staff"}))
+    demo = create_app(settings.model_copy(update={"pharmalens_env": "demo", "demo_staff_password": "staff"}))
     with pytest.raises(RuntimeError, match="DEMO_STAFF_PASSWORD"):  # keys and cookies are checked, and so are the demo logins
         async with demo.router.lifespan_context(demo):
             pass
@@ -220,3 +220,62 @@ async def test_a_restored_database_is_checked_against_the_keys(settings):
         wrong = settings.model_copy(update={"nic_hash_key": "a-different-key-" * 3, "erx_signing_key": "another-" * 6})
         failed = {check for check, ok, _ in await ops.verify_restore(db, wrong) if not ok}
         assert len(failed) == 2 and any("NIC" in c for c in failed) and any("seal" in c for c in failed)
+
+
+def test_the_environment_comes_from_the_variable_the_deployment_sets(monkeypatch):
+    from pydantic import ValidationError
+
+    monkeypatch.setenv("PHARMALENS_ENV", "production")
+    assert Settings().environment == "production" and Settings().startup_problems()
+    monkeypatch.setenv("PHARMALENS_ENV", "prod")  # a typo must not mean "unchecked"
+    with pytest.raises(ValidationError):
+        Settings()
+
+
+async def test_a_demo_is_never_seeded_with_an_empty_password(settings):
+    app = create_app(settings.model_copy(update={"demo_admin_password": ""}))
+    with pytest.raises(RuntimeError, match="DEMO_ADMIN_PASSWORD"):
+        async with app.router.lifespan_context(app):
+            pass
+
+
+async def test_the_command_line_admin_is_recorded_in_the_audit_log(settings):
+    from pharmalens import ops
+
+    async with running(settings) as s:
+        account_id, _ = await ops.create_admin(s.app.state.db, settings.session_secret, "audited@example.test", "Audited")
+        row = await s.app.state.db.fetch_one(
+            "SELECT actor_id, actor_role FROM audit_log WHERE action = 'admin.admin_added' AND entity = %s",
+            (f"account:{account_id}",))
+        assert row == {"actor_id": "operator", "actor_role": "system"}
+
+
+def test_the_container_checks_its_settings_before_starting_the_server():
+    import subprocess
+    import sys
+    from pathlib import Path
+
+    project = Path(__file__).resolve().parents[1]
+
+    def check(**env):
+        return subprocess.run([sys.executable, "-m", "pharmalens.ops", "check-config"], cwd=project, text=True,
+                              capture_output=True, env={**os.environ, **env})
+
+    refused = check(PHARMALENS_ENV="production")
+    assert refused.returncode == 1 and "Refusing to start in production" in refused.stderr
+    assert "NIC_HASH_KEY" in refused.stderr
+    assert check(PHARMALENS_ENV="development").returncode == 0
+
+
+async def test_workers_starting_together_on_a_fresh_database_all_come_up(settings):
+    """The checkpointer's CREATE INDEX CONCURRENTLY waits for every other running statement, so a worker sitting in
+    a blocking lock call used to deadlock the others (seen with three production workers on an empty database)."""
+    apps = [create_app(settings) for _ in range(3)]
+    contexts = [app.router.lifespan_context(app) for app in apps]
+    try:
+        await asyncio.wait_for(asyncio.gather(*[c.__aenter__() for c in contexts]), timeout=90)
+        assert all(app.state.ready for app in apps)
+        pending = await apps[0].state.db.pending_migrations()
+        assert pending == []
+    finally:
+        await asyncio.gather(*[c.__aexit__(None, None, None) for c in contexts], return_exceptions=True)

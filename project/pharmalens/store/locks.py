@@ -78,17 +78,28 @@ class RunLocks:
 
 
 class SetupLock:
-    """Blocks until it holds the lock; for work that must not run in two workers at once (seed, checkpointer
-    setup). A separate short-lived connection, so it cannot deadlock with the migration lock."""
+    """Waits until it holds the lock; for work that must not run in two workers at once (seed, checkpointer
+    setup). A separate short-lived connection, so it cannot deadlock with the migration lock.
 
-    def __init__(self, url: str) -> None:
-        self._url = url
+    It polls with `try` instead of blocking in `pg_advisory_lock`: the checkpointer's setup runs
+    `CREATE INDEX CONCURRENTLY`, which waits for every other running statement to finish, so a worker sitting
+    in a blocking lock call would deadlock with the worker holding the lock (seen on a fresh database)."""
+
+    def __init__(self, url: str, poll_seconds: float = 0.2, timeout_seconds: float = 300.0) -> None:
+        self._url, self._poll, self._timeout = url, poll_seconds, timeout_seconds
         self._conn: psycopg.AsyncConnection | None = None
 
     async def __aenter__(self) -> "SetupLock":
         self._conn = await psycopg.AsyncConnection.connect(self._url, autocommit=True)
-        await self._conn.execute("SELECT pg_advisory_lock(%s, 1)", (NS_SETUP,))
-        return self
+        deadline = asyncio.get_running_loop().time() + self._timeout
+        while True:
+            cursor = await self._conn.execute("SELECT pg_try_advisory_lock(%s, 1)", (NS_SETUP,))
+            if (await cursor.fetchone())[0]:
+                return self
+            if asyncio.get_running_loop().time() >= deadline:
+                await self._conn.close()
+                raise TimeoutError("another worker has held the start-up lock for over five minutes")
+            await asyncio.sleep(self._poll)
 
     async def __aexit__(self, *exc) -> None:
         assert self._conn is not None
