@@ -110,11 +110,11 @@ void main() {
 
     // The demo patient shows their code; this pharmacy already holds standing demo consent.
     sources.code = await patientCode();
-    await tester.tap(find.text('Scan a patient\'s code'));
+    await tester.tap(find.text('Scan a code from the patient\'s app'));
     await waitFor(tester, find.textContaining('Consent is already in force'));
     await shot(tester, '05-patient-code');
     sources.code = 'pharmalens:erx:123';
-    await tester.tap(find.text('Scan a patient\'s code'));
+    await tester.tap(find.text('Scan a code from the patient\'s app'));
     await waitFor(tester, find.textContaining('comes in a later update'));
 
     await tester.tap(find.byTooltip('Unpair this phone'));

@@ -6,7 +6,8 @@ import ConsentLookup from "@/components/ConsentLookup";
 import PhoneCapture, { QualityNote } from "@/components/PhoneCapture";
 import Shell, { useSession } from "@/components/Shell";
 import { ApiError, api, formatTime, postForm, postJson } from "@/lib/api";
-import type { ConsentRequest, Scan } from "@/lib/types";
+import { erxLineText } from "@/lib/labels";
+import type { ConsentRequest, PharmacyErx, Scan } from "@/lib/types";
 
 interface TypedLine { drug_name: string; strength: string; form: string; dose: string; frequency: string; duration: string }
 const EMPTY: TypedLine = { drug_name: "", strength: "", form: "", dose: "", frequency: "", duration: "" };
@@ -115,11 +116,94 @@ function PatientStep({ onChoice, choice, initial }: {
   );
 }
 
+interface Redeemed { e_prescription: PharmacyErx; consent_request: ConsentRequest | null }
+
+/** An e-prescription from the patient's app: the code typed in, or scanned with the paired phone. Redeeming it
+ *  asks the patient for consent to see their record; it does not open the record by itself. */
+function ErxEntry({ erx, onRedeemed, onClear }: {
+  erx: PharmacyErx | null; onRedeemed: (erx: PharmacyErx, consent: ConsentRequest | null) => void; onClear: () => void;
+}) {
+  const [code, setCode] = useState("");
+  const [viaPhone, setViaPhone] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  async function redeem(event: React.FormEvent) {
+    event.preventDefault();
+    setBusy(true);
+    setError(null);
+    try {
+      const redeemed = await postJson<Redeemed>("/erx/redeem", { code });
+      onRedeemed(redeemed.e_prescription, redeemed.consent_request);
+      setCode("");
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : "Could not reach the server.");
+    }
+    setBusy(false);
+  }
+
+  const scanned = useCallback(async (scan: Scan) => {
+    setViaPhone(false);
+    if (!scan.e_prescription_id) return;
+    try {
+      const found = await api<{ e_prescription: PharmacyErx; consent_request_id: string | null }>(`/erx/redeemed/${scan.e_prescription_id}`);
+      const consent = scan.consent_request_id ? await api<ConsentRequest>(`/consent/${scan.consent_request_id}`) : null;
+      postJson(`/scanning/scans/${scan.scan_id}/use`, {}).catch(() => undefined);
+      onRedeemed(found.e_prescription, consent);
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : "Could not reach the server.");
+    }
+  }, [onRedeemed]);
+
+  if (erx) {
+    return (
+      <div className="stack">
+        <div className="spread">
+          <div>
+            <strong>E-prescription for {erx.patient_name}</strong>
+            <div className="muted small">
+              {erx.doctor_name} (registration {erx.licence_number}), {erx.clinic_name} · written {formatTime(erx.issued_at)} · can be filled until {formatTime(erx.expires_at)}
+            </div>
+          </div>
+          <button type="button" className="ghost" onClick={onClear}>Use a different e-prescription</button>
+        </div>
+        <ul className="erx-lines">{erx.items.map((line) => <li key={line.line_no}>{erxLineText(line)}</li>)}</ul>
+        {erx.note && <p className="small" style={{ margin: 0 }}><strong>Doctor&apos;s note:</strong> {erx.note}</p>}
+        <p className="muted small" style={{ margin: 0 }}>
+          Signed by the doctor: the lines cannot be changed here. If one is wrong, escalate it to the prescriber after the review. It is filled when a pharmacist approves it, and only once.
+        </p>
+      </div>
+    );
+  }
+  return (
+    <div className="stack">
+      {error && <div className="notice error" role="alert">{error}</div>}
+      {viaPhone ? (
+        <PhoneCapture purpose="e_prescription" onScan={scanned} onCancel={() => setViaPhone(false)} />
+      ) : (
+        <>
+          <form className="row" onSubmit={redeem}>
+            <div>
+              <label htmlFor="erx-code">Code shown in the patient&apos;s app</label>
+              <input id="erx-code" className="erx-code-input" type="text" autoComplete="off" placeholder="ABCDE-FGHJK" maxLength={40}
+                value={code} onChange={(e) => setCode(e.target.value)} />
+            </div>
+            <button type="submit" style={{ alignSelf: "flex-end" }} disabled={busy || code.trim().length < 6}>{busy ? "Opening…" : "Open e-prescription"}</button>
+          </form>
+          <div><button type="button" className="ghost" onClick={() => setViaPhone(true)}>Or scan it with your phone</button></div>
+          <p className="muted small" style={{ margin: 0 }}>The code works once and only for a few minutes. Opening it asks the patient to let you see their allergies and medicines, as a NIC would.</p>
+        </>
+      )}
+    </div>
+  );
+}
+
 function NewPrescription() {
   const router = useRouter();
   const { meta } = useSession();
   const [choice, setChoice] = useState<PatientChoice | null>(null);
-  const [mode, setMode] = useState<"image" | "typed">("image");
+  const [mode, setMode] = useState<"image" | "typed" | "erx">("image");
+  const [erx, setErx] = useState<PharmacyErx | null>(null);
   const [file, setFile] = useState<File | null>(null);
   const [lines, setLines] = useState<TypedLine[]>([{ ...EMPTY }]);
   const [error, setError] = useState<string | null>(null);
@@ -130,11 +214,19 @@ function NewPrescription() {
   const [photoByPhone, setPhotoByPhone] = useState(false);
   const [startedRequest, setStartedRequest] = useState<ConsentRequest | null>(null);
 
-  // Opened from the incoming scans tray: ?scan=… (a photo) or ?consent_request=…&scan=… (a patient code).
+  // Opened from the incoming scans tray: ?scan=… (a photo), ?consent_request=…&scan=… (a patient code) or
+  // ?erx=…&consent_request=…&scan=… (an e-prescription).
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const scanId = params.get("scan");
     const requestId = params.get("consent_request");
+    const erxId = params.get("erx");
+    if (erxId) {
+      setMode("erx");
+      api<{ e_prescription: PharmacyErx }>(`/erx/redeemed/${erxId}`).then((found) => setErx(found.e_prescription))
+        .catch((err) => setError(err instanceof ApiError ? err.message : "That e-prescription is no longer available."));
+      if (scanId && !requestId) postJson(`/scanning/scans/${scanId}/use`, {}).catch(() => undefined);
+    }
     if (requestId) {
       api<ConsentRequest>(`/consent/${requestId}`).then(setStartedRequest).catch(() => undefined);
       if (scanId) postJson(`/scanning/scans/${scanId}/use`, {}).catch(() => undefined);
@@ -153,6 +245,13 @@ function NewPrescription() {
     const timer = setInterval(() => api(`/scanning/sessions/${scan.session_id}`).catch(() => undefined), 5000);
     return () => clearInterval(timer);
   }, [scan?.session_id]);
+
+  // An e-prescription names its patient: start their consent request (or take the consent already in force).
+  const erxRedeemed = useCallback((redeemed: PharmacyErx, consent: ConsentRequest | null) => {
+    setErx(redeemed);
+    setChoice(null);
+    setStartedRequest(consent);
+  }, []);
 
   const photoArrived = useCallback((arrived: Scan) => {
     setPhotoByPhone(false);
@@ -179,7 +278,7 @@ function NewPrescription() {
 
   const filledLines = lines.filter((l) => l.drug_name.trim());
   const patientReady = choice !== null && (choice.mode === "without" || choice.request.status === "approved");
-  const entryReady = mode === "image" ? Boolean(file || scan) : filledLines.length > 0;
+  const entryReady = mode === "image" ? Boolean(file || scan) : mode === "erx" ? Boolean(erx) : filledLines.length > 0;
   const ready = patientReady && entryReady;
 
   function updateLine(index: number, key: keyof TypedLine, value: string) {
@@ -192,7 +291,8 @@ function NewPrescription() {
     const form = new FormData();
     if (choice?.mode === "consent") form.set("consent_request_id", choice.request.request_id);
     else if (choice?.mode === "without" && choice.label) form.set("patient_label", choice.label);
-    if (mode === "image" && scan) form.set("scan_id", scan.scan_id);
+    if (mode === "erx" && erx) form.set("e_prescription_id", erx.e_prescription_id);
+    else if (mode === "image" && scan) form.set("scan_id", scan.scan_id);
     else if (mode === "image" && file) form.set("image", file);
     else form.set("items", JSON.stringify(filledLines));
     try {
@@ -208,7 +308,7 @@ function NewPrescription() {
     <div className="stack">
       <div>
         <h1>New prescription</h1>
-        <p className="muted">Identify the patient, then upload a photo of the prescription or type it in.</p>
+        <p className="muted">Identify the patient, then upload a photo of the prescription, type it in, or open the e-prescription the patient shows you.</p>
       </div>
       {error && <div className="notice error" role="alert">{error}</div>}
 
@@ -218,9 +318,12 @@ function NewPrescription() {
         <div className="tabs" role="tablist" aria-label="How to enter the prescription" style={{ marginBottom: 0 }}>
           <button type="button" role="tab" aria-selected={mode === "image"} className={mode === "image" ? "active" : ""} onClick={() => setMode("image")}>Upload image</button>
           <button type="button" role="tab" aria-selected={mode === "typed"} className={mode === "typed" ? "active" : ""} onClick={() => setMode("typed")}>Type it in</button>
+          <button type="button" role="tab" aria-selected={mode === "erx"} className={mode === "erx" ? "active" : ""} onClick={() => setMode("erx")}>E-prescription</button>
         </div>
 
-        {mode === "image" && (photoByPhone || scan) ? (
+        {mode === "erx" ? (
+          <ErxEntry erx={erx} onRedeemed={erxRedeemed} onClear={() => { setErx(null); setStartedRequest(null); setChoice(null); }} />
+        ) : mode === "image" && (photoByPhone || scan) ? (
           <div className="stack">
             {photoByPhone && <PhoneCapture purpose="prescription_image" onScan={photoArrived} onCancel={() => setPhotoByPhone(false)} />}
             {scan && (
@@ -302,7 +405,7 @@ function NewPrescription() {
       <div className="row">
         <button className="primary" type="button" onClick={submit} disabled={!ready || busy}>{busy ? "Starting…" : "Start safety review"}</button>
         <span className="muted small">
-          {!patientReady ? "First identify the patient, or choose to continue without their record." : !entryReady ? (mode === "image" ? "Add the prescription image." : "Type at least one medicine.") : "The review pauses for your confirmation before any rule is applied to uncertain text."}
+          {!patientReady ? "First identify the patient, or choose to continue without their record." : !entryReady ? (mode === "image" ? "Add the prescription image." : mode === "erx" ? "Open the e-prescription with the code from the patient's app." : "Type at least one medicine.") : "The review pauses for your confirmation before any rule is applied to uncertain text."}
         </span>
       </div>
     </div>

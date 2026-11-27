@@ -1,6 +1,6 @@
 # Accounts, consent and access to patient records
 
-**Owner:** Shakil · **Status:** phases 1 to 3b of the commercial plan. Synthetic data only.
+**Owner:** Shakil · **Status:** phases 1 to 4 of the commercial plan. Synthetic data only.
 
 This document describes who can see a patient's record in PharmaLens, how a patient gives and withdraws consent, and what must be true before real patient data is used.
 
@@ -75,6 +75,30 @@ A record never takes an entry it already lists (same substance, medicine and str
 
 `/api/records` lists only the patients who have given this organisation consent that is still in force; there is no search. Opening a record is a live read through the gate: audited, limited to the granted scope, and refused (with the same reply whether or not the patient exists) without consent. A pharmacy reads for dispensing; a clinic's doctors read for consultation and need a verified registration.
 
+## E-prescriptions
+
+A clinic's doctor writes an e-prescription for a patient who has given the clinic **consultation consent**. The patient shows it at any pharmacy with a one-time code from their app, and it can be filled once.
+
+**Writing and signing.**
+- The doctor needs the `doctor` role, a verified registration, and consultation consent in force. Without it the reply is the same whether or not the patient exists.
+- Each line must be exact before it can be signed: picked from the verified catalogue, with strength, dose and how often, and no easily misread abbreviation. A pharmacy cannot correct these lines, so the doctor fixes anything a pharmacy would otherwise be asked to confirm.
+- The draft is screened with the same rules, against the record as the consultation consent shows it. Each major or contraindicated alert needs the doctor's reason before signing. Screening runs again when signing; the page's copy is not trusted.
+- Signing stores the lines, the doctor's name and registration number, the findings and the doctor's reasons. A keyed hash (the **seal**, made with `ERX_SIGNING_KEY`) covers the content. The database refuses any change to signed content and any deletion; a prescription can only be cancelled, filled or left to expire. Every use checks the seal, so a row changed behind the database's back is refused. The seal shows the prescription has not changed since it was signed in PharmaLens. It is not a personal digital signature; a per-doctor key is a production item.
+- It can be filled for 30 days by default (`ERX_VALID_DAYS`), at most 90. The doctor who wrote it can cancel it with a reason until it is filled. The patient is told in the app and by email when one is written or cancelled. The email never names a medicine.
+
+**At the pharmacy.**
+- The patient opens the prescription in the app and shows a code: a QR code (`pharmalens:erx:<code>`) or 10 characters to read out. It works once and lasts 5 minutes (`ERX_CODE_MINUTES`); only its hash is stored, and a new code ends the previous one.
+- Staff type the code on the new-prescription page ("E-prescription"), or scan it with a paired scanner phone. The phone gets a message only, never the prescription.
+- **What redeeming the code shows the pharmacy:** what a paper prescription shows. That is the patient's name, the doctor and registration number, the clinic, the dates, the lines and the doctor's note. It never shows the doctor's screening, their reasons, or the patient's record.
+- **What redeeming does not do:** it grants no access to the record. It starts an ordinary dispensing consent request, as a scanned patient code does, and the patient answers it in the app. Without consent, the review runs without the record and uses the name on the prescription.
+- Redeeming lets that pharmacy start reviews of this prescription for 12 hours (`ERX_REDEMPTION_HOURS`).
+- Wrong, used and expired codes all get the same answer, and each one is counted. After 10 in an hour a member is stopped for a while, and after 50 so is the pharmacy.
+- The review is the ordinary one. Its lines come from the signed prescription, never from the request, and cannot be changed at confirmation.
+
+**Filling once.** The prescription is filled when a pharmacist approves it, with or without an override. That is one atomic update, the first step of recording the decision. If two pharmacies review it at the same time, the second approval is refused (the API checks first, and the graph checks again). That pharmacist can still escalate. An escalation leaves the prescription open to fill, at the same pharmacy or another.
+
+**Back to the doctor.** Every pharmacist's decision on an e-prescription is reported to the clinic: what the pharmacist did, the pharmacy and pharmacist, the note, and for each finding its type, severity, how it was resolved and the override reason code. It never includes the finding text, which can quote the record as that pharmacy saw it. The doctor is emailed, without the patient's name or medicines.
+
 **Administrators** see accounts, organisations and the full audit log, but not clinical records. Opening one needs a written reason of at least 15 characters. It is audited and the patient is emailed.
 
 ## Known limits of this phase
@@ -86,6 +110,9 @@ A record never takes an entry it already lists (same substance, medicine and str
 - Requests leave a small timing difference between registered and unregistered NICs. Email is sent in the background so its delay is not visible.
 - Conditions are recorded and shown but not yet used by the screening rules.
 - A dispensed course ends by date only; refills and courses taken "as needed" use the 30-day default.
+- An e-prescription is filled once and in full: repeats, part fills and a pharmacy dispensing only some lines are not modelled.
+- When the patient's dispensing consent is already in force, the "continue without the record" choice is not offered for that patient on the new-prescription page. This already applied to scanned patient codes.
+- Only a registered patient with the app can receive an e-prescription; there is no printed version for someone without a phone.
 
 ## Before real patient data
 

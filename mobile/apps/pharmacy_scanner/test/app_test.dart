@@ -51,6 +51,9 @@ class FakeApi {
         return _json(waiting);
       case '/api/scanner/scans/image':
         return _json({'scan_id': 'scan_1', 'delivered': 'desk', 'message': 'Sent to your screen at the desk.'}, 201);
+      case '/api/scanner/scans/e-prescription':
+        return _json({'scan_id': 'scan_3', 'delivered': 'tray',
+            'message': 'E-prescription received. It is in the incoming scans on the web.'}, 201);
       case '/api/scanner/scans/patient-code':
         return _json({'scan_id': 'scan_2', 'delivered': 'tray', 'message': 'Sent. The patient is asked to allow access in their app.'}, 201);
     }
@@ -129,25 +132,27 @@ void main() {
     state.dispose();
   });
 
-  testWidgets('codes: a patient code is sent; others are explained', (tester) async {
+  testWidgets('codes: patient and e-prescription codes are sent; others are explained', (tester) async {
     final api = FakeApi();
     final (state, sources) = await pumpScanner(tester, api);
     await pairByTyping(tester, 'good-pairing-code-123');
 
     sources.code = 'pharmalens:consent:abcdefghijklmnop';
-    await tester.tap(find.text('Scan a patient\'s code'));
+    await tester.tap(find.text('Scan a code from the patient\'s app'));
     await tester.pumpAndSettle();
     expect(find.text('Sent. The patient is asked to allow access in their app.'), findsOneWidget);
     final sentAt = api.requests.indexWhere((r) => r.url.path == '/api/scanner/scans/patient-code');
     expect(api.bodies[sentAt], contains('pharmalens:consent:abcdefghijklmnop'));
 
-    sources.code = 'pharmalens:erx:123';
-    await tester.tap(find.text('Scan a patient\'s code'));
+    sources.code = 'pharmalens:erx:ABCDEFGHJK';
+    await tester.tap(find.text('Scan a code from the patient\'s app'));
     await tester.pumpAndSettle();
-    expect(find.textContaining('comes in a later update'), findsOneWidget);
+    expect(find.text('E-prescription received. It is in the incoming scans on the web.'), findsOneWidget);
+    final erxAt = api.requests.indexWhere((r) => r.url.path == '/api/scanner/scans/e-prescription');
+    expect(api.bodies[erxAt], contains('pharmalens:erx:ABCDEFGHJK'));
 
     sources.code = 'https://example.com';
-    await tester.tap(find.text('Scan a patient\'s code'));
+    await tester.tap(find.text('Scan a code from the patient\'s app'));
     await tester.pumpAndSettle();
     expect(find.textContaining('not a PharmaLens code'), findsOneWidget);
     state.dispose();

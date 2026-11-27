@@ -74,7 +74,7 @@ class _HomeScreenState extends State<HomeScreen> {
   Future<void> _code({required bool fromLibrary}) => _run((state) async {
         final raw = fromLibrary
             ? await state.sources.codeFromLibrary()
-            : await state.sources.scanCode(context, title: 'Scan the patient\'s code');
+            : await state.sources.scanCode(context, title: 'Scan the code in the patient\'s app');
         if (raw == null) {
           if (fromLibrary) _show('No code found in that photo.', error: true);
           return;
@@ -85,7 +85,10 @@ class _HomeScreenState extends State<HomeScreen> {
             _show(sent.message);
             await state.refreshWaiting();
           case CodeKind.ePrescription:
-            _show('This is an e-prescription code. Scanning e-prescriptions comes in a later update; type it in on the web for now.', error: true);
+            final sent = await state.client.sendEPrescriptionCode(raw,
+                sessionId: state.waitingFor('e_prescription')?.sessionId);
+            _show(sent.message);
+            await state.refreshWaiting();
           case CodeKind.pairing:
             _show('That is a pairing code. This phone is already paired.', error: true);
           case CodeKind.unknown:
@@ -114,7 +117,7 @@ class _HomeScreenState extends State<HomeScreen> {
     final me = state.me;
     final text = Theme.of(context).textTheme;
     final photoWaiting = state.waitingFor('prescription_image');
-    final codeWaiting = state.waitingFor('patient_code');
+    final codeWaiting = state.waitingFor('patient_code') ?? state.waitingFor('e_prescription');
     return Scaffold(
       appBar: AppBar(
         title: const Text('PharmaLens Scanner'),
@@ -134,6 +137,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   color: state.waiting.isEmpty ? null : brand),
               title: Text(state.waiting.isEmpty ? 'Nothing waiting at the desk'
                   : photoWaiting != null ? 'Your screen is waiting for a prescription photo'
+                  : codeWaiting?.purpose == 'e_prescription' ? 'Your screen is waiting for an e-prescription'
                   : 'Your screen is waiting for a patient\'s code'),
               subtitle: Text(state.waiting.isEmpty
                   ? 'What you send goes to the pharmacy\'s incoming scans on the web.'
@@ -158,7 +162,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 style: FilledButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: 18)),
                 icon: const Icon(Icons.qr_code_scanner),
                 onPressed: _busy ? null : () => _code(fromLibrary: false),
-                label: const Text('Scan a patient\'s code'),
+                label: const Text('Scan a code from the patient\'s app'),
               ),
               TextButton(onPressed: _busy ? null : () => _code(fromLibrary: true), child: const Text('The code is in a photo')),
               if (_busy) const Padding(padding: EdgeInsets.all(16), child: Center(child: CircularProgressIndicator())),
@@ -166,8 +170,9 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
           Padding(
             padding: const EdgeInsets.all(16),
-            child: Text('A patient\'s code only asks them for consent: they still allow or decline in their app. '
-                'This phone never sees their name or record.', style: text.bodySmall),
+            child: Text('Patients show a code to share their record, or one for an e-prescription. Either way they '
+                'still allow or decline access to their record in their app. This phone never sees their name, '
+                'prescription or record.', style: text.bodySmall),
           ),
         ]),
       ),

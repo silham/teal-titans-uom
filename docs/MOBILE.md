@@ -25,7 +25,9 @@ mobile/
 
 - **Show my code:** a one-time QR code to show at the pharmacy instead of saying the NIC. It lasts 5 minutes, works once, and a new code ends the old one. Scanning it only *asks*: the request appears in the app to allow or decline, and the code screen closes so it can be answered.
 
-**Not in this phase:** medication reminders, dependants' records, and prescription QR codes (phase 4).
+- **Prescriptions:** e-prescriptions doctors wrote for you, with their state (ready to fill, filled and where, cancelled with the doctor's reason, or expired). **Show at the pharmacy** makes a one-time code for one prescription, shown as a QR code and as 10 characters to read out. It lasts 5 minutes and works once. The pharmacy that uses it can fill the prescription, and separately asks to see your allergies and medicines. That request appears in the app and the code screen closes so it can be answered.
+
+**Not in this phase:** medication reminders and dependants' records.
 
 ## The pharmacy scanner app
 
@@ -56,7 +58,9 @@ Counter staff photograph prescriptions and scan patients' codes with a phone. Th
 **Patient codes.**
 - Scanning a patient's code starts an ordinary consent request, with the same limits, licence rules, audit, email and push as typing their NIC.
 - The patient still allows or declines it in the app. The phone is never told who the patient is.
-- E-prescription codes (`pharmalens:erx:`) are recognised and declined until phase 4.
+**E-prescription codes.**
+- Scanning an e-prescription's code from the patient's app (`pharmalens:erx:<code>`) redeems it for the pharmacy (`POST /api/scanner/scans/e-prescription`). It goes to the page waiting for an e-prescription, or to Incoming scans.
+- The phone gets a message only, never the prescription or the patient's name. Redeeming also asks the patient for dispensing consent, as a patient code does. See [CONSENT.md](CONSENT.md#e-prescriptions).
 
 **Not done.** The live camera paths (taking a photo, scanning a QR code with the camera) have not run, because the simulator has no camera. Neither has decoding a code from the photo library. Automatic page-edge detection and cropping is not built: the photo is sent as taken.
 

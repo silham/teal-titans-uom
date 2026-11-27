@@ -68,7 +68,7 @@ function Queue() {
               <tr key={row.prescription_id} className="clickable" onClick={() => router.push(`/rx/${row.prescription_id}`)}>
                 <td>
                   <Link href={`/rx/${row.prescription_id}`} className="mono" onClick={(e) => e.stopPropagation()}>{row.prescription_id}</Link>
-                  <div className="muted small">{row.entry_mode === "image" ? "From image" : "Typed entry"} by {row.created_by}</div>
+                  <div className="muted small">{row.entry_mode === "image" ? "From image" : row.e_prescription_id ? "E-prescription" : "Typed entry"} by {row.created_by}</div>
                 </td>
                 <td>
                   {row.patient_name ?? <span className="muted">Not identified</span>}

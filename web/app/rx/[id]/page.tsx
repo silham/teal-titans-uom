@@ -142,12 +142,24 @@ function PrescriptionView({ id }: { id: string }) {
             <StatusPill status={status} />
             {showFindings && <OutcomeBadge outcome={prescription.outcome} rank={Math.max(0, ...findings.filter((f) => f.disposition === "alert").map((f) => (f.severity === "contraindicated" ? 3 : f.severity === "major" ? 2 : 1)))} />}
             <span className="muted small">
-              {prescription.entry_mode === "image" ? `Read from image (${prescription.extractor})` : "Typed entry"} by {prescription.created_by}, {formatTime(prescription.created_at)}
+              {prescription.entry_mode === "image" ? `Read from image (${prescription.extractor})` : detail.e_prescription ? "From an e-prescription" : "Typed entry"} by {prescription.created_by}, {formatTime(prescription.created_at)}
             </span>
           </div>
         </div>
       </div>
 
+      {detail.e_prescription && (
+        <div className="notice info">
+          <strong>E-prescription</strong> written by {detail.e_prescription.doctor_name} (registration {detail.e_prescription.licence_number}) at {detail.e_prescription.clinic_name}, {formatTime(detail.e_prescription.issued_at)}.
+          {detail.e_prescription.note && <> Doctor&apos;s note: “{detail.e_prescription.note}”</>}
+          <div className="small" style={{ marginTop: "0.3rem" }}>
+            {detail.e_prescription.state === "issued" && "Approving it fills it; it can be filled only once. Escalating leaves it open, and the doctor sees your note."}
+            {detail.e_prescription.state === "filled" && "This e-prescription has been filled."}
+            {detail.e_prescription.state === "cancelled" && "The doctor cancelled this e-prescription: do not dispense from it."}
+            {detail.e_prescription.state === "expired" && "This e-prescription has expired: do not dispense from it."}
+          </div>
+        </div>
+      )}
       {status === "failed" && <div className="notice error" role="alert">Processing failed: {prescription.error}. Create the prescription again; nothing was approved.</div>}
       {BUSY.has(status) && (
         <div className="notice info row" role="status">
@@ -223,7 +235,7 @@ function PrescriptionView({ id }: { id: string }) {
               </div>
             </section>
           ) : (
-            <section className="card"><h2>Original prescription</h2><p className="muted">Typed in by staff; no image was uploaded.</p></section>
+            <section className="card"><h2>Original prescription</h2><p className="muted">{detail.e_prescription ? "Written and signed by the doctor as an e-prescription; there is no paper copy." : "Typed in by staff; no image was uploaded."}</p></section>
           )}
         </div>
 

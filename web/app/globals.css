@@ -207,3 +207,19 @@ legend { font-weight: 700; font-size: 0.85rem; padding: 0 0.3rem; }
 .pair-box { display: flex; gap: 1.2rem; flex-wrap: wrap; align-items: flex-start; }
 .pair-box img { width: 14rem; height: 14rem; image-rendering: pixelated; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
 .pair-code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; word-break: break-all; font-size: 0.85rem; background: var(--surface-2); padding: 0.4rem 0.6rem; border-radius: 6px; }
+
+/* --- e-prescriptions ------------------------------------------------------------ */
+.picker { position: relative; }
+.picker-list { position: absolute; z-index: 20; left: 0; right: 0; top: 100%; margin: 0.2rem 0 0; padding: 0.25rem; list-style: none; background: var(--surface); border: 1px solid var(--line-strong); border-radius: 8px; box-shadow: 0 8px 24px rgba(15, 23, 42, 0.12); max-height: 16rem; overflow-y: auto; min-width: 18rem; }
+.picker-list button { width: 100%; justify-content: flex-start; flex-wrap: wrap; border: none; background: transparent; font-weight: 400; text-align: left; padding: 0.4rem 0.5rem; }
+.picker-list button:hover { background: var(--brand-soft); }
+.field-problem { color: var(--moderate); font-size: 0.8rem; margin-top: 0.2rem; }
+tr.has-problem td { background: var(--moderate-soft); }
+.erx-lines { list-style: none; margin: 0; padding: 0; }
+.erx-lines li { padding: 0.45rem 0; border-bottom: 1px solid var(--line); }
+.erx-lines li:last-child { border-bottom: none; }
+.erx-code-input { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: 0.12em; text-transform: uppercase; max-width: 14rem; }
+.outcome { border-left: 3px solid var(--line-strong); padding: 0.2rem 0 0.2rem 0.8rem; }
+.outcome.approve { border-color: var(--ok); }
+.outcome.override { border-color: var(--major); }
+.outcome.escalate { border-color: var(--moderate); }

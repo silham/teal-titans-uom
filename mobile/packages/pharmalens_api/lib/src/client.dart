@@ -57,12 +57,15 @@ const endpoints = <(String, String)>[
   ('post', '/api/me/devices'),
   ('delete', '/api/me/devices/{device_id}'),
   ('post', '/api/me/consent/share-code'),
+  ('get', '/api/me/prescriptions'),
+  ('post', '/api/me/prescriptions/{erx_id}/code'),
   // The pharmacy scanner app
   ('post', '/api/auth/pair'),
   ('get', '/api/scanner/me'),
   ('get', '/api/scanner/sessions'),
   ('post', '/api/scanner/scans/image'),
   ('post', '/api/scanner/scans/patient-code'),
+  ('post', '/api/scanner/scans/e-prescription'),
   ('post', '/api/scanner/unpair'),
 ];
 
@@ -175,6 +178,15 @@ class PharmaLensClient {
   /// A one-time code to show at the pharmacy instead of saying the NIC.
   Future<ShareCode> shareCode() async => ShareCode.fromJson(await _send('post', '/api/me/consent/share-code', body: {}) as Json);
 
+  /// E-prescriptions doctors wrote for this patient, newest first.
+  Future<List<PatientEPrescription>> prescriptions() async => ((await _send('get', '/api/me/prescriptions')) as List)
+      .map((e) => PatientEPrescription.fromJson(e as Json))
+      .toList();
+
+  /// A one-time code to show at the pharmacy for one e-prescription; a new one ends the last.
+  Future<EPrescriptionCode> prescriptionCode(String erxId) async =>
+      EPrescriptionCode.fromJson(await _send('post', '/api/me/prescriptions/$erxId/code', body: {}) as Json);
+
   // --- the pharmacy scanner app -------------------------------------------------------
 
   /// Exchange the code shown on the web for this phone's scanner-only session.
@@ -203,6 +215,11 @@ class PharmaLensClient {
 
   Future<ScanSent> sendPatientCode(String code, {String? sessionId}) async => ScanSent.fromJson(await _send(
       'post', '/api/scanner/scans/patient-code', body: {'code': code, if (sessionId != null) 'session_id': sessionId}) as Json);
+
+  /// An e-prescription's code from the patient's app. The pharmacy redeems it; the phone only gets a message.
+  Future<ScanSent> sendEPrescriptionCode(String code, {String? sessionId}) async => ScanSent.fromJson(await _send(
+      'post', '/api/scanner/scans/e-prescription', body: {'code': code, if (sessionId != null) 'session_id': sessionId})
+      as Json);
 
   /// Unpair this phone and forget its session.
   Future<void> unpair() async {

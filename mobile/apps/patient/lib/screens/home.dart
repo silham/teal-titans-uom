@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../app_state.dart';
 import 'access.dart';
 import 'account.dart';
+import 'prescriptions.dart';
 import 'record.dart';
 import 'requests.dart';
 
@@ -28,19 +29,26 @@ class _HomeScreenState extends State<HomeScreen> {
     return Scaffold(
       body: IndexedStack(index: _tab, children: const [
         RequestsScreen(),
+        PrescriptionsScreen(),
         RecordScreen(),
         AccessScreen(),
         AccountScreen(),
       ]),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _tab,
-        onDestinationSelected: (i) => setState(() => _tab = i),
+        onDestinationSelected: (i) {
+          // Prescriptions change elsewhere (written, filled, cancelled): look again each time the tab opens.
+          if (i == 1 && _tab != 1) state.changed();
+          setState(() => _tab = i);
+        },
         destinations: [
           NavigationDestination(
             icon: Badge(isLabelVisible: waiting > 0, label: Text('$waiting'), child: const Icon(Icons.notifications_none)),
             selectedIcon: Badge(isLabelVisible: waiting > 0, label: Text('$waiting'), child: const Icon(Icons.notifications)),
             label: 'Requests',
           ),
+          const NavigationDestination(
+              icon: Icon(Icons.receipt_long_outlined), selectedIcon: Icon(Icons.receipt_long), label: 'Prescriptions'),
           const NavigationDestination(icon: Icon(Icons.favorite_border), selectedIcon: Icon(Icons.favorite), label: 'My record'),
           const NavigationDestination(icon: Icon(Icons.shield_outlined), selectedIcon: Icon(Icons.shield), label: 'Access'),
           const NavigationDestination(icon: Icon(Icons.person_outline), selectedIcon: Icon(Icons.person), label: 'Account'),

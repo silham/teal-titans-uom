@@ -69,7 +69,12 @@ function PatientRecord({ id }: { id: string }) {
     <div className="stack">
       <div>
         <p className="small" style={{ margin: 0 }}><Link href="/records">← Patients</Link></p>
-        <h1>{patient.name} <span className="muted small">{[patient.age && `${patient.age} y`, patient.sex].filter(Boolean).join(" · ")}</span></h1>
+        <div className="spread">
+          <h1>{patient.name} <span className="muted small">{[patient.age && `${patient.age} y`, patient.sex].filter(Boolean).join(" · ")}</span></h1>
+          {clinic && user.roles.includes("doctor") && (
+            <Link className="button primary" href={`/erx/new?patient=${encodeURIComponent(id)}`}>Write a prescription</Link>
+          )}
+        </div>
         <p className="muted small" style={{ margin: 0 }}>
           Shared with {user.organisation?.name} for {grant.purpose === "consult" ? "consultation" : "dispensing"}: {grant.scope.map((s) => SCOPE_LABEL[s] ?? s).join(", ")}, until {formatTime(grant.expires_at)}.
           Opening this record was logged, and the patient can see it.

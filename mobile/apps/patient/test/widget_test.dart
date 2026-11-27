@@ -16,6 +16,7 @@ class FakeApi {
   Object? allergies; // null: not known
   List<Map<String, dynamic>> pending = [];
   List<Map<String, dynamic>> entries = [];
+  List<Map<String, dynamic>> prescriptions = [];
 
   http.Response _json(Object body, [int status = 200, Map<String, String> headers = const {}]) =>
       http.Response(jsonEncode(body), status, headers: {'content-type': 'application/json', ...headers});
@@ -45,9 +46,15 @@ class FakeApi {
       case '/api/me/consent/share-code':
         return _json({'code': 'abc', 'qr': 'pharmalens:consent:abc',
             'expires_at': DateTime.now().toUtc().add(const Duration(minutes: 5)).toIso8601String()});
+      case '/api/me/prescriptions':
+        return _json(prescriptions);
       case '/api/me/consent/grants':
       case '/api/me/access-log':
         return _json(<Object>[]);
+    }
+    if (path.startsWith('/api/me/prescriptions/') && path.endsWith('/code')) {
+      return _json({'code': 'ABCDEFGHJK', 'display': 'ABCDE-FGHJK', 'qr': 'pharmalens:erx:ABCDEFGHJK',
+          'expires_at': DateTime.now().toUtc().add(const Duration(minutes: 5)).toIso8601String()});
     }
     if (path.endsWith('/approve')) {
       approvals.add(jsonDecode(request.body) as Map<String, dynamic>);
@@ -134,6 +141,49 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('share-qr')), findsNothing);
     expect(find.text('Demo Pharmacy is asking to see your record'), findsOneWidget);
+    state.dispose();
+  });
+
+  testWidgets('a prescription ready to fill shows a one-time code; others say why they cannot be', (tester) async {
+    final api = FakeApi()
+      ..prescriptions = [
+        {
+          'e_prescription_id': 'erx_1', 'doctor_name': 'Dr. Demo', 'clinic_name': 'Demo Clinic',
+          'issued_at': '2026-11-27T08:00:00Z', 'expires_at': '2026-12-27T08:00:00Z', 'state': 'issued',
+          'note': 'Review in a week.', 'filled_at': null, 'filled_by_name': null, 'cancel_reason': null,
+          'items': [
+            {'line_no': 1, 'drug_name': 'Amoxil', 'strength': '500 mg', 'form': 'capsule', 'dose': '1',
+             'frequency': 'TDS', 'duration': '5 days', 'as_needed': false},
+          ],
+        },
+        {
+          'e_prescription_id': 'erx_0', 'doctor_name': 'Dr. Demo', 'clinic_name': 'Demo Clinic',
+          'issued_at': '2026-10-01T08:00:00Z', 'expires_at': '2026-10-31T08:00:00Z', 'state': 'filled',
+          'note': null, 'filled_at': '2026-10-02T08:00:00Z', 'filled_by_name': 'Demo Pharmacy', 'cancel_reason': null,
+          'items': [{'line_no': 1, 'drug_name': 'Panadol', 'strength': '500 mg', 'dose': '2', 'frequency': 'TDS'}],
+        },
+      ];
+    final state = await pumpApp(tester, api);
+    await signIn(tester);
+    await tester.tap(find.byIcon(Icons.receipt_long_outlined));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Amoxil 500 mg capsule — 1, TDS, for 5 days', findRichText: true), findsOneWidget);
+    expect(find.textContaining('Filled at Demo Pharmacy'), findsOneWidget);
+    expect(find.byKey(const Key('show-erx_0')), findsNothing); // a filled one has no code to show
+    await tester.tap(find.byKey(const Key('show-erx_1')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('erx-qr')), findsOneWidget);
+    expect(find.text('ABCDE-FGHJK'), findsOneWidget);
+    expect(api.calls, contains('POST /api/me/prescriptions/erx_1/code'));
+    // The pharmacy redeemed it and asks to see the record: the code closes so the request can be answered.
+    api.pending = [{
+      'request_id': 'cr_9', 'purpose': 'dispense', 'scope': ['allergies'], 'duration_hours': 24,
+      'created_at': '2026-11-27T01:00:00Z', 'expires_at': '2026-11-27T01:15:00Z',
+      'organisation_name': 'Demo Pharmacy', 'organisation_kind': 'pharmacy', 'requester_name': 'Counter staff',
+    }];
+    await state.refreshPending();
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('erx-qr')), findsNothing);
     state.dispose();
   });
 }
