@@ -20,7 +20,7 @@ from .config import get_settings
 from .eprescribing import intact
 from .store import erx as erx_store
 from .store import identity
-from .store.db import Database
+from .store.db import Database, migration_files
 
 AUDIT_TRIGGERS = ("audit_log_no_change", "audit_log_no_truncate")
 
@@ -42,7 +42,11 @@ async def verify_restore(db: Database, settings) -> list[tuple[str, bool, str]]:
     """(check, passed, detail) for each thing a restored database must satisfy."""
     results: list[tuple[str, bool, str]] = []
     pending = await db.pending_migrations()
-    results.append(("every migration is applied", not pending, ", ".join(pending) or "current"))
+    total = len(migration_files())
+    # A backup from before an upgrade legitimately lacks the newest migrations: the API applies them at start-up.
+    # A database with none recorded was not restored properly.
+    results.append(("migrations are recorded", len(pending) < total,
+                    ("pending, applied when the API starts: " + ", ".join(pending)) if pending else "current"))
 
     triggers = {r["tgname"] for r in await db.fetch_all("SELECT tgname FROM pg_trigger WHERE NOT tgisinternal")}
     missing = [t for t in AUDIT_TRIGGERS if t not in triggers]

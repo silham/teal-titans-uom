@@ -18,6 +18,8 @@
 	}
 
 	header {
+		# HTTPS only for six months. No includeSubDomains or preload: those cannot be taken back quickly.
+		Strict-Transport-Security "max-age=15552000"
 		X-Content-Type-Options nosniff
 		X-Frame-Options DENY
 		Referrer-Policy same-origin

@@ -34,7 +34,7 @@ class RequestIdFilter(logging.Filter):
 class JsonFormatter(logging.Formatter):
     def format(self, record: logging.LogRecord) -> str:
         entry: dict[str, Any] = {"time": self.formatTime(record, "%Y-%m-%dT%H:%M:%S%z"), "level": record.levelname,
-                                 "logger": record.name, "message": record.getMessage(),
+                                 "logger": record.name, "pid": record.process, "message": record.getMessage(),
                                  "request_id": getattr(record, "request_id", "-")}
         if record.exc_info:
             entry["exception"] = self.formatException(record.exc_info)
@@ -50,7 +50,7 @@ def configure_logging(settings: Settings) -> None:
     handler.set_name("pharmalens")
     handler.addFilter(RequestIdFilter())
     handler.setFormatter(JsonFormatter() if settings.log_format.lower() == "json" else logging.Formatter(
-        "%(asctime)s %(levelname)s %(name)s [%(request_id)s]: %(message)s"))
+        "%(asctime)s %(levelname)s %(name)s pid=%(process)d [%(request_id)s]: %(message)s"))
     root = logging.getLogger()
     root.handlers = [h for h in root.handlers if h.get_name() != "pharmalens"] + [handler]
     root.setLevel(logging.INFO)

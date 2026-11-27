@@ -108,7 +108,7 @@ A clinic's doctor writes an e-prescription for a patient who has given the clini
 - Registration does not prove that the person owns the NIC they enter. A self-registration never attaches an existing record; linking one needs a support process with an identity check.
 - The old-to-new NIC conversion (9 digits + V/X to 12 digits) follows the published pattern but has not been checked with the Department for Registration of Persons.
 - Licence checks are manual, from uploaded documents. A query against the SLMC or pharmacy registers has not been confirmed.
-- The sign-in limit is per account. A per-address limit needs the real client address from the proxy (phase 6).
+- The sign-in limit is per account, and per caller address only behind a proxy configured with `TRUSTED_PROXY_HOPS` (see [OPERATIONS.md](OPERATIONS.md)).
 - Requests leave a small timing difference between registered and unregistered NICs. Email is sent in the background so its delay is not visible.
 - Conditions are recorded and shown but not yet used by the screening rules.
 - A dispensed course ends by date only; refills and courses taken "as needed" use the 30-day default.
