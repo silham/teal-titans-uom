@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:pharmalens_api/pharmalens_api.dart';
 
 import '../app_state.dart';
-import '../theme.dart';
+import 'package:pharmalens_flutter/pharmalens_flutter.dart';
 import 'register.dart';
 
 class SignInScreen extends StatefulWidget {

@@ -248,12 +248,14 @@ async def pending_registrations(db: Database) -> dict[str, list[dict]]:
 # --- refresh tokens -----------------------------------------------------------------
 
 async def store_refresh_token(
-    db: Database, token_hash: str, family_id: str, account_id: str, organisation_id: str | None, days: int
+    db: Database, token_hash: str, family_id: str, account_id: str, organisation_id: str | None, days: int,
+    *, token_type: str = "access", device_id: str | None = None,
 ) -> None:
     await db.execute(
-        """INSERT INTO refresh_tokens (token_hash, family_id, account_id, organisation_id, expires_at)
-           VALUES (%s, %s, %s, %s, now() + make_interval(days => %s))""",
-        (token_hash, family_id, account_id, organisation_id, days),
+        """INSERT INTO refresh_tokens (token_hash, family_id, account_id, organisation_id, expires_at, token_type,
+                                       device_id)
+           VALUES (%s, %s, %s, %s, now() + make_interval(days => %s), %s, %s)""",
+        (token_hash, family_id, account_id, organisation_id, days, token_type, device_id),
     )
 
 

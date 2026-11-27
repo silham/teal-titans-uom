@@ -3,9 +3,10 @@
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import ConsentLookup from "@/components/ConsentLookup";
+import PhoneCapture, { QualityNote } from "@/components/PhoneCapture";
 import Shell, { useSession } from "@/components/Shell";
-import { ApiError, api, formatTime, postForm } from "@/lib/api";
-import type { ConsentRequest } from "@/lib/types";
+import { ApiError, api, formatTime, postForm, postJson } from "@/lib/api";
+import type { ConsentRequest, Scan } from "@/lib/types";
 
 interface TypedLine { drug_name: string; strength: string; form: string; dose: string; frequency: string; duration: string }
 const EMPTY: TypedLine = { drug_name: "", strength: "", form: "", dose: "", frequency: "", duration: "" };
@@ -26,10 +27,21 @@ const SCOPE_LABEL: Record<string, string> = {
 type PatientChoice = { mode: "consent"; request: ConsentRequest } | { mode: "without"; label: string };
 
 /** Find the patient by NIC and ask for consent; or carry on without their record. */
-function PatientStep({ onChoice, choice }: { onChoice: (c: PatientChoice | null) => void; choice: PatientChoice | null }) {
+function PatientStep({ onChoice, choice, initial }: {
+  onChoice: (c: PatientChoice | null) => void; choice: PatientChoice | null; initial: ConsentRequest | null;
+}) {
   const [label, setLabel] = useState("");
   const [withoutOpen, setWithoutOpen] = useState(false);
+  const [viaPhone, setViaPhone] = useState(false);
+  const [started, setStarted] = useState<ConsentRequest | null>(initial);
   const approved = useCallback((request: ConsentRequest) => onChoice({ mode: "consent", request }), [onChoice]);
+  useEffect(() => { if (initial) setStarted(initial); }, [initial]);
+
+  // The phone scanned the patient's code: that started a consent request; continue with it here.
+  const scanned = useCallback(async (scan: Scan) => {
+    setViaPhone(false);
+    if (scan.consent_request_id) setStarted(await api<ConsentRequest>(`/consent/${scan.consent_request_id}`));
+  }, []);
 
   if (choice?.mode === "consent" && choice.request.patient) {
     const grant = choice.request.grant;
@@ -75,7 +87,16 @@ function PatientStep({ onChoice, choice }: { onChoice: (c: PatientChoice | null)
           Enter the patient&apos;s NIC number to ask for their consent. They approve in the PharmaLens app, or read you the code sent to their email.
         </p>
       </div>
-      <ConsentLookup purpose="dispense" onApproved={approved} />
+      {viaPhone ? (
+        <PhoneCapture purpose="patient_code" onScan={scanned} onCancel={() => setViaPhone(false)} />
+      ) : (
+        <>
+          <ConsentLookup key={started?.request_id ?? "nic"} purpose="dispense" onApproved={approved} initial={started} />
+          {!started && (
+            <div><button type="button" className="ghost" onClick={() => setViaPhone(true)}>Or scan the code in the patient&apos;s app with your phone</button></div>
+          )}
+        </>
+      )}
       <details open={withoutOpen} onToggle={(e) => setWithoutOpen((e.target as HTMLDetailsElement).open)}>
         <summary>Continue without the patient&apos;s record</summary>
         <p className="muted small">
@@ -105,6 +126,40 @@ function NewPrescription() {
   const [busy, setBusy] = useState(false);
   const [samples, setSamples] = useState<{ name: string; description: string }[]>([]);
   const [sampleName, setSampleName] = useState("");
+  const [scan, setScan] = useState<Scan | null>(null);
+  const [photoByPhone, setPhotoByPhone] = useState(false);
+  const [startedRequest, setStartedRequest] = useState<ConsentRequest | null>(null);
+
+  // Opened from the incoming scans tray: ?scan=… (a photo) or ?consent_request=…&scan=… (a patient code).
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const scanId = params.get("scan");
+    const requestId = params.get("consent_request");
+    if (requestId) {
+      api<ConsentRequest>(`/consent/${requestId}`).then(setStartedRequest).catch(() => undefined);
+      if (scanId) postJson(`/scanning/scans/${scanId}/use`, {}).catch(() => undefined);
+    } else if (scanId) {
+      api<Scan[]>("/scanning/scans").then((tray) => {
+        const found = tray.find((t) => t.scan_id === scanId && t.kind === "prescription_image");
+        if (found) { setScan(found); setMode("image"); } else setError("That scan is no longer available.");
+      }).catch(() => undefined);
+    }
+  }, []);
+
+  // While this page holds a photo from the phone, it keeps checking in; if the page is closed without
+  // using it, the photo goes back to the tray.
+  useEffect(() => {
+    if (!scan?.session_id) return;
+    const timer = setInterval(() => api(`/scanning/sessions/${scan.session_id}`).catch(() => undefined), 5000);
+    return () => clearInterval(timer);
+  }, [scan?.session_id]);
+
+  const photoArrived = useCallback((arrived: Scan) => {
+    setPhotoByPhone(false);
+    setScan(arrived);
+    setFile(null);
+    setSampleName("");
+  }, []);
 
   useEffect(() => {
     api<{ name: string; description: string }[]>("/samples").then(setSamples).catch(() => undefined);
@@ -124,7 +179,7 @@ function NewPrescription() {
 
   const filledLines = lines.filter((l) => l.drug_name.trim());
   const patientReady = choice !== null && (choice.mode === "without" || choice.request.status === "approved");
-  const entryReady = mode === "image" ? Boolean(file) : filledLines.length > 0;
+  const entryReady = mode === "image" ? Boolean(file || scan) : filledLines.length > 0;
   const ready = patientReady && entryReady;
 
   function updateLine(index: number, key: keyof TypedLine, value: string) {
@@ -137,7 +192,8 @@ function NewPrescription() {
     const form = new FormData();
     if (choice?.mode === "consent") form.set("consent_request_id", choice.request.request_id);
     else if (choice?.mode === "without" && choice.label) form.set("patient_label", choice.label);
-    if (mode === "image" && file) form.set("image", file);
+    if (mode === "image" && scan) form.set("scan_id", scan.scan_id);
+    else if (mode === "image" && file) form.set("image", file);
     else form.set("items", JSON.stringify(filledLines));
     try {
       const created = await postForm<{ prescription_id: string }>("/prescriptions", form);
@@ -156,7 +212,7 @@ function NewPrescription() {
       </div>
       {error && <div className="notice error" role="alert">{error}</div>}
 
-      <PatientStep choice={choice} onChoice={setChoice} />
+      <PatientStep choice={choice} onChoice={setChoice} initial={startedRequest} />
 
       <div className="card stack">
         <div className="tabs" role="tablist" aria-label="How to enter the prescription" style={{ marginBottom: 0 }}>
@@ -164,10 +220,32 @@ function NewPrescription() {
           <button type="button" role="tab" aria-selected={mode === "typed"} className={mode === "typed" ? "active" : ""} onClick={() => setMode("typed")}>Type it in</button>
         </div>
 
-        {mode === "image" ? (
+        {mode === "image" && (photoByPhone || scan) ? (
           <div className="stack">
+            {photoByPhone && <PhoneCapture purpose="prescription_image" onScan={photoArrived} onCancel={() => setPhotoByPhone(false)} />}
+            {scan && (
+              <>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img className="scan-preview" src={`/api/scanning/scans/${scan.scan_id}/image`} alt="Prescription photo from your phone" />
+                <p className="muted small" style={{ margin: 0 }}>Photo from {scan.member_name ?? "your phone"}, {formatTime(scan.created_at)}.</p>
+                <QualityNote scan={scan} />
+                <div><button type="button" className="ghost" onClick={() => {
+                  postJson(`/scanning/scans/${scan.scan_id}/discard`, {}).catch(() => undefined);
+                  setScan(null);
+                }}>Use a different photo</button></div>
+              </>
+            )}
+            {meta?.extractor !== "mock" && (
+              <div className="notice warn">
+                The photo will be sent to an external AI service ({meta?.extractor}) to be read. Use synthetic prescriptions only, never a real patient&apos;s.
+              </div>
+            )}
+          </div>
+        ) : mode === "image" ? (
+          <div className="stack">
+            <div><button type="button" onClick={() => setPhotoByPhone(true)}>Take the photo with your phone</button></div>
             <div>
-              <label htmlFor="image">Prescription image (PNG, JPEG or WebP, up to 12 MB)</label>
+              <label htmlFor="image">Or upload a prescription image (PNG, JPEG or WebP, up to 12 MB)</label>
               <input id="image" type="file" accept="image/png,image/jpeg,image/webp" onChange={(e) => { setSampleName(""); setFile(e.target.files?.[0] ?? null); }} />
             </div>
             {samples.length > 0 && (

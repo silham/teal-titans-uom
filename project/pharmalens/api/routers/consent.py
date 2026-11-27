@@ -68,6 +68,20 @@ async def _approved_reply(request: Request, row: dict) -> dict[str, Any]:
             "patient": {"patient_id": patient["patient_id"], "name": patient["name"]} if patient else None}
 
 
+def check_requester(principal: Principal, purpose: str) -> None:
+    """Who may ask: a doctor for a consultation; a pharmacy to dispense; clinicians need a verified registration."""
+    if purpose == "consult" and "doctor" not in principal.roles:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Only a doctor can ask for access for a consultation.")
+    clinical_roles = {"pharmacist", "doctor"} & set(principal.roles)
+    clinician_only = bool(clinical_roles) and "staff" not in principal.roles
+    needs = {"doctor"} if purpose == "consult" else (clinical_roles if clinician_only else set())
+    if needs and not any(principal.licensed_for(role) for role in needs):
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Your professional registration has not been verified yet, "
+                                                       "so you cannot ask for access to patient records.")
+    if purpose == "dispense" and principal.organisation_kind != "pharmacy":
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Only a pharmacy can ask for access to dispense.")
+
+
 @router.post("", status_code=status.HTTP_201_CREATED)
 async def create_request(body: ConsentRequestBody, request: Request,
                          principal: Principal = Depends(requester)) -> dict[str, Any]:
@@ -76,16 +90,7 @@ async def create_request(body: ConsentRequestBody, request: Request,
         nic_hash = security.nic_hash(settings.nic_hash_key, body.nic)
     except security.InvalidNic as exc:
         raise HTTPException(422, str(exc)) from exc
-    if body.purpose == "consult" and "doctor" not in principal.roles:
-        raise HTTPException(status.HTTP_403_FORBIDDEN, "Only a doctor can ask for access for a consultation.")
-    clinical_roles = {"pharmacist", "doctor"} & set(principal.roles)
-    clinician_only = bool(clinical_roles) and "staff" not in principal.roles
-    needs = {"doctor"} if body.purpose == "consult" else (clinical_roles if clinician_only else set())
-    if needs and not any(principal.licensed_for(role) for role in needs):
-        raise HTTPException(status.HTTP_403_FORBIDDEN, "Your professional registration has not been verified yet, "
-                                                       "so you cannot ask for access to patient records.")
-    if body.purpose == "dispense" and principal.organisation_kind != "pharmacy":
-        raise HTTPException(status.HTTP_403_FORBIDDEN, "Only a pharmacy can ask for access to dispense.")
+    check_requester(principal, body.purpose)
     scope = body.scope or access.DISPENSE_SCOPE
     if not scope or not set(scope) <= set(access.SCOPES):
         raise HTTPException(422, f"Scope must be a selection of: {', '.join(access.SCOPES)}.")
@@ -93,7 +98,15 @@ async def create_request(body: ConsentRequestBody, request: Request,
     hours = body.duration_hours or (settings.dispense_grant_hours if body.purpose == "dispense" else 24 * 30)
     if hours > limit:
         raise HTTPException(422, f"Access for {body.purpose} can last at most {limit} hours.")
+    patient = await repo.find_patient_by_nic_hash(state.db, nic_hash)
+    return await open_consent_request(request, principal, nic_hash=nic_hash, patient=patient, purpose=body.purpose,
+                                      scope=scope, hours=hours)
 
+
+async def open_consent_request(request: Request, principal: Principal, *, nic_hash: str, patient: dict | None,
+                               purpose: str, scope: list[str], hours: int, started_via: str = "nic") -> dict[str, Any]:
+    """Rate limits, the request, its code, and asking the patient. Shared by a typed NIC and a scanned patient code."""
+    state, settings = app_state(request), app_state(request).settings
     if await consent_store.count_recent_requests(state.db, requested_by=principal.account_id) \
             >= settings.consent_requests_per_member_hour or \
             await consent_store.count_recent_requests(state.db, organisation_id=principal.organisation_id) \
@@ -110,21 +123,20 @@ async def create_request(body: ConsentRequestBody, request: Request,
                             "Too many access requests for this NIC today. Try again tomorrow, or continue "
                             "without the patient's record.")
 
-    patient = await repo.find_patient_by_nic_hash(state.db, nic_hash)
     patient_id = patient["patient_id"] if patient else None
     request_id = security.new_id("cr")
     # Every request gets a code, matched or not, so both paths do the same work.
     challenge_id, code = await issue_code(request, "consent", request_id, minutes=settings.consent_request_minutes)
     await consent_store.create_request(
         state.db, request_id=request_id, organisation_id=principal.organisation_id, requested_by=principal.account_id,
-        patient_id=patient_id, nic_hash=nic_hash, purpose=body.purpose, scope=scope, duration_hours=hours,
-        otp_challenge_id=challenge_id, minutes=settings.consent_request_minutes)
+        patient_id=patient_id, nic_hash=nic_hash, purpose=purpose, scope=scope, duration_hours=hours,
+        otp_challenge_id=challenge_id, minutes=settings.consent_request_minutes, started_via=started_via)
     await audit(request, principal, "consent.requested", patient_id=patient_id,
-                after={"request_id": request_id, "purpose": body.purpose, "scope": scope, "hours": hours,
-                       "matched": patient_id is not None})
+                after={"request_id": request_id, "purpose": purpose, "scope": scope, "hours": hours,
+                       "matched": patient_id is not None, "via": started_via})
 
     if patient_id is not None:
-        existing = await consent_store.live_grant(state.db, patient_id, principal.organisation_id, body.purpose)
+        existing = await consent_store.live_grant(state.db, patient_id, principal.organisation_id, purpose)
         if existing is not None and set(scope) <= set(existing["scope"]):
             # Consent already in force (e.g. a standing grant): nothing to ask.
             await consent_store.set_request_outcome(state.db, request_id, "approved", via="existing_grant",
@@ -138,7 +150,7 @@ async def create_request(body: ConsentRequestBody, request: Request,
             state.notifier.email(
                 patient["email"], f"{principal.organisation_name} is asking to see your health record",
                 f"{principal.organisation_name} ({principal.display_name}) is asking to see your "
-                f"{describe_scope(scope)} for {PURPOSE_LABEL[body.purpose]}, for {hours} hours.\n\n"
+                f"{describe_scope(scope)} for {PURPOSE_LABEL[purpose]}, for {hours} hours.\n\n"
                 f"If you agree, tell them this code: {code}\n"
                 f"Or approve it in the PharmaLens app. The code expires in {settings.consent_request_minutes} minutes.\n\n"
                 "If you are not at this pharmacy or clinic right now, do not share the code, and tell us.")

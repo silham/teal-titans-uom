@@ -22,6 +22,7 @@ from ...extraction.image import ImageError, prepare_image
 from ...graph.payloads import OVERRIDE_REASONS, ConfirmationPayload, DecisionPayload, validate_decision
 from ...store import consent as consent_store
 from ...store import repo
+from ...store import scanner as scanner_store
 from ...store.seed import DEMO_ORGANISATIONS
 from ..auth import Principal, current_principal, require_member
 
@@ -166,6 +167,7 @@ async def create_prescription(
     patient_label: str | None = Form(None, max_length=120, description="How staff refer to an unidentified patient"),
     items: str | None = Form(None, description="JSON list of typed medication lines"),
     image: UploadFile | None = File(None),
+    scan_id: str | None = Form(None, description="A prescription photo sent from a paired scanner phone"),
     user: User = Depends(any_role),
 ) -> dict[str, Any]:
     """Start a review from an image upload or from typed lines (exactly one of the two).
@@ -174,8 +176,13 @@ async def create_prescription(
     so missing allergy and medicine information becomes "requires review"."""
     app = _state(request)
     patient_id, grant_id = await _resolve_patient(app, user, patient_id, consent_request_id)
-    if (image is None) == (items is None):
-        raise HTTPException(422, "Send either an image or typed lines.")
+    if [image is not None, items is not None, scan_id is not None].count(True) != 1:
+        raise HTTPException(422, "Send an image, a scan from your phone, or typed lines.")
+    scan = None
+    if scan_id is not None:
+        scan = await scanner_store.get_scan(app.db, scan_id, user.organisation_id)
+        if scan is None or scan["kind"] != "prescription_image" or not scan["usable"]:
+            raise HTTPException(status.HTTP_404_NOT_FOUND, "That scan is not available. It may have been used or expired.")
 
     prescription_id = _new_prescription_id()
     initial: dict[str, Any] = {"prescription_id": prescription_id, "patient_id": patient_id, "trace": [],
@@ -184,7 +191,8 @@ async def create_prescription(
     owner = {"organisation_id": user.organisation_id, "consent_grant_id": grant_id,
              "patient_label": (patient_label or "").strip() or None}
 
-    if image is not None:
+    if image is not None or scan is not None:
+        # A phone's photo is read by the same provider, under the same daily limit, as an upload.
         try:
             provider = get_provider(app.settings)
         except ProviderError as exc:
@@ -197,19 +205,29 @@ async def create_prescription(
                     status.HTTP_429_TOO_MANY_REQUESTS,
                     f"Today's limit of {cap} automatic readings has been reached. Type the prescription in instead.",
                 )
-        try:
-            prepared = prepare_image(await image.read(), app.settings.extraction_max_edge)
-        except ImageError as exc:
-            raise HTTPException(422, str(exc)) from exc
         upload_dir: Path = app.settings.upload_dir
         upload_dir.mkdir(parents=True, exist_ok=True)
-        extension = "png" if prepared.media_type == "image/png" else "jpg"
-        path = upload_dir / f"{prescription_id}.{extension}"
-        path.write_bytes(prepared.data)
+        if scan is not None:
+            # The phone's photo was checked and resized when it arrived; claim it so it is used once.
+            if await scanner_store.finish_scan(app.db, scan["scan_id"], user.organisation_id, "used") is None:
+                raise HTTPException(status.HTTP_409_CONFLICT, "That scan was just used or discarded.")
+            source = Path(scan["image_path"])
+            path = upload_dir / f"{prescription_id}{source.suffix}"
+            source.replace(path)
+            media_type, width, height = scan["image_media_type"], scan["image_width"], scan["image_height"]
+        else:
+            try:
+                prepared = prepare_image(await image.read(), app.settings.extraction_max_edge)
+            except ImageError as exc:
+                raise HTTPException(422, str(exc)) from exc
+            extension = "png" if prepared.media_type == "image/png" else "jpg"
+            path = upload_dir / f"{prescription_id}.{extension}"
+            path.write_bytes(prepared.data)
+            media_type, width, height = prepared.media_type, prepared.width, prepared.height
         await repo.create_prescription(
             app.db, prescription_id=prescription_id, patient_id=patient_id, entry_mode="image", **owner,
             created_by=user.account_id, extractor=provider.name, image_path=str(path),
-            image_media_type=prepared.media_type, image_width=prepared.width, image_height=prepared.height,
+            image_media_type=media_type, image_width=width, image_height=height,
         )
         initial["entry_mode"] = "image"
     else:
@@ -234,7 +252,7 @@ async def create_prescription(
                    prescription_id=prescription_id, organisation_id=user.organisation_id, patient_id=patient_id,
                    consent_grant_id=grant_id,
                    after={"patient_id": patient_id, "entry_mode": initial["entry_mode"],
-                          "patient_identified": patient_id is not None},
+                          "patient_identified": patient_id is not None, "from_scan": scan_id},
                    kb_version=app.kb.version),
     )
     app.runner.start(prescription_id, initial)

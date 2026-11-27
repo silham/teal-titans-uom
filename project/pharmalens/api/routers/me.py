@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from datetime import datetime, timedelta, timezone
 from typing import Any, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Request, status
@@ -10,6 +11,7 @@ from pydantic import BaseModel, Field
 from ... import access, security
 from ...store import consent as consent_store
 from ...store import devices as device_store
+from ...store import scanner as scanner_store
 from ...store import repo
 from .. import schemas
 from ..auth import Principal, require_patient
@@ -154,6 +156,19 @@ async def deny(request_id: str, request: Request, principal: Principal = Depends
     await audit(request, principal, "consent.denied", patient_id=principal.patient_id,
                 organisation_id=row["organisation_id"], after={"request_id": request_id})
     return {"status": "denied"}
+
+
+@router.post("/consent/share-code", response_model=schemas.ShareCode)
+async def share_code(request: Request, principal: Principal = Depends(require_patient)) -> dict[str, Any]:
+    """A one-time code to show at the pharmacy instead of saying your NIC. The pharmacy's scan only asks for
+    access; you still allow or decline it here. A new code ends the previous one."""
+    state = app_state(request)
+    code = security.new_token()
+    await scanner_store.create_share_code(state.db, code_hash=security.token_hash(code), patient_id=principal.patient_id,
+                                          minutes=state.settings.share_code_minutes)
+    await audit(request, principal, "consent.share_code_created", patient_id=principal.patient_id)
+    return {"code": code, "qr": f"pharmalens:consent:{code}",
+            "expires_at": datetime.now(timezone.utc) + timedelta(minutes=state.settings.share_code_minutes)}
 
 
 @router.get("/consent/grants", response_model=list[schemas.Grant])

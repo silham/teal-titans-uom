@@ -131,3 +131,21 @@ export interface Meta {
   rule_counts: { drugs: number; interactions: number; allergy_classes: number; duplicates: number };
   demo_organisation?: boolean;
 }
+
+/** A scan sent from a paired scanner phone. */
+export interface Scan {
+  scan_id: string; kind: "prescription_image" | "patient_code"; created_at: string; expires_at: string;
+  quality: { sharpness?: number; glare?: number; brightness?: number; warnings?: string[] } | null;
+  consent_request_id: string | null; member_name?: string | null; has_image: boolean;
+  /** Delivered to a page that closed without using it. */
+  returned?: boolean;
+  session_id?: string | null;
+}
+export interface CaptureSession {
+  session_id: string; purpose: "prescription_image" | "patient_code"; expires_at: string;
+  status: "open" | "filled" | "cancelled" | "expired"; scan?: Scan | null;
+}
+export interface ScannerPhone {
+  device_id: string; account_id: string; member_name: string; platform: "ios" | "android"; label: string | null;
+  created_at: string; last_seen_at: string;
+}

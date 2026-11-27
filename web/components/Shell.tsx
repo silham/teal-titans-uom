@@ -30,6 +30,7 @@ function linksFor(user: User): { href: string; label: string }[] {
   return [
     ...(verified && pharmacy ? [{ href: "/", label: "Queue" }, { href: "/new", label: "New prescription" }] : []),
     ...(verified ? [{ href: "/records", label: "Patients" }] : []),
+    ...(verified && pharmacy && (user.roles.includes("staff") || user.roles.includes("pharmacist")) ? [{ href: "/phones", label: "Phones" }] : []),
     ...(user.roles.includes("owner") ? [{ href: "/team", label: "Team" }] : []),
     ...(verified && pharmacy && user.roles.includes("pharmacist") ? [{ href: "/audit", label: "Audit log" }] : []),
   ];
@@ -43,7 +44,7 @@ function homeFor(user: User): string {
 }
 
 // Pages that only a pharmacy uses; a clinic is sent to its patients instead.
-const PHARMACY_ONLY = new Set(["/", "/new", "/audit"]);
+const PHARMACY_ONLY = new Set(["/", "/new", "/audit", "/phones"]);
 
 const ORG_NOTICE: Record<string, string> = {
   pending: "Your organisation is waiting for a PharmaLens administrator to check its licence. You can add your team meanwhile; patient records stay closed until it is verified.",

@@ -11,6 +11,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:integration_test/integration_test.dart';
 import 'package:patient/main.dart' as app;
+import 'package:pharmalens_flutter/pharmalens_flutter.dart' show apiBaseUrl;
 
 const email = String.fromEnvironment('E2E_EMAIL');
 const password = String.fromEnvironment('E2E_PASSWORD');
@@ -18,7 +19,7 @@ const nic = String.fromEnvironment('E2E_NIC');
 
 /// The demo clinic asks for access, as a doctor would from the web.
 Future<void> clinicAsksForAccess() async {
-  final api = app.apiBaseUrl();
+  final api = apiBaseUrl();
   final login = await http.post(api.resolve('/api/auth/login'), headers: {'content-type': 'application/json'},
       body: jsonEncode({'identifier': 'doctor', 'password': 'doctor'}));
   expect(login.statusCode, 200, reason: login.body);

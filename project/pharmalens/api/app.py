@@ -17,7 +17,7 @@ from ..notify import Notifier, get_email_sender, get_push_sender
 from ..store import repo
 from ..store.db import Database
 from ..store.seed import seed
-from .routers import admin, auth, consent, me, organisations, prescriptions, records
+from .routers import admin, auth, consent, me, organisations, prescriptions, records, scanner, scanning
 
 log = logging.getLogger("pharmalens")
 
@@ -61,11 +61,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app = FastAPI(
         title="PharmaLens API",
         description="Pharmacist-in-the-loop prescription safety assistant. Prototype; synthetic data only.",
-        version="0.4.0",
+        version="0.5.0",
         lifespan=lifespan,
     )
     app.state.ready = False
-    for module in (auth, prescriptions, consent, organisations, admin, me, records):
+    for module in (auth, prescriptions, consent, organisations, admin, me, records, scanning, scanner):
         app.include_router(module.router)
 
     @app.get("/healthz", include_in_schema=False)

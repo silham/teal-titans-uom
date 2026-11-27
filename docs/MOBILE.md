@@ -1,12 +1,13 @@
 # PharmaLens mobile apps
 
-**Status:** phase 3 of the commercial plan. The patient app runs on iOS (tested on the simulator); Android is set up but has not been built. Synthetic data only.
+**Status:** phases 3 and 3b of the commercial plan. Both apps run on iOS (tested on the simulator); Android is set up but has not been built. Synthetic data only.
 
 ```
 mobile/
-  packages/pharmalens_api/   Dart client for the PharmaLens API, shared by both apps
-  apps/patient/              Flutter patient app (app id lk.pharmalens.patient, a placeholder)
-  apps/pharmacy_scanner/     Phase 3b: the pharmacy's scanning app, using the same client
+  packages/pharmalens_api/      Dart client for the PharmaLens API, shared by both apps
+  packages/pharmalens_flutter/  Secure token storage, API address and theme, shared by both apps
+  apps/patient/                 Patient app (app id lk.pharmalens.patient, a placeholder)
+  apps/pharmacy_scanner/        Pharmacy scanner app (app id lk.pharmalens.scanner, a placeholder)
 ```
 
 ## What the patient app does
@@ -22,7 +23,42 @@ mobile/
 - **Access:** who can see your record now, with **Stop**. A history lists every view, change and request.
 - **Account:** your details and **Sign out on this phone**.
 
+- **Show my code:** a one-time QR code to show at the pharmacy instead of saying the NIC. It lasts 5 minutes, works once, and a new code ends the old one. Scanning it only *asks*: the request appears in the app to allow or decline, and the code screen closes so it can be answered.
+
 **Not in this phase:** medication reminders, dependants' records, and prescription QR codes (phase 4).
+
+## The pharmacy scanner app
+
+Counter staff photograph prescriptions and scan patients' codes with a phone. The scans appear on their screen in the web app.
+
+**Pairing.**
+- On the web, under **Phones**, a member chooses "Show a pairing code". The QR code also shows the code as text, so it can be typed.
+- The code works once, for 10 minutes. The app exchanges it at `POST /api/auth/pair`.
+- The phone is paired to that member, in that pharmacy. What it sends is recorded under their name.
+- The API address comes from the app's build, never from a scanned code.
+
+**A paired phone can only scan.**
+- Its tokens are their own type (`scanner`). Only `/api/scanner/*` accepts them, and those endpoints accept nothing else. A test checks that a scanner token gets exactly what an anonymous request gets everywhere else.
+- Refreshing keeps it a scanner token.
+- Every request rebuilds the member and checks that the phone is still paired. Unpairing on the web or in the app, removing the member, or suspending the account or pharmacy stops the phone at its next request.
+
+**From phone to screen.**
+- The web page opens a *capture session* ("Take the photo with your phone", or "scan the code in the patient's app") and checks in every 1.5 seconds while it waits.
+- The phone lists the pages waiting for its member and sends to the newest one.
+- A page that stops checking in for 15 seconds no longer counts as waiting. With no page waiting, a scan goes to **Incoming scans** on the queue. Unused scans, and their photos, are deleted after a day.
+
+**Photos.**
+- Before sending, the phone checks sharpness (variance of the Laplacian), glare (blown highlights on a page that is otherwise not white) and light. The pharmacist sees any warning.
+- The thresholds are set from the bundled synthetic prescriptions only, and need checking with real photos.
+- The server checks and resizes the photo as it does an upload.
+- A review started from a scan goes to the same prescription reader, under the same daily limit, as a web upload. With `EXTRACTOR_PROVIDER=openai`, the photo goes to OpenAI.
+
+**Patient codes.**
+- Scanning a patient's code starts an ordinary consent request, with the same limits, licence rules, audit, email and push as typing their NIC.
+- The patient still allows or declines it in the app. The phone is never told who the patient is.
+- E-prescription codes (`pharmalens:erx:`) are recognised and declined until phase 4.
+
+**Not done.** The live camera paths (taking a photo, scanning a QR code with the camera) have not run, because the simulator has no camera. Neither has decoding a code from the photo library. Automatic page-edge detection and cropping is not built: the photo is sent as taken.
 
 ## Running it
 
@@ -83,7 +119,9 @@ Until then the app checks for requests every 5 seconds while it is open, and the
 |---|---|
 | API (includes the OpenAPI check and phone registration) | `make test` |
 | Dart client: contract, "not known" versus "none", token refresh | `cd mobile/packages/pharmalens_api && dart test` |
-| App screens against a fake API | `cd mobile/apps/patient && flutter test` |
+| App screens against a fake API | `cd mobile/apps/patient && flutter test`, and the same in `mobile/apps/pharmacy_scanner` (also the photo checks) |
 | The real app on a simulator against the local API | `flutter drive --driver=test_driver/integration_test.dart --target=integration_test/app_test.dart --dart-define=E2E_EMAIL=… --dart-define=E2E_PASSWORD=… --dart-define=E2E_NIC=…` with a verified test patient |
 
-The simulator test writes record entries, which cannot be deleted. Run it only against a development database you can restore.
+The scanner app has its own simulator test (`mobile/apps/pharmacy_scanner/integration_test/app_test.dart`). It needs the demo accounts and should run with `EXTRACTOR_PROVIDER=mock`.
+
+The simulator tests write record entries and consent, which cannot be deleted. Run them only against a development database you can restore.

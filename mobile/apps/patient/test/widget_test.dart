@@ -42,6 +42,9 @@ class FakeApi {
           'entries': entries, 'dispensed': <Object>[], 'nic_masked': '••••••••7650',
           'account': {'account_id': 'acc', 'display_name': 'Ruwan', 'email': 'r@example.test', 'kind': 'patient'},
         });
+      case '/api/me/consent/share-code':
+        return _json({'code': 'abc', 'qr': 'pharmalens:consent:abc',
+            'expires_at': DateTime.now().toUtc().add(const Duration(minutes: 5)).toIso8601String()});
       case '/api/me/consent/grants':
       case '/api/me/access-log':
         return _json(<Object>[]);
@@ -111,6 +114,26 @@ void main() {
     await signIn(tester);
     expect(find.text('Check your email'), findsOneWidget);
     expect(api.calls, contains('POST /api/auth/resend-verification'));
+    state.dispose();
+  });
+
+  testWidgets('showing my code: a QR that closes once the pharmacy has asked', (tester) async {
+    final api = FakeApi();
+    final state = await pumpApp(tester, api);
+    await signIn(tester);
+    await tester.tap(find.text('Show my code at the pharmacy'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('share-qr')), findsOneWidget);
+    expect(find.textContaining('Expires in 4:'), findsOneWidget);
+    api.pending = [{
+      'request_id': 'cr_9', 'purpose': 'dispense', 'scope': ['allergies'], 'duration_hours': 24,
+      'created_at': '2026-11-27T01:00:00Z', 'expires_at': '2026-11-27T01:15:00Z',
+      'organisation_name': 'Demo Pharmacy', 'organisation_kind': 'pharmacy', 'requester_name': 'Counter staff',
+    }];
+    await state.refreshPending();
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('share-qr')), findsNothing);
+    expect(find.text('Demo Pharmacy is asking to see your record'), findsOneWidget);
     state.dispose();
   });
 }

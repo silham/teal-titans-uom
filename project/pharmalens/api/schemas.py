@@ -1,8 +1,9 @@
 """Response shapes of the endpoints the mobile apps use.
 
 These make the OpenAPI document (docs/openapi.json) a real contract: the Dart client in
-mobile/packages/pharmalens_api is generated from it, and tests/test_openapi.py fails when the
-document is out of date. A field not declared here is not sent, so add it here first.
+mobile/packages/pharmalens_api is checked against it (test/contract_test.dart), and
+tests/test_openapi.py fails when the document is out of date. A field not declared here is not
+sent, so add it here first.
 
 "Not known" (null) and "none" (an empty list) stay different all the way to the app.
 """
@@ -155,3 +156,40 @@ class Device(BaseModel):
     has_push: bool
     created_at: datetime
     last_seen_at: datetime
+
+
+# --- the pharmacy scanner app --------------------------------------------------------------
+
+class ScannerPairing(TokenPair):
+    """Scanner-only tokens for a newly paired phone."""
+    device_id: str
+    member_name: str
+    organisation_name: str | None = None
+
+
+class ScannerMe(BaseModel):
+    device_id: str
+    member_name: str
+    organisation_name: str
+    roles: list[str]
+
+
+class CaptureSessionRef(BaseModel):
+    """A web page waiting for this phone to scan something."""
+    session_id: str
+    purpose: Literal["prescription_image", "patient_code"]
+    created_at: datetime
+    expires_at: datetime
+
+
+class ScanSent(BaseModel):
+    scan_id: str
+    delivered: Literal["desk", "tray"]  # to the waiting web page, or to the pharmacy's incoming tray
+    message: str
+
+
+class ShareCode(BaseModel):
+    """A one-time code for the patient app to show as a QR code (`pharmalens:consent:<code>`)."""
+    code: str
+    qr: str
+    expires_at: datetime

@@ -413,6 +413,18 @@
             ],
             "description": "How staff refer to an unidentified patient",
             "title": "Patient Label"
+          },
+          "scan_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "A prescription photo sent from a paired scanner phone",
+            "title": "Scan Id"
           }
         },
         "title": "Body_create_prescription_api_prescriptions_post",
@@ -510,6 +522,43 @@
         "title": "Body_register_api_organisations_register_post",
         "type": "object"
       },
+      "Body_send_image_api_scanner_scans_image_post": {
+        "properties": {
+          "image": {
+            "contentMediaType": "application/octet-stream",
+            "title": "Image",
+            "type": "string"
+          },
+          "quality": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The phone's own checks, as JSON",
+            "title": "Quality"
+          },
+          "session_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Session Id"
+          }
+        },
+        "required": [
+          "image"
+        ],
+        "title": "Body_send_image_api_scanner_scans_image_post",
+        "type": "object"
+      },
       "Body_submit_licence_api_organisations_current_licence_post": {
         "properties": {
           "kind": {
@@ -544,6 +593,41 @@
           "number"
         ],
         "title": "Body_submit_licence_api_organisations_current_licence_post",
+        "type": "object"
+      },
+      "CaptureSessionRef": {
+        "description": "A web page waiting for this phone to scan something.",
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "expires_at": {
+            "format": "date-time",
+            "title": "Expires At",
+            "type": "string"
+          },
+          "purpose": {
+            "enum": [
+              "prescription_image",
+              "patient_code"
+            ],
+            "title": "Purpose",
+            "type": "string"
+          },
+          "session_id": {
+            "title": "Session Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "session_id",
+          "purpose",
+          "created_at",
+          "expires_at"
+        ],
+        "title": "CaptureSessionRef",
         "type": "object"
       },
       "CodeBody": {
@@ -1672,6 +1756,68 @@
         "title": "OwnEntry",
         "type": "object"
       },
+      "PairRequest": {
+        "properties": {
+          "code": {
+            "maxLength": 64,
+            "minLength": 16,
+            "title": "Code",
+            "type": "string"
+          },
+          "label": {
+            "anyOf": [
+              {
+                "maxLength": 80,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label"
+          },
+          "platform": {
+            "enum": [
+              "ios",
+              "android"
+            ],
+            "title": "Platform",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "platform"
+        ],
+        "title": "PairRequest",
+        "type": "object"
+      },
+      "PatientCodeBody": {
+        "properties": {
+          "code": {
+            "maxLength": 200,
+            "minLength": 10,
+            "title": "Code",
+            "type": "string"
+          },
+          "session_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Session Id"
+          }
+        },
+        "required": [
+          "code"
+        ],
+        "title": "PatientCodeBody",
+        "type": "object"
+      },
       "PatientContext": {
         "properties": {
           "active_medications": {
@@ -2020,6 +2166,167 @@
         "title": "Review",
         "type": "object"
       },
+      "ScanSent": {
+        "properties": {
+          "delivered": {
+            "enum": [
+              "desk",
+              "tray"
+            ],
+            "title": "Delivered",
+            "type": "string"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "scan_id": {
+            "title": "Scan Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "scan_id",
+          "delivered",
+          "message"
+        ],
+        "title": "ScanSent",
+        "type": "object"
+      },
+      "ScannerMe": {
+        "properties": {
+          "device_id": {
+            "title": "Device Id",
+            "type": "string"
+          },
+          "member_name": {
+            "title": "Member Name",
+            "type": "string"
+          },
+          "organisation_name": {
+            "title": "Organisation Name",
+            "type": "string"
+          },
+          "roles": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Roles",
+            "type": "array"
+          }
+        },
+        "required": [
+          "device_id",
+          "member_name",
+          "organisation_name",
+          "roles"
+        ],
+        "title": "ScannerMe",
+        "type": "object"
+      },
+      "ScannerPairing": {
+        "description": "Scanner-only tokens for a newly paired phone.",
+        "properties": {
+          "access_token": {
+            "title": "Access Token",
+            "type": "string"
+          },
+          "account": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Account"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "device_id": {
+            "title": "Device Id",
+            "type": "string"
+          },
+          "expires_in": {
+            "title": "Expires In",
+            "type": "integer"
+          },
+          "member_name": {
+            "title": "Member Name",
+            "type": "string"
+          },
+          "organisation_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Organisation Name"
+          },
+          "refresh_token": {
+            "title": "Refresh Token",
+            "type": "string"
+          },
+          "token_type": {
+            "const": "bearer",
+            "title": "Token Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "access_token",
+          "token_type",
+          "expires_in",
+          "refresh_token",
+          "device_id",
+          "member_name"
+        ],
+        "title": "ScannerPairing",
+        "type": "object"
+      },
+      "SessionBody": {
+        "properties": {
+          "purpose": {
+            "enum": [
+              "prescription_image",
+              "patient_code"
+            ],
+            "title": "Purpose",
+            "type": "string"
+          }
+        },
+        "required": [
+          "purpose"
+        ],
+        "title": "SessionBody",
+        "type": "object"
+      },
+      "ShareCode": {
+        "description": "A one-time code for the patient app to show as a QR code (`pharmalens:consent:<code>`).",
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "expires_at": {
+            "format": "date-time",
+            "title": "Expires At",
+            "type": "string"
+          },
+          "qr": {
+            "title": "Qr",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "qr",
+          "expires_at"
+        ],
+        "title": "ShareCode",
+        "type": "object"
+      },
       "StatusReply": {
         "properties": {
           "message": {
@@ -2244,7 +2551,7 @@
   "info": {
     "description": "Pharmacist-in-the-loop prescription safety assistant. Prototype; synthetic data only.",
     "title": "PharmaLens API",
-    "version": "0.4.0"
+    "version": "0.5.0"
   },
   "openapi": "3.1.0",
   "paths": {
@@ -3090,6 +3397,48 @@
         ]
       }
     },
+    "/api/auth/pair": {
+      "post": {
+        "description": "A scanner phone exchanges the one-time code shown on the web for scanner-only tokens.",
+        "operationId": "pair_scanner_api_auth_pair_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PairRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScannerPairing"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Pair Scanner",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
     "/api/auth/refresh": {
       "post": {
         "operationId": "refresh_api_auth_refresh_post",
@@ -3811,6 +4160,28 @@
           }
         },
         "summary": "Deny",
+        "tags": [
+          "patient"
+        ]
+      }
+    },
+    "/api/me/consent/share-code": {
+      "post": {
+        "description": "A one-time code to show at the pharmacy instead of saying your NIC. The pharmacy's scan only asks for\naccess; you still allow or decline it here. A new code ends the previous one.",
+        "operationId": "share_code_api_me_consent_share_code_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShareCode"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Share Code",
         "tags": [
           "patient"
         ]
@@ -5012,6 +5383,587 @@
         "summary": "Sample Image",
         "tags": [
           "prescriptions"
+        ]
+      }
+    },
+    "/api/scanner/me": {
+      "get": {
+        "operationId": "me_api_scanner_me_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScannerMe"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Me",
+        "tags": [
+          "scanner"
+        ]
+      }
+    },
+    "/api/scanner/scans/image": {
+      "post": {
+        "operationId": "send_image_api_scanner_scans_image_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_send_image_api_scanner_scans_image_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScanSent"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Send Image",
+        "tags": [
+          "scanner"
+        ]
+      }
+    },
+    "/api/scanner/scans/patient-code": {
+      "post": {
+        "description": "A patient's one-time code: starts an ordinary consent request, which the patient answers in their app.\nThe phone is never told who the patient is.",
+        "operationId": "send_patient_code_api_scanner_scans_patient_code_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PatientCodeBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScanSent"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Send Patient Code",
+        "tags": [
+          "scanner"
+        ]
+      }
+    },
+    "/api/scanner/sessions": {
+      "get": {
+        "description": "Pages at the desk waiting for this member's phone, newest first.",
+        "operationId": "waiting_sessions_api_scanner_sessions_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/CaptureSessionRef"
+                  },
+                  "title": "Response Waiting Sessions Api Scanner Sessions Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Waiting Sessions",
+        "tags": [
+          "scanner"
+        ]
+      }
+    },
+    "/api/scanner/unpair": {
+      "post": {
+        "operationId": "unpair_api_scanner_unpair_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "title": "Response Unpair Api Scanner Unpair Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Unpair",
+        "tags": [
+          "scanner"
+        ]
+      }
+    },
+    "/api/scanning/devices": {
+      "get": {
+        "description": "An owner sees every paired phone in the pharmacy; other members see their own.",
+        "operationId": "list_devices_api_scanning_devices_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "additionalProperties": true,
+                    "type": "object"
+                  },
+                  "title": "Response List Devices Api Scanning Devices Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List Devices",
+        "tags": [
+          "scanning"
+        ]
+      }
+    },
+    "/api/scanning/devices/{device_id}": {
+      "delete": {
+        "operationId": "unpair_device_api_scanning_devices__device_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "device_id",
+            "required": true,
+            "schema": {
+              "title": "Device Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Unpair Device Api Scanning Devices  Device Id  Delete",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Unpair Device",
+        "tags": [
+          "scanning"
+        ]
+      }
+    },
+    "/api/scanning/pairings": {
+      "post": {
+        "description": "A one-time code, shown as a QR code, that pairs one phone to this member in this pharmacy.",
+        "operationId": "start_pairing_api_scanning_pairings_post",
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Start Pairing Api Scanning Pairings Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Start Pairing",
+        "tags": [
+          "scanning"
+        ]
+      }
+    },
+    "/api/scanning/pairings/{pairing_id}": {
+      "get": {
+        "operationId": "pairing_status_api_scanning_pairings__pairing_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "pairing_id",
+            "required": true,
+            "schema": {
+              "title": "Pairing Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Pairing Status Api Scanning Pairings  Pairing Id  Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Pairing Status",
+        "tags": [
+          "scanning"
+        ]
+      }
+    },
+    "/api/scanning/scans": {
+      "get": {
+        "description": "Scans sent with no page waiting, newest first. Unused scans expire (and their images are deleted).",
+        "operationId": "tray_api_scanning_scans_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "additionalProperties": true,
+                    "type": "object"
+                  },
+                  "title": "Response Tray Api Scanning Scans Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Tray",
+        "tags": [
+          "scanning"
+        ]
+      }
+    },
+    "/api/scanning/scans/{scan_id}/discard": {
+      "post": {
+        "operationId": "discard_scan_api_scanning_scans__scan_id__discard_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "scan_id",
+            "required": true,
+            "schema": {
+              "title": "Scan Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Discard Scan Api Scanning Scans  Scan Id  Discard Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Discard Scan",
+        "tags": [
+          "scanning"
+        ]
+      }
+    },
+    "/api/scanning/scans/{scan_id}/image": {
+      "get": {
+        "operationId": "scan_image_api_scanning_scans__scan_id__image_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "scan_id",
+            "required": true,
+            "schema": {
+              "title": "Scan Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Scan Image",
+        "tags": [
+          "scanning"
+        ]
+      }
+    },
+    "/api/scanning/scans/{scan_id}/use": {
+      "post": {
+        "description": "Take a scanned patient code out of the tray once a page continues with its consent request.\n(A prescription photo is used by starting a review with it.)",
+        "operationId": "use_patient_code_scan_api_scanning_scans__scan_id__use_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "scan_id",
+            "required": true,
+            "schema": {
+              "title": "Scan Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Use Patient Code Scan Api Scanning Scans  Scan Id  Use Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Use Patient Code Scan",
+        "tags": [
+          "scanning"
+        ]
+      }
+    },
+    "/api/scanning/sessions": {
+      "post": {
+        "operationId": "open_session_api_scanning_sessions_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SessionBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Open Session Api Scanning Sessions Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Open Session",
+        "tags": [
+          "scanning"
+        ]
+      }
+    },
+    "/api/scanning/sessions/{session_id}": {
+      "get": {
+        "operationId": "session_status_api_scanning_sessions__session_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "title": "Session Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Session Status Api Scanning Sessions  Session Id  Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Session Status",
+        "tags": [
+          "scanning"
+        ]
+      }
+    },
+    "/api/scanning/sessions/{session_id}/cancel": {
+      "post": {
+        "operationId": "cancel_session_api_scanning_sessions__session_id__cancel_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "title": "Session Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Cancel Session Api Scanning Sessions  Session Id  Cancel Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Cancel Session",
+        "tags": [
+          "scanning"
         ]
       }
     }

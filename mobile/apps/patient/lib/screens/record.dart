@@ -3,7 +3,7 @@ import 'package:pharmalens_api/pharmalens_api.dart';
 
 import '../app_state.dart';
 import '../labels.dart';
-import '../theme.dart';
+import 'package:pharmalens_flutter/pharmalens_flutter.dart';
 import 'home.dart';
 
 /// The patient's record: each entry with who added it, and what they can do about it.

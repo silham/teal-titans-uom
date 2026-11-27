@@ -11,6 +11,7 @@ from pydantic import BaseModel, Field, model_validator
 from ... import security
 from ...contracts.patient import PatientContext
 from ...store import identity, repo
+from ...store import scanner as scanner_store
 from ..auth import (
     COOKIE_NAME,
     AttemptLimiter,
@@ -20,6 +21,7 @@ from ..auth import (
     issue_token,
     load_principal,
     password_problem,
+    scanner_member,
     verify_password,
 )
 from .. import schemas
@@ -152,14 +154,16 @@ async def switch_organisation(body: SwitchOrganisation, request: Request, respon
 # --- mobile tokens --------------------------------------------------------------------
 
 async def _token_pair(request: Request, account_id: str, organisation_id: str | None,
-                      family_id: str | None = None) -> dict[str, Any]:
+                      family_id: str | None = None, *, scanner_device: str | None = None) -> dict[str, Any]:
+    """An access token and a single-use refresh token. A scanner phone's pair stays a scanner pair on refresh."""
     settings = app_state(request).settings
-    access_token = issue_token(account_id, organisation_id, settings.session_secret, typ="access",
-                               lifetime=timedelta(minutes=settings.access_token_minutes))
+    typ = "scanner" if scanner_device else "access"
+    access_token = issue_token(account_id, organisation_id, settings.session_secret, typ=typ,
+                               lifetime=timedelta(minutes=settings.access_token_minutes), device_id=scanner_device)
     refresh = security.new_token()
     await identity.store_refresh_token(app_state(request).db, security.token_hash(refresh),
                                        family_id or security.new_id("fam"), account_id, organisation_id,
-                                       settings.refresh_token_days)
+                                       settings.refresh_token_days, token_type=typ, device_id=scanner_device)
     return {"access_token": access_token, "token_type": "bearer", "expires_in": settings.access_token_minutes * 60,
             "refresh_token": refresh}
 
@@ -193,7 +197,37 @@ async def refresh(body: RefreshRequest, request: Request) -> dict[str, Any]:
     account = await identity.get_account(db, row["account_id"])
     if account is None or account["status"] != "active":
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Sign in again.")
+    if row["token_type"] == "scanner":
+        # Still paired, and the member can still scan for this pharmacy.
+        await scanner_member(request, row["account_id"], row["organisation_id"], row["device_id"])
+        return await _token_pair(request, row["account_id"], row["organisation_id"], row["family_id"],
+                                 scanner_device=row["device_id"])
     return await _token_pair(request, row["account_id"], row["organisation_id"], row["family_id"])
+
+
+class PairRequest(BaseModel):
+    code: str = Field(min_length=16, max_length=64)
+    platform: Literal["ios", "android"]
+    label: str | None = Field(default=None, max_length=80)
+
+
+@router.post("/pair", response_model=schemas.ScannerPairing)
+async def pair_scanner(body: PairRequest, request: Request) -> dict[str, Any]:
+    """A scanner phone exchanges the one-time code shown on the web for scanner-only tokens."""
+    state = app_state(request)
+    code = body.code.strip().removeprefix("pharmalens-pair:")
+    device_id = security.new_id("dev")
+    claimed = await scanner_store.claim_pairing(state.db, security.token_hash(code), device_id=device_id,
+                                                platform=body.platform, label=body.label)
+    if claimed is None:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST,
+                            "This pairing code is not valid. It may have expired or been used; make a new one on the web.")
+    scanner = await scanner_member(request, claimed["account_id"], claimed["organisation_id"], device_id)
+    await audit(request, scanner.actor, "device.paired", organisation_id=claimed["organisation_id"],
+                entity=f"device:{device_id}", after={"platform": body.platform, "label": body.label})
+    return {**await _token_pair(request, claimed["account_id"], claimed["organisation_id"], scanner_device=device_id),
+            "device_id": device_id, "member_name": scanner.member.display_name,
+            "organisation_name": scanner.member.organisation_name}
 
 
 @router.post("/revoke", response_model=schemas.Ok)
