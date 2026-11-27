@@ -90,6 +90,15 @@ async def find_patient_by_nic_hash(db: Database, nic_hash: str) -> dict | None:
     )
 
 
+async def find_patient_for_consent(db: Database, patient_id: str) -> dict | None:
+    """The identity columns `find_patient_by_nic_hash` returns, plus the NIC hash, for a known patient."""
+    return await db.fetch_one(
+        """SELECT p.patient_id, p.name, p.account_id, p.nic_hash, a.email, a.status AS account_status
+           FROM patients p LEFT JOIN accounts a USING (account_id) WHERE p.patient_id = %s""",
+        (patient_id,),
+    )
+
+
 async def get_patient_identity(db: Database, patient_id: str) -> dict | None:
     return await db.fetch_one(
         """SELECT p.patient_id, p.name, p.account_id, p.nic_encrypted, a.email, a.status AS account_status

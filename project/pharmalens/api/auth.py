@@ -22,6 +22,7 @@ from fastapi import Depends, HTTPException, Request, status
 from pydantic import BaseModel
 
 from ..store import identity, repo
+from ..store import scanner as scanner_store
 
 COOKIE_NAME = "pl_session"
 _SCRYPT = {"n": 2**14, "r": 8, "p": 1, "dklen": 32}
@@ -118,12 +119,12 @@ class Principal(BaseModel):
 # --- tokens -----------------------------------------------------------------------
 
 def issue_token(account_id: str, organisation_id: str | None, secret: str, *, typ: str,
-                lifetime: timedelta) -> str:
+                lifetime: timedelta, device_id: str | None = None) -> str:
     now = datetime.now(timezone.utc)
-    return jwt.encode(
-        {"sub": account_id, "org": organisation_id, "typ": typ, "iat": now, "exp": now + lifetime},
-        secret, algorithm="HS256",
-    )
+    claims = {"sub": account_id, "org": organisation_id, "typ": typ, "iat": now, "exp": now + lifetime}
+    if device_id:
+        claims["dev"] = device_id
+    return jwt.encode(claims, secret, algorithm="HS256")
 
 
 def _bearer(request: Request) -> str | None:
@@ -244,3 +245,45 @@ class AttemptLimiter:
 
     def clear(self, key: str) -> None:
         self._failures.pop(key, None)
+
+
+# --- scanner phones -------------------------------------------------------------------
+#
+# A paired phone gets tokens of their own type ("scanner"), so every other route, which only accepts
+# "session" and "access", refuses them without a list to keep up to date. Each request rebuilds the
+# member and checks the phone is still paired, so unpairing, removal or suspension apply at once.
+
+SCANNER_ROLES = ("staff", "pharmacist")
+
+
+class ScannerPrincipal(BaseModel):
+    member: Principal
+    device_id: str
+
+    @property
+    def actor(self) -> dict[str, str]:
+        return {**self.member.actor, "device_id": self.device_id}
+
+
+async def scanner_member(request: Request, account_id: str, organisation_id: str | None, device_id: str) -> ScannerPrincipal:
+    device = await scanner_store.live_scanner_device(request.app.state.db, device_id)
+    if device is None or device["account_id"] != account_id or device["organisation_id"] != organisation_id:
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "This phone is no longer paired. Pair it again from the web.")
+    member = await load_principal(request, account_id, organisation_id)
+    if (member.organisation_id != organisation_id or not member.can_work or member.organisation_kind != "pharmacy"
+            or not set(SCANNER_ROLES) & set(member.roles)):
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "This phone's member can no longer scan for this pharmacy.")
+    return ScannerPrincipal(member=member, device_id=device_id)
+
+
+async def current_scanner(request: Request) -> ScannerPrincipal:
+    token = _bearer(request)
+    if not token:
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Pair this phone first.")
+    try:
+        claims = jwt.decode(token, request.app.state.settings.session_secret, algorithms=["HS256"])
+    except jwt.PyJWTError as exc:
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Your session has expired.") from exc
+    if claims.get("typ") != "scanner" or not claims.get("dev"):
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "This is for paired scanner phones.")
+    return await scanner_member(request, claims["sub"], claims.get("org"), claims["dev"])

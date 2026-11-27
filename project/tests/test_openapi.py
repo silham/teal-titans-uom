@@ -13,8 +13,8 @@ COMMITTED = Path(__file__).resolve().parents[2] / "docs" / "openapi.json"
 def test_the_committed_openapi_document_is_current():
     assert COMMITTED.exists(), "run: python -m pharmalens.api.openapi_export docs/openapi.json"
     assert COMMITTED.read_text(encoding="utf-8") == render(), (
-        "The API changed but docs/openapi.json did not. Run `make openapi`, then regenerate the Dart client "
-        "with mobile/tool/generate_api.sh.")
+        "The API changed but docs/openapi.json did not. Run `make openapi`, then run the Dart contract test "
+        "(mobile/packages/pharmalens_api: dart test) and update the client if it fails.")
 
 
 def test_the_patient_app_endpoints_have_typed_replies():

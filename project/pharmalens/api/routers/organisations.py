@@ -10,6 +10,7 @@ from pydantic import BaseModel, Field
 
 from ... import security
 from ...store import identity
+from ...store import scanner as scanner_store
 from ..auth import Principal, hash_password, password_problem, require_signed_in_member
 from ..common import Email, _email, app_state, audit, issue_code
 
@@ -204,7 +205,9 @@ async def remove_member(account_id: str, request: Request, principal: Principal 
         raise HTTPException(422, "Add another owner before removing yourself.")
     if not await identity.remove_membership(db, account_id, principal.organisation_id):
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Member not found.")
-    await audit(request, principal, "organisation.member_removed", entity=f"account:{account_id}")
+    phones = await scanner_store.revoke_member_scanners(db, account_id, principal.organisation_id)
+    await audit(request, principal, "organisation.member_removed", entity=f"account:{account_id}",
+                after={"phones_unpaired": len(phones)})
     return {"status": "removed"}
 
 

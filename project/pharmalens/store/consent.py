@@ -8,13 +8,14 @@ from .db import Database
 async def create_request(
     db: Database, *, request_id: str, organisation_id: str, requested_by: str, patient_id: str | None,
     nic_hash: str, purpose: str, scope: list[str], duration_hours: int, otp_challenge_id: str, minutes: int,
+    started_via: str = "nic",
 ) -> None:
     await db.execute(
         """INSERT INTO consent_requests (request_id, organisation_id, requested_by, patient_id, nic_hash, purpose,
-                                         scope, duration_hours, status, otp_challenge_id, expires_at)
-           VALUES (%s, %s, %s, %s, %s, %s, %s, %s, 'pending', %s, now() + make_interval(mins => %s))""",
+                                         scope, duration_hours, status, otp_challenge_id, expires_at, started_via)
+           VALUES (%s, %s, %s, %s, %s, %s, %s, %s, 'pending', %s, now() + make_interval(mins => %s), %s)""",
         (request_id, organisation_id, requested_by, patient_id, nic_hash, purpose, scope, duration_hours,
-         otp_challenge_id, minutes),
+         otp_challenge_id, minutes, started_via),
     )
 
 
