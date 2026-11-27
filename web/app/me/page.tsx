@@ -1,11 +1,79 @@
 "use client";
 
+import QRCode from "qrcode";
 import { useCallback, useEffect, useState } from "react";
 import AddEntryForm from "@/components/AddEntryForm";
 import RecordEntries, { entryText, provenance } from "@/components/RecordEntries";
 import Shell from "@/components/Shell";
-import { ApiError, api, formatTime, postJson } from "@/lib/api";
-import type { Dispense, Entry, EntryKind, Patient } from "@/lib/types";
+import { ApiError, api, formatClock, formatTime, postJson } from "@/lib/api";
+import { ERX_STATE, erxLineText } from "@/lib/labels";
+import type { Dispense, Entry, EntryKind, ErxLine, ErxState, Patient } from "@/lib/types";
+
+interface MyErx {
+  e_prescription_id: string; doctor_name: string; clinic_name: string; issued_at: string; expires_at: string;
+  state: ErxState; items: ErxLine[]; note: string | null; filled_at: string | null; filled_by_name: string | null;
+  cancel_reason: string | null;
+}
+interface ErxCode { code: string; display: string; qr: string; expires_at: string }
+
+/** E-prescriptions a doctor wrote for you, and a one-time code to show at the pharmacy (as in the app). */
+function MyPrescriptions({ prescriptions, onChanged }: { prescriptions: MyErx[]; onChanged: () => void }) {
+  const [shown, setShown] = useState<{ id: string; code: ErxCode; image: string } | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  async function show(id: string) {
+    setError(null);
+    try {
+      const code = await postJson<ErxCode>(`/me/prescriptions/${id}/code`, {});
+      setShown({ id, code, image: await QRCode.toDataURL(code.qr, { margin: 1, width: 240, errorCorrectionLevel: "M" }) });
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : "Could not reach the server.");
+      onChanged();
+    }
+  }
+
+  if (prescriptions.length === 0) return null;
+  return (
+    <section className="card stack" aria-labelledby="erx-title">
+      <div>
+        <h2 id="erx-title" style={{ marginBottom: "0.2rem" }}>Prescriptions</h2>
+        <p className="muted small" style={{ margin: 0 }}>
+          Written for you by a doctor. At any pharmacy that uses PharmaLens, show the prescription&apos;s code. It works once, for 5 minutes; the pharmacy then asks to see your allergies and medicines, and you choose here.
+        </p>
+      </div>
+      {error && <div className="notice error" role="alert">{error}</div>}
+      {prescriptions.map((erx) => (
+        <div key={erx.e_prescription_id} className="stack" style={{ borderTop: "1px solid var(--line)", paddingTop: "0.8rem" }}>
+          <div className="spread">
+            <div>
+              <strong>{erx.doctor_name}</strong> <span className="muted small">· {erx.clinic_name} · {formatTime(erx.issued_at)}</span>
+              <ul className="erx-lines">{erx.items.map((line) => <li key={line.line_no}>{erxLineText(line)}</li>)}</ul>
+              {erx.note && <p className="small" style={{ margin: 0 }}>Note: {erx.note}</p>}
+              <p className="muted small" style={{ margin: "0.3rem 0 0" }}>
+                <span className={`pill ${ERX_STATE[erx.state].pill}`}>{ERX_STATE[erx.state].label}</span>{" "}
+                {erx.state === "issued" && <>Can be filled until {formatTime(erx.expires_at)}.</>}
+                {erx.state === "filled" && <>At {erx.filled_by_name}{erx.filled_at && `, ${formatTime(erx.filled_at)}`}.</>}
+                {erx.state === "cancelled" && erx.cancel_reason && <>Doctor&apos;s reason: {erx.cancel_reason}</>}
+              </p>
+            </div>
+            {erx.state === "issued" && <button type="button" className="primary" onClick={() => show(erx.e_prescription_id)}>Show at the pharmacy</button>}
+          </div>
+          {shown?.id === erx.e_prescription_id && (
+            <div className="pair-box">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={shown.image} alt="One-time code for this prescription" />
+              <div className="stack">
+                <div><span className="muted small">Or read out this code:</span><div className="pair-code" style={{ fontSize: "1.3rem", letterSpacing: "0.12em" }}>{shown.code.display}</div></div>
+                <p className="muted small" style={{ margin: 0 }}>Works once, until {formatClock(shown.code.expires_at)}.</p>
+                <div><button type="button" className="ghost" onClick={() => setShown(null)}>Hide</button></div>
+              </div>
+            </div>
+          )}
+        </div>
+      ))}
+    </section>
+  );
+}
 
 interface Pending {
   request_id: string; purpose: string; scope: string[]; duration_hours: number; created_at: string; expires_at: string;
@@ -29,6 +97,8 @@ const ACTION: Record<string, string> = {
   "patient.allergies_recorded": "Added allergies to your record", "patient.medications_recorded": "Added current medicines to your record",
   "record.entry_added": "Added to your record", "record.entry_ended": "Removed an entry from your current record",
   "dispense.recorded": "Recorded the medicines it gave you",
+  "erx.issued": "Wrote you a prescription", "erx.redeemed": "Opened your prescription with its code",
+  "erx.cancelled": "Cancelled a prescription",
 };
 const OWN_KINDS: EntryKind[] = ["allergy", "medication", "condition", "vital", "no_known_allergies", "no_current_medications"];
 
@@ -39,12 +109,14 @@ function MyRecord() {
   const [log, setLog] = useState<AccessEntry[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [choices, setChoices] = useState<Record<string, string[]>>({});
+  const [prescriptions, setPrescriptions] = useState<MyErx[]>([]);
 
   const load = useCallback(() => {
     api<typeof profile>("/me/profile").then(setProfile).catch((err) => setError(err.message));
     api<Pending[]>("/me/consent/requests").then(setPending).catch(() => undefined);
     api<Grant[]>("/me/consent/grants").then(setGrants).catch(() => undefined);
     api<AccessEntry[]>("/me/access-log").then(setLog).catch(() => undefined);
+    api<MyErx[]>("/me/prescriptions").then(setPrescriptions).catch(() => undefined);
   }, []);
   useEffect(() => {
     load();
@@ -124,6 +196,8 @@ function MyRecord() {
           </section>
         );
       })}
+
+      <MyPrescriptions prescriptions={prescriptions} onChanged={load} />
 
       {record && profile && (
         <section className="card stack">

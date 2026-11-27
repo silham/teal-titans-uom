@@ -234,6 +234,7 @@ async def create_prescription(
             created_by=user.account_id, extractor=None, e_prescription_id=erx["e_prescription_id"],
         )
         initial["entry_mode"] = "typed"
+        initial["e_prescription_id"] = erx["e_prescription_id"]
         initial["extraction"] = typed_extraction(prescription_id, eprescribing.as_typed(erx["items"])).model_dump(mode="json")
     else:
         try:
@@ -415,7 +416,10 @@ _HIDDEN_FROM_REQUESTER = {"matched", "outcome"}
 
 def organisation_view(row: dict) -> dict:
     """An audit row as the organisation may see it. Consent rows lose anything that would tell the
-    requester whether the NIC they typed belongs to a registered patient."""
+    requester whether the NIC they typed belongs to a registered patient; e-prescription rows lose the
+    patient's id, which a pharmacy is never given."""
+    if row["action"].startswith("erx."):
+        return {**row, "patient_id": None}
     if not row["action"].startswith("consent."):
         return row
     after = {k: v for k, v in (row.get("after") or {}).items() if k not in _HIDDEN_FROM_REQUESTER}

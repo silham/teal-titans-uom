@@ -296,3 +296,43 @@ async def test_the_doctor_can_cancel_before_it_is_filled(settings):
         assert (await redeem(s.staff, code["code"])).status_code == 409
         assert (await doctor.post(f"/api/erx/{erx_id}/cancel",
                                   json={"reason": "Wrong strength; replaced."})).status_code == 409
+
+
+async def test_a_review_that_loses_the_race_inside_the_graph_records_nothing(settings):
+    """The API checks before resuming; this is the gap after that check. The losing run fails without a
+    dispensing record, a record entry or an outcome for the doctor."""
+    async with running(settings) as s:
+        _, app, erx = await signed(s)
+        erx_id = erx["e_prescription_id"]
+        db = s.app.state.db
+        await redeem(s.staff, (await code_for(app, erx_id))["code"])
+        reviews = [await start_review(s.staff, erx_id, patient_id="pt_f005") for _ in range(2)]
+        for pid in reviews:
+            detail = await s.wait_for(pid, "awaiting_decision", "awaiting_confirmation")
+            if detail["prescription"]["status"] == "awaiting_confirmation":
+                await s.staff.post(f"/api/prescriptions/{pid}/confirmation", json=confirm_as_read(detail))
+                await s.wait_for(pid, "awaiting_decision")
+        winner, loser = reviews
+        assert (await s.pharmacist.post(f"/api/prescriptions/{winner}/decision", json={"action": "approve"})).status_code == 200
+        actor = {"id": "pharmacist", "role": "pharmacist", "organisation_id": "org_demo_pharmacy"}
+        s.app.state.runner.resume(loser, {"action": "approve", "overrides": [], "note": None, "_actor": actor})
+        await s.app.state.runner.wait(loser)
+        row = await db.fetch_one("SELECT status, error FROM prescriptions WHERE prescription_id = %s", (loser,))
+        assert row["status"] == "failed" and "filled by another review" in row["error"]
+        assert await db.fetch_one("SELECT 1 FROM dispense_records WHERE prescription_id = %s", (loser,)) is None
+        assert await db.fetch_one("SELECT 1 FROM profile_entries WHERE prescription_id = %s", (loser,)) is None
+        assert await db.fetch_one("SELECT 1 FROM e_prescription_outcomes WHERE prescription_id = %s", (loser,)) is None
+        assert (await erx_store.get(db, erx_id))["filled_prescription_id"] == winner
+
+
+async def test_the_patient_sees_who_opened_their_prescription_and_the_pharmacy_never_sees_their_id(settings):
+    async with running(settings) as s:
+        _, app, erx = await signed(s)
+        await redeem(s.staff, (await code_for(app, erx["e_prescription_id"]))["code"])
+        log = (await app.get("/api/me/access-log")).json()
+        actions = [entry["action"] for entry in log]
+        assert "erx.redeemed" in actions and "erx.issued" in actions
+        redeemed = next(entry for entry in log if entry["action"] == "erx.redeemed")
+        assert redeemed["organisation_name"].startswith("Demo Pharmacy")
+        pharmacy_audit = (await s.pharmacist.get("/api/audit")).json()
+        assert [r["patient_id"] for r in pharmacy_audit if r["action"].startswith("erx.")] == [None]

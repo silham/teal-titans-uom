@@ -83,7 +83,11 @@ Test cases use exactly the shape in [evaluation_plan.md](research/evaluation_pla
 
 An expected finding is matched by a system finding with the same subjects whose `types` include the expected type. A merged finding can satisfy two expected findings.
 
-Audit event: `at`, `actor_id`, `actor_role`, `action`, `prescription_id`, `organisation_id`, `patient_id`, `consent_grant_id`, `entity`, `before`, `after`, `reason_code`, `note`, `kb_version`. The table rejects updates and deletes. `actor_id` is an account id (the demo accounts' ids are `staff`, `pharmacist`, `doctor`, `admin` and `patient`). An organisation's own audit view drops `patient_id` and the match details from consent rows.
+Audit event: `at`, `actor_id`, `actor_role`, `action`, `prescription_id`, `organisation_id`, `patient_id`, `consent_grant_id`, `entity`, `before`, `after`, `reason_code`, `note`, `kb_version`. The table rejects updates and deletes. `actor_id` is an account id (the demo accounts' ids are `staff`, `pharmacist`, `doctor`, `admin` and `patient`). An organisation's own audit view drops `patient_id` and the match details from consent rows, and `patient_id` from e-prescription (`erx.*`) rows.
+
+**E-prescription** (table `e_prescriptions`, migration 007). A signed line is the typed line (`drug_name`, `strength`, `form`, `dose`, `frequency`, `duration`, `as_needed`), plus `line_no`, the `catalogue_id` it resolved to and its `ingredients`. The row also holds the signer (`doctor_id`, `doctor_name`, `licence_number`), the clinic, the patient, the consultation grant, the `screening` result (a `ScreeningResult`, §4) and `acknowledgements` (`finding_id`, `reason`). It is sealed by `content_hash` (sha256 of the canonical JSON of the signed fields) and `seal` (HMAC of that hash with `ERX_SIGNING_KEY`). `state` is computed: `issued`, `filled`, `cancelled` or `expired`.
+
+Each side gets a different view of it: the clinic everything, the pharmacy the paper-prescription view, the patient `PatientEPrescription` in `docs/openapi.json`. An outcome reported to the doctor is `action`, `note`, the pharmacy, the pharmacist and the time, plus per finding `type`, `disposition`, `severity`, `resolution` and `reason_code`.
 
 ## 6. How the reference data is read, and what was added
 

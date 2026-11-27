@@ -24,6 +24,9 @@ const actionLabel = {
   'dispense.recorded': 'Recorded the medicines it gave you',
   'patient.allergies_recorded': 'Added allergies to your record',
   'patient.medications_recorded': 'Added current medicines to your record',
+  'erx.issued': 'Wrote you a prescription',
+  'erx.redeemed': 'Opened your prescription with its code',
+  'erx.cancelled': 'Cancelled a prescription',
 };
 
 String purposeLabel(String purpose) => purpose == 'dispense' ? 'checking a prescription' : 'a consultation';

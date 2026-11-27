@@ -299,7 +299,7 @@ async def redeem_code(request: Request, member: Principal, raw_code: str, *, via
                            organisation_id=member.organisation_id, account_id=member.account_id, via=via,
                            consent_request_id=consent_reply["request_id"] if consent_reply else None,
                            hours=settings.erx_redemption_hours)
-    await audit(request, member, "erx.redeemed", entity=f"erx:{erx_id}",
+    await audit(request, member, "erx.redeemed", entity=f"erx:{erx_id}", patient_id=row["patient_id"],
                 after={"via": via, "consent_request": consent_reply["request_id"] if consent_reply else None})
     return pharmacy_view(row), consent_reply
 

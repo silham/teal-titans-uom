@@ -24,7 +24,8 @@ router = APIRouter(prefix="/api/me", tags=["patient"])
 
 # What appears in the patient's "who looked at or changed my record" list.
 ACCESS_ACTIONS = ("patient.read", "patient.read_refused", "patient.admin_opened", "consent.", "record.",
-                  "dispense.recorded", "patient.allergies_recorded", "patient.medications_recorded")
+                  "dispense.recorded", "patient.allergies_recorded", "patient.medications_recorded",
+                  "erx.issued", "erx.redeemed", "erx.cancelled")
 
 
 @router.get("/profile", response_model=schemas.Profile)

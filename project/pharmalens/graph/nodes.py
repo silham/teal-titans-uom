@@ -45,6 +45,7 @@ class RxState(TypedDict, total=False):
     consent_grant_id: str | None
     patient_snapshot: dict[str, Any]  # what the consent check returned; see pharmalens.access
     entry_mode: str
+    e_prescription_id: str | None  # the review started from this e-prescription
     extraction: dict[str, Any]
     context_requests: list[dict[str, Any]]
     needs_confirmation: bool
@@ -153,8 +154,9 @@ def build_nodes(rt: Runtime) -> dict[str, Any]:
         trace: list[dict[str, Any]] = []
         if state["entry_mode"] == "typed":
             extraction = ExtractionOutput.model_validate(state["extraction"])
+            source = "signed by the prescriber (e-prescription)" if state.get("e_prescription_id") else "typed by staff"
             trace.append(_step("Prescription Understanding", "read_typed_entry",
-                               f"{len(extraction.items)} line(s) typed by staff"))
+                               f"{len(extraction.items)} line(s) {source}"))
         else:
             row = await repo.get_prescription(db, pid)
             assert row is not None
