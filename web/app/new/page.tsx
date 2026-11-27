@@ -146,6 +146,14 @@ function NewPrescription() {
     }
   }, []);
 
+  // While this page holds a photo from the phone, it keeps checking in; if the page is closed without
+  // using it, the photo goes back to the tray.
+  useEffect(() => {
+    if (!scan?.session_id) return;
+    const timer = setInterval(() => api(`/scanning/sessions/${scan.session_id}`).catch(() => undefined), 5000);
+    return () => clearInterval(timer);
+  }, [scan?.session_id]);
+
   const photoArrived = useCallback((arrived: Scan) => {
     setPhotoByPhone(false);
     setScan(arrived);
@@ -221,7 +229,10 @@ function NewPrescription() {
                 <img className="scan-preview" src={`/api/scanning/scans/${scan.scan_id}/image`} alt="Prescription photo from your phone" />
                 <p className="muted small" style={{ margin: 0 }}>Photo from {scan.member_name ?? "your phone"}, {formatTime(scan.created_at)}.</p>
                 <QualityNote scan={scan} />
-                <div><button type="button" className="ghost" onClick={() => setScan(null)}>Use a different photo</button></div>
+                <div><button type="button" className="ghost" onClick={() => {
+                  postJson(`/scanning/scans/${scan.scan_id}/discard`, {}).catch(() => undefined);
+                  setScan(null);
+                }}>Use a different photo</button></div>
               </>
             )}
             {meta?.extractor !== "mock" && (

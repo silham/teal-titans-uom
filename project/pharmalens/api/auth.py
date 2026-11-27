@@ -273,6 +273,7 @@ async def scanner_member(request: Request, account_id: str, organisation_id: str
     if (member.organisation_id != organisation_id or not member.can_work or member.organisation_kind != "pharmacy"
             or not set(SCANNER_ROLES) & set(member.roles)):
         raise HTTPException(status.HTTP_403_FORBIDDEN, "This phone's member can no longer scan for this pharmacy.")
+    await scanner_store.touch_device(request.app.state.db, device_id)  # "last used" on the Phones page
     return ScannerPrincipal(member=member, device_id=device_id)
 
 

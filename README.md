@@ -18,7 +18,7 @@ PharmaLens is a pharmacist-in-the-loop intelligence layer that identifies potent
 | Layer | Technology |
 |---|---|
 | Frontend | Next.js pharmacist dashboard + prescription upload |
-| Mobile | Flutter patient app (iOS, Android), sharing a Dart API client with the planned pharmacy scanner app |
+| Mobile | Flutter patient app and pharmacy scanner app (iOS, Android), sharing a Dart API client |
 | Backend | Python / FastAPI |
 | Orchestration | LangGraph multi-agent workflow |
 | Data | PostgreSQL (synthetic patients, drug catalogue, findings, audit logs) |

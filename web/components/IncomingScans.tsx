@@ -50,6 +50,7 @@ export default function IncomingScans() {
             <div className="small">
               <strong>{scan.kind === "prescription_image" ? "Prescription photo" : "Patient asked for consent"}</strong>
               <div className="muted">{scan.member_name} · {formatTime(scan.created_at)}</div>
+              {scan.returned && <div className="muted">Sent to a page that was closed before it was used.</div>}
             </div>
             <QualityNote scan={scan} />
             <div className="row">

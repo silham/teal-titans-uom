@@ -27,7 +27,6 @@ PATIENT_CODE_PREFIX = "pharmalens:consent:"
 
 @router.get("/me", response_model=schemas.ScannerMe)
 async def me(request: Request, phone: ScannerPrincipal = Depends(current_scanner)) -> dict[str, Any]:
-    await scanner_store.touch_device(app_state(request).db, phone.device_id)
     return {"device_id": phone.device_id, "member_name": phone.member.display_name,
             "organisation_name": phone.member.organisation_name or "", "roles": phone.member.roles}
 

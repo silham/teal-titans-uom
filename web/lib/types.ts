@@ -137,6 +137,9 @@ export interface Scan {
   scan_id: string; kind: "prescription_image" | "patient_code"; created_at: string; expires_at: string;
   quality: { sharpness?: number; glare?: number; brightness?: number; warnings?: string[] } | null;
   consent_request_id: string | null; member_name?: string | null; has_image: boolean;
+  /** Delivered to a page that closed without using it. */
+  returned?: boolean;
+  session_id?: string | null;
 }
 export interface CaptureSession {
   session_id: string; purpose: "prescription_image" | "patient_code"; expires_at: string;

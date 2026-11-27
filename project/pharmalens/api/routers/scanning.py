@@ -23,6 +23,14 @@ router = APIRouter(prefix="/api/scanning", tags=["scanning"])
 
 
 def pharmacy_member(principal: Principal = Depends(require_member("staff", "pharmacist"))) -> Principal:
+    """Someone who scans: counter staff or a pharmacist, in a pharmacy."""
+    if principal.organisation_kind != "pharmacy":
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Scanner phones are for pharmacies.")
+    return principal
+
+
+def phone_manager(principal: Principal = Depends(require_member("owner", "staff", "pharmacist"))) -> Principal:
+    """Who may see and unpair phones: anyone who scans (their own), and the pharmacy's owners (all)."""
     if principal.organisation_kind != "pharmacy":
         raise HTTPException(status.HTTP_403_FORBIDDEN, "Scanner phones are for pharmacies.")
     return principal
@@ -60,14 +68,14 @@ async def pairing_status(pairing_id: str, request: Request, principal: Principal
 
 
 @router.get("/devices")
-async def list_devices(request: Request, principal: Principal = Depends(pharmacy_member)) -> list[dict]:
+async def list_devices(request: Request, principal: Principal = Depends(phone_manager)) -> list[dict]:
     """An owner sees every paired phone in the pharmacy; other members see their own."""
     own_only = None if "owner" in principal.roles else principal.account_id
     return await scanner_store.scanner_devices(app_state(request).db, principal.organisation_id, own_only)
 
 
 @router.delete("/devices/{device_id}")
-async def unpair_device(device_id: str, request: Request, principal: Principal = Depends(pharmacy_member)) -> dict:
+async def unpair_device(device_id: str, request: Request, principal: Principal = Depends(phone_manager)) -> dict:
     db = app_state(request).db
     device = await scanner_store.live_scanner_device(db, device_id)
     if (device is None or device["organisation_id"] != principal.organisation_id
@@ -102,7 +110,8 @@ def scan_public(scan: dict) -> dict[str, Any]:
     return {"scan_id": scan["scan_id"], "kind": scan["kind"], "created_at": scan["created_at"],
             "expires_at": scan["expires_at"], "quality": scan["quality"],
             "consent_request_id": scan["consent_request_id"], "member_name": scan.get("member_name"),
-            "has_image": bool(scan.get("image_width"))}
+            "has_image": bool(scan.get("image_width")), "returned": bool(scan.get("returned")),
+            "session_id": scan.get("session_id")}
 
 
 @router.get("/sessions/{session_id}")

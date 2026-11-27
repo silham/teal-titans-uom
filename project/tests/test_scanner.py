@@ -116,7 +116,12 @@ async def test_scans_with_no_page_waiting_go_to_the_pharmacy_tray(settings):
         assert sent.json()["delivered"] == "tray"
         tray = (await s.pharmacist.get("/api/scanning/scans")).json()
         assert [t["kind"] for t in tray] == ["prescription_image"] and tray[0]["member_name"] == "Counter staff (demo)"
-        scan_id = tray[0]["scan_id"]
+        # Anyone at the pharmacy can start a review from a tray photo.
+        started = await s.pharmacist.post("/api/prescriptions", data={"patient_id": "pt_f001", "scan_id": tray[0]["scan_id"]})
+        assert started.status_code == 201
+        assert (await s.pharmacist.get("/api/scanning/scans")).json() == []
+        await phone.post("/api/scanner/scans/image", files={"image": ("rx.png", SAMPLE, "image/png")})
+        scan_id = (await s.pharmacist.get("/api/scanning/scans")).json()[0]["scan_id"]
         assert (await s.pharmacist.post(f"/api/scanning/scans/{scan_id}/discard")).status_code == 200
         assert (await s.pharmacist.get("/api/scanning/scans")).json() == []
         assert (await s.pharmacist.get(f"/api/scanning/scans/{scan_id}/image")).status_code == 404
@@ -171,3 +176,43 @@ async def test_a_page_that_stopped_waiting_does_not_swallow_a_scan(settings):
                                 files={"image": ("rx.png", SAMPLE, "image/png")})
         assert sent.json()["delivered"] == "tray"
         assert len((await s.staff.get("/api/scanning/scans")).json()) == 1
+
+
+async def test_a_photo_sent_to_a_page_that_then_closed_returns_to_the_tray(settings):
+    async with running(settings) as s:
+        phone, _ = await pair(s, s.staff)
+        session = (await s.staff.post("/api/scanning/sessions", json={"purpose": "prescription_image"})).json()
+        sent = await phone.post("/api/scanner/scans/image", data={"session_id": session["session_id"]},
+                                files={"image": ("rx.png", SAMPLE, "image/png")})
+        assert sent.json()["delivered"] == "desk"
+        # While the page holds the photo and keeps checking in, it is not in the tray.
+        await s.staff.get(f"/api/scanning/sessions/{session['session_id']}")
+        assert (await s.staff.get("/api/scanning/scans")).json() == []
+        # The page was reloaded or closed without starting a review.
+        await s.app.state.db.execute(
+            "UPDATE capture_sessions SET last_seen_at = now() - interval '1 minute' WHERE session_id = %s",
+            (session["session_id"],))
+        tray = (await s.staff.get("/api/scanning/scans")).json()
+        assert [t["scan_id"] for t in tray] == [sent.json()["scan_id"]] and tray[0]["returned"] is True
+
+
+async def test_an_owner_manages_the_pharmacys_phones_and_suspension_stops_them(settings):
+    async with running(settings) as s:
+        phone, _ = await pair(s, s.staff)
+        # The demo pharmacist is the owner: they see the staff member's phone too.
+        phones = (await s.pharmacist.get("/api/scanning/devices")).json()
+        assert [p["member_name"] for p in phones] == ["Counter staff (demo)"]
+        assert (await phone.get("/api/scanner/me")).status_code == 200
+        before = phones[0]["last_seen_at"]
+        await phone.get("/api/scanner/sessions")
+        assert (await s.pharmacist.get("/api/scanning/devices")).json()[0]["last_seen_at"] >= before
+        # An owner who neither dispenses nor works the counter can still see and unpair the pharmacy's
+        # phones, but cannot pair one for themselves.
+        await s.app.state.db.execute(
+            "UPDATE memberships SET roles = ARRAY['owner'] WHERE account_id = 'pharmacist' AND organisation_id = 'org_demo_pharmacy'")
+        assert len((await s.pharmacist.get("/api/scanning/devices")).json()) == 1
+        assert (await s.pharmacist.post("/api/scanning/pairings")).status_code == 403
+        admin = await s.login("admin", "admin-pw-123")
+        assert (await admin.post("/api/admin/organisations/org_demo_pharmacy/review",
+                                 json={"action": "suspend", "reason": "Licence under review"})).status_code == 200
+        assert (await phone.get("/api/scanner/me")).status_code == 403

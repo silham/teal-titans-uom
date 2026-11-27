@@ -107,7 +107,8 @@ async def get_session(db: Database, session_id: str) -> dict | None:
 
 
 async def page_checked_in(db: Database, session_id: str) -> None:
-    await db.execute("UPDATE capture_sessions SET last_seen_at = now() WHERE session_id = %s AND status = 'open'",
+    """The page is still open: waiting for a scan, or holding the one it received."""
+    await db.execute("UPDATE capture_sessions SET last_seen_at = now() WHERE session_id = %s AND status <> 'cancelled'",
                      (session_id,))
 
 
@@ -161,11 +162,15 @@ async def get_scan(db: Database, scan_id: str, organisation_id: str) -> dict | N
 
 
 async def tray(db: Database, organisation_id: str) -> list[dict]:
+    """Unused scans nobody is looking at: sent with no page waiting, or sent to a page that has since closed
+    (it stopped checking in) without using it."""
     return await db.fetch_all(
         """SELECT s.scan_id, s.kind, s.created_at, s.expires_at, s.quality, s.consent_request_id, s.image_width,
-                  s.image_height, a.display_name AS member_name
+                  s.image_height, a.display_name AS member_name, (s.session_id IS NOT NULL) AS returned
            FROM scans s JOIN accounts a USING (account_id)
-           WHERE s.organisation_id = %s AND s.status = 'waiting' AND s.session_id IS NULL AND s.expires_at > now()
+           LEFT JOIN capture_sessions c ON c.session_id = s.session_id
+           WHERE s.organisation_id = %s AND s.status = 'waiting' AND s.expires_at > now()
+             AND (s.session_id IS NULL OR c.last_seen_at <= now() - interval '15 seconds')
            ORDER BY s.created_at DESC LIMIT 50""", (organisation_id,))
 
 
