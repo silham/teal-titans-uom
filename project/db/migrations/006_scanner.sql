@@ -30,6 +30,9 @@ CREATE TABLE capture_sessions (
     status           TEXT NOT NULL CHECK (status IN ('open', 'filled', 'cancelled')),
     scan_id          TEXT,
     expires_at       TIMESTAMPTZ NOT NULL,
+    -- The page checks in while it waits; a page that was closed stops counting as waiting, so its
+    -- scans go to the tray instead of a page nobody is looking at.
+    last_seen_at     TIMESTAMPTZ NOT NULL DEFAULT now(),
     created_at       TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 CREATE INDEX capture_sessions_open_idx ON capture_sessions (account_id, organisation_id) WHERE status = 'open';

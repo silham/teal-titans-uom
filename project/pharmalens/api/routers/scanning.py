@@ -111,6 +111,7 @@ async def session_status(session_id: str, request: Request, principal: Principal
     row = await scanner_store.get_session(db, session_id)
     if row is None or row["account_id"] != principal.account_id or row["organisation_id"] != principal.organisation_id:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Not found.")
+    await scanner_store.page_checked_in(db, session_id)  # the page is still open and waiting
     out: dict[str, Any] = {"session_id": session_id, "purpose": row["purpose"], "expires_at": row["expires_at"],
                            "status": row["status"] if row["status"] != "open" or row["waiting"] else "expired"}
     if row["scan_id"]:

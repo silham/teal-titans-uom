@@ -89,6 +89,9 @@ async def touch_device(db: Database, device_id: str) -> None:
 
 # --- capture sessions ----------------------------------------------------------------
 
+# A page that has not checked in for this long is treated as closed.
+_PAGE_ALIVE = "last_seen_at > now() - interval '15 seconds'"
+
 async def open_session(db: Database, *, session_id: str, organisation_id: str, account_id: str, purpose: str,
                        minutes: int) -> None:
     await db.execute(
@@ -103,10 +106,16 @@ async def get_session(db: Database, session_id: str) -> dict | None:
         (session_id,))
 
 
+async def page_checked_in(db: Database, session_id: str) -> None:
+    await db.execute("UPDATE capture_sessions SET last_seen_at = now() WHERE session_id = %s AND status = 'open'",
+                     (session_id,))
+
+
 async def open_sessions_for(db: Database, account_id: str, organisation_id: str) -> list[dict]:
     return await db.fetch_all(
-        """SELECT session_id, purpose, created_at, expires_at FROM capture_sessions
+        f"""SELECT session_id, purpose, created_at, expires_at FROM capture_sessions
            WHERE account_id = %s AND organisation_id = %s AND status = 'open' AND expires_at > now()
+             AND {_PAGE_ALIVE}
            ORDER BY created_at DESC""", (account_id, organisation_id))
 
 
@@ -120,9 +129,9 @@ async def fill_session(db: Database, session_id: str, *, account_id: str, organi
                        scan_id: str) -> bool:
     """Claim an open session for a scan. Only the member who opened it, in that organisation, can fill it."""
     return await db.execute(
-        """UPDATE capture_sessions SET status = 'filled', scan_id = %s
+        f"""UPDATE capture_sessions SET status = 'filled', scan_id = %s
            WHERE session_id = %s AND account_id = %s AND organisation_id = %s AND purpose = %s
-             AND status = 'open' AND expires_at > now()""",
+             AND status = 'open' AND expires_at > now() AND {_PAGE_ALIVE}""",
         (scan_id, session_id, account_id, organisation_id, purpose)) > 0
 
 

@@ -1,6 +1,6 @@
 # Accounts, consent and access to patient records
 
-**Owner:** Shakil · **Status:** phases 1 and 2 of the commercial plan, on `feature/commercial-phase1`. Synthetic data only.
+**Owner:** Shakil · **Status:** phases 1 to 3b of the commercial plan. Synthetic data only.
 
 This document describes who can see a patient's record in PharmaLens, how a patient gives and withdraws consent, and what must be true before real patient data is used.
 
@@ -22,6 +22,10 @@ This document describes who can see a patient's record in PharmaLens, how a pati
 2. PharmaLens creates a request and, if the NIC belongs to a registered patient, emails them a 6-digit code and (when the app exists) a push notification. The email says which pharmacy is asking, for what and for how long.
 3. The patient either approves in the app, choosing to share less if they want, or reads the code to the staff member.
 4. The approval creates a **grant**: one organisation, one purpose (`dispense` or `consult`), a scope, and an expiry. The patient can stop it at any time.
+
+**Instead of the NIC**, the patient can show a one-time code from the app ("Show my code"), and the pharmacy scans it with a paired scanner phone. The code lasts 5 minutes and works once; only its hash is stored. Scanning it starts the same request as typing the NIC, with the same limits and the same answer from the patient. It never grants access by itself: a code photographed by someone else only produces a request the patient can decline. The phone is never told who the patient is.
+
+**Scanner phones** can send photos and codes, and nothing else: their tokens are refused by every endpoint that reads prescriptions or records (see [MOBILE.md](MOBILE.md)).
 
 The reply to step 1 is the same whether or not the NIC is registered. A request for an unknown NIC looks pending until it expires, and any code entered against it is "not right". The pharmacy's own audit view does not show whether a request matched.
 

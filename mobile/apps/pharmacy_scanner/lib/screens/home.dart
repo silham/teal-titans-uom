@@ -68,6 +68,7 @@ class _HomeScreenState extends State<HomeScreen> {
             mediaType: png ? 'image/png' : 'image/jpeg', sessionId: state.waitingFor('prescription_image')?.sessionId,
             quality: quality.toJson());
         _show(sent.message);
+        await state.refreshWaiting(); // the page it filled is no longer waiting
       });
 
   Future<void> _code({required bool fromLibrary}) => _run((state) async {
@@ -82,6 +83,7 @@ class _HomeScreenState extends State<HomeScreen> {
           case CodeKind.patient:
             final sent = await state.client.sendPatientCode(raw, sessionId: state.waitingFor('patient_code')?.sessionId);
             _show(sent.message);
+            await state.refreshWaiting();
           case CodeKind.ePrescription:
             _show('This is an e-prescription code. Scanning e-prescriptions comes in a later update; type it in on the web for now.', error: true);
           case CodeKind.pairing:

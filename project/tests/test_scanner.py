@@ -156,3 +156,18 @@ async def test_removing_a_member_unpairs_their_phones(settings):
         phone, _ = await pair(s, s.staff)
         assert (await s.pharmacist.delete("/api/organisations/current/members/staff")).status_code == 200
         assert (await phone.get("/api/scanner/me")).status_code == 401
+
+
+async def test_a_page_that_stopped_waiting_does_not_swallow_a_scan(settings):
+    async with running(settings) as s:
+        phone, _ = await pair(s, s.staff)
+        session = (await s.staff.post("/api/scanning/sessions", json={"purpose": "prescription_image"})).json()
+        # The page was closed: it stops checking in.
+        await s.app.state.db.execute(
+            "UPDATE capture_sessions SET last_seen_at = now() - interval '1 minute' WHERE session_id = %s",
+            (session["session_id"],))
+        assert (await phone.get("/api/scanner/sessions")).json() == []
+        sent = await phone.post("/api/scanner/scans/image", data={"session_id": session["session_id"]},
+                                files={"image": ("rx.png", SAMPLE, "image/png")})
+        assert sent.json()["delivered"] == "tray"
+        assert len((await s.staff.get("/api/scanning/scans")).json()) == 1

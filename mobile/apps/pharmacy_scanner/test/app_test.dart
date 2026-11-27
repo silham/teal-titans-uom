@@ -138,7 +138,8 @@ void main() {
     await tester.tap(find.text('Scan a patient\'s code'));
     await tester.pumpAndSettle();
     expect(find.text('Sent. The patient is asked to allow access in their app.'), findsOneWidget);
-    expect(api.bodies.last, contains('pharmalens:consent:abcdefghijklmnop'));
+    final sentAt = api.requests.indexWhere((r) => r.url.path == '/api/scanner/scans/patient-code');
+    expect(api.bodies[sentAt], contains('pharmalens:consent:abcdefghijklmnop'));
 
     sources.code = 'pharmalens:erx:123';
     await tester.tap(find.text('Scan a patient\'s code'));

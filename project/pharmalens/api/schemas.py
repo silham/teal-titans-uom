@@ -1,8 +1,9 @@
 """Response shapes of the endpoints the mobile apps use.
 
 These make the OpenAPI document (docs/openapi.json) a real contract: the Dart client in
-mobile/packages/pharmalens_api is generated from it, and tests/test_openapi.py fails when the
-document is out of date. A field not declared here is not sent, so add it here first.
+mobile/packages/pharmalens_api is checked against it (test/contract_test.dart), and
+tests/test_openapi.py fails when the document is out of date. A field not declared here is not
+sent, so add it here first.
 
 "Not known" (null) and "none" (an empty list) stay different all the way to the app.
 """
