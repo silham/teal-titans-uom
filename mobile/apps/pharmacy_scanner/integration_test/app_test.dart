@@ -113,9 +113,10 @@ void main() {
     await tester.tap(find.text('Scan a code from the patient\'s app'));
     await waitFor(tester, find.textContaining('Consent is already in force'));
     await shot(tester, '05-patient-code');
-    sources.code = 'pharmalens:erx:123';
+    // An e-prescription code now goes to the API, which refuses one that is not real (the API tests cover redeeming).
+    sources.code = 'pharmalens:erx:ABCDEFGHJK';
     await tester.tap(find.text('Scan a code from the patient\'s app'));
-    await waitFor(tester, find.textContaining('comes in a later update'));
+    await waitFor(tester, find.textContaining('expired or was already used'));
 
     await tester.tap(find.byTooltip('Unpair this phone'));
     await tester.pumpAndSettle();
