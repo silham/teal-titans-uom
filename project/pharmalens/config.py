@@ -35,6 +35,8 @@ class Settings(BaseSettings):
     nic_hash_key: str = "dev-only-nic-hash-key-change-me"
     data_encryption_key: str = "ZGV2LW9ubHktZGF0YS1rZXktY2hhbmdlLW1lLTMyYiE="
     admin_mfa: bool = True
+    # Seals e-prescriptions when a doctor signs them; any change to a sealed one is detected. Production must set it.
+    erx_signing_key: str = "dev-only-erx-signing-key-change-me"
 
     # Email: "console" logs messages (and keeps them in memory for tests); "smtp" sends them.
     email_provider: str = "console"
@@ -66,6 +68,13 @@ class Settings(BaseSettings):
     consent_requests_per_nic_day: int = 5
     consent_code_failures_per_nic_day: int = 10
     licence_upload_max_bytes: int = 10 * 1024 * 1024
+    # E-prescriptions (phase 4).
+    erx_valid_days: int = 30           # how long a new e-prescription can be filled
+    erx_valid_days_max: int = 90
+    erx_code_minutes: int = 5          # a code the patient's app shows at the pharmacy
+    erx_redemption_hours: int = 12     # how long a pharmacy that redeemed a code may start reviews of it
+    erx_code_failures_per_member_hour: int = 10  # wrong or used codes before a member is stopped for a while
+    erx_code_failures_per_org_hour: int = 50
 
     extractor_provider: str = "mock"
     anthropic_api_key: str = ""

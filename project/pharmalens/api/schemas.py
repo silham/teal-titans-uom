@@ -193,3 +193,37 @@ class ShareCode(BaseModel):
     code: str
     qr: str
     expires_at: datetime
+
+
+class EPrescriptionLine(BaseModel):
+    line_no: int
+    drug_name: str
+    strength: str | None = None
+    form: str | None = None
+    dose: str | None = None
+    frequency: str | None = None
+    duration: str | None = None
+    as_needed: bool = False
+
+
+class PatientEPrescription(BaseModel):
+    """An e-prescription written for the patient. `state` is issued (can be filled), filled, cancelled or expired."""
+    e_prescription_id: str
+    doctor_name: str
+    clinic_name: str
+    issued_at: datetime
+    expires_at: datetime
+    state: Literal["issued", "filled", "cancelled", "expired"]
+    items: list[EPrescriptionLine]
+    note: str | None = None
+    filled_at: datetime | None = None
+    filled_by_name: str | None = None
+    cancel_reason: str | None = None
+
+
+class EPrescriptionCode(BaseModel):
+    """A one-time code to show at a pharmacy, as a QR code (`qr`) or read out / typed (`display`)."""
+    code: str
+    display: str
+    qr: str
+    expires_at: datetime

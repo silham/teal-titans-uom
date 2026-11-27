@@ -10,6 +10,7 @@ from pydantic import BaseModel, Field
 
 from ... import access, security
 from ...store import consent as consent_store
+from ...store import erx as erx_store
 from ...store import devices as device_store
 from ...store import scanner as scanner_store
 from ...store import repo
@@ -17,6 +18,7 @@ from .. import schemas
 from ..auth import Principal, require_patient
 from ..common import app_state, audit
 from .consent import grant_from_request
+from .erx import QR_PREFIX, display_code, new_code, patient_view
 
 router = APIRouter(prefix="/api/me", tags=["patient"])
 
@@ -169,6 +171,31 @@ async def share_code(request: Request, principal: Principal = Depends(require_pa
     await audit(request, principal, "consent.share_code_created", patient_id=principal.patient_id)
     return {"code": code, "qr": f"pharmalens:consent:{code}",
             "expires_at": datetime.now(timezone.utc) + timedelta(minutes=state.settings.share_code_minutes)}
+
+
+@router.get("/prescriptions", response_model=list[schemas.PatientEPrescription])
+async def prescriptions(request: Request, principal: Principal = Depends(require_patient)) -> list[dict]:
+    """E-prescriptions doctors wrote for you, newest first."""
+    return [patient_view(row) for row in await erx_store.for_patient(app_state(request).db, principal.patient_id)]
+
+
+@router.post("/prescriptions/{erx_id}/code", response_model=schemas.EPrescriptionCode)
+async def prescription_code(erx_id: str, request: Request, principal: Principal = Depends(require_patient)) -> dict:
+    """A one-time code to show at the pharmacy for this prescription. It works once, for a few minutes; a new
+    code ends the previous one. The pharmacy that uses it can fill the prescription, and is asked to request
+    your consent before it sees your record."""
+    state = app_state(request)
+    row = await erx_store.get(state.db, erx_id)
+    if row is None or row["patient_id"] != principal.patient_id:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Prescription not found.")
+    if row["state"] != "issued":
+        raise HTTPException(status.HTTP_409_CONFLICT, f"This prescription is {row['state']}; it cannot be filled.")
+    code = new_code()
+    await erx_store.create_code(state.db, code_hash=security.token_hash(code), e_prescription_id=erx_id,
+                                minutes=state.settings.erx_code_minutes)
+    await audit(request, principal, "erx.code_created", patient_id=principal.patient_id, entity=f"erx:{erx_id}")
+    return {"code": code, "display": display_code(code), "qr": f"{QR_PREFIX}{code}",
+            "expires_at": datetime.now(timezone.utc) + timedelta(minutes=state.settings.erx_code_minutes)}
 
 
 @router.get("/consent/grants", response_model=list[schemas.Grant])

@@ -18,6 +18,7 @@ from .. import schemas
 from ..auth import ScannerPrincipal, current_scanner
 from ..common import app_state, audit
 from .consent import check_requester, open_consent_request
+from .erx import redeem_code
 from .scanning import expire_old_scans
 
 router = APIRouter(prefix="/api/scanner", tags=["scanner"])
@@ -122,6 +123,32 @@ async def send_patient_code(body: PatientCodeBody, request: Request,
     return {"scan_id": scan_id, "delivered": delivered,
             "message": ("Consent is already in force for this patient." if already
                         else "Sent. The patient is asked to allow access in their app.")
+            + (" Continue on your screen at the desk." if delivered == "desk" else " It is in the incoming scans on the web.")}
+
+
+class EPrescriptionCodeBody(BaseModel):
+    code: str = Field(min_length=6, max_length=200)
+    session_id: str | None = None
+
+
+@router.post("/scans/e-prescription", response_model=schemas.ScanSent, status_code=status.HTTP_201_CREATED)
+async def send_e_prescription_code(body: EPrescriptionCodeBody, request: Request,
+                                   phone: ScannerPrincipal = Depends(current_scanner)) -> dict[str, Any]:
+    """The code an e-prescription shows in the patient's app. The pharmacy redeems it (once) and the patient is
+    asked for dispensing consent; the phone gets a message only, never the prescription."""
+    member = phone.member
+    view, consent_reply = await redeem_code(request, member, body.code, via="scanner")
+    scan_id = security.new_id("scan")
+    await scanner_store.create_scan(app_state(request).db, scan_id=scan_id, organisation_id=member.organisation_id,
+                                    account_id=member.account_id, device_id=phone.device_id, kind="e_prescription",
+                                    hours=1, consent_request_id=consent_reply["request_id"] if consent_reply else None,
+                                    e_prescription_id=view["e_prescription_id"])
+    delivered = await _deliver(request, phone, scan_id, "e_prescription", body.session_id)
+    await audit(request, phone.actor, "scan.received", organisation_id=member.organisation_id,
+                entity=f"scan:{scan_id}", after={"kind": "e_prescription", "delivered": delivered})
+    asked = consent_reply is not None and consent_reply["status"] != "approved"
+    return {"scan_id": scan_id, "delivered": delivered,
+            "message": "E-prescription received." + (" The patient is asked to allow access in their app." if asked else "")
             + (" Continue on your screen at the desk." if delivered == "desk" else " It is in the incoming scans on the web.")}
 
 

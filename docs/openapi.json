@@ -212,6 +212,26 @@
         "title": "AccountAction",
         "type": "object"
       },
+      "Acknowledgement": {
+        "properties": {
+          "finding_id": {
+            "maxLength": 64,
+            "title": "Finding Id",
+            "type": "string"
+          },
+          "reason": {
+            "maxLength": 500,
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "finding_id",
+          "reason"
+        ],
+        "title": "Acknowledgement",
+        "type": "object"
+      },
       "ActiveMedication": {
         "properties": {
           "dose": {
@@ -364,6 +384,18 @@
             ],
             "description": "The consent request made for this patient",
             "title": "Consent Request Id"
+          },
+          "e_prescription_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "An e-prescription this pharmacy redeemed",
+            "title": "E Prescription Id"
           },
           "image": {
             "anyOf": [
@@ -593,6 +625,21 @@
           "number"
         ],
         "title": "Body_submit_licence_api_organisations_current_licence_post",
+        "type": "object"
+      },
+      "CancelBody": {
+        "properties": {
+          "reason": {
+            "maxLength": 500,
+            "minLength": 10,
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason"
+        ],
+        "title": "CancelBody",
         "type": "object"
       },
       "CaptureSessionRef": {
@@ -1125,6 +1172,165 @@
           "note"
         ],
         "title": "Dispute",
+        "type": "object"
+      },
+      "Draft": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/TypedItem"
+            },
+            "maxItems": 20,
+            "minItems": 1,
+            "title": "Items",
+            "type": "array"
+          },
+          "patient_id": {
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Patient Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "patient_id",
+          "items"
+        ],
+        "title": "Draft",
+        "type": "object"
+      },
+      "EPrescriptionCode": {
+        "description": "A one-time code to show at a pharmacy, as a QR code (`qr`) or read out / typed (`display`).",
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "display": {
+            "title": "Display",
+            "type": "string"
+          },
+          "expires_at": {
+            "format": "date-time",
+            "title": "Expires At",
+            "type": "string"
+          },
+          "qr": {
+            "title": "Qr",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "display",
+          "qr",
+          "expires_at"
+        ],
+        "title": "EPrescriptionCode",
+        "type": "object"
+      },
+      "EPrescriptionCodeBody": {
+        "properties": {
+          "code": {
+            "maxLength": 200,
+            "minLength": 6,
+            "title": "Code",
+            "type": "string"
+          },
+          "session_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Session Id"
+          }
+        },
+        "required": [
+          "code"
+        ],
+        "title": "EPrescriptionCodeBody",
+        "type": "object"
+      },
+      "EPrescriptionLine": {
+        "properties": {
+          "as_needed": {
+            "default": false,
+            "title": "As Needed",
+            "type": "boolean"
+          },
+          "dose": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dose"
+          },
+          "drug_name": {
+            "title": "Drug Name",
+            "type": "string"
+          },
+          "duration": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duration"
+          },
+          "form": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Form"
+          },
+          "frequency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Frequency"
+          },
+          "line_no": {
+            "title": "Line No",
+            "type": "integer"
+          },
+          "strength": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Strength"
+          }
+        },
+        "required": [
+          "line_no",
+          "drug_name"
+        ],
+        "title": "EPrescriptionLine",
         "type": "object"
       },
       "EmailOnly": {
@@ -1939,6 +2145,106 @@
         "title": "PatientContext",
         "type": "object"
       },
+      "PatientEPrescription": {
+        "description": "An e-prescription written for the patient. `state` is issued (can be filled), filled, cancelled or expired.",
+        "properties": {
+          "cancel_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cancel Reason"
+          },
+          "clinic_name": {
+            "title": "Clinic Name",
+            "type": "string"
+          },
+          "doctor_name": {
+            "title": "Doctor Name",
+            "type": "string"
+          },
+          "e_prescription_id": {
+            "title": "E Prescription Id",
+            "type": "string"
+          },
+          "expires_at": {
+            "format": "date-time",
+            "title": "Expires At",
+            "type": "string"
+          },
+          "filled_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Filled At"
+          },
+          "filled_by_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Filled By Name"
+          },
+          "issued_at": {
+            "format": "date-time",
+            "title": "Issued At",
+            "type": "string"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/EPrescriptionLine"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "state": {
+            "enum": [
+              "issued",
+              "filled",
+              "cancelled",
+              "expired"
+            ],
+            "title": "State",
+            "type": "string"
+          }
+        },
+        "required": [
+          "e_prescription_id",
+          "doctor_name",
+          "clinic_name",
+          "issued_at",
+          "expires_at",
+          "state",
+          "items"
+        ],
+        "title": "PatientEPrescription",
+        "type": "object"
+      },
       "PatientRegistration": {
         "properties": {
           "date_of_birth": {
@@ -2121,6 +2427,21 @@
         "title": "Profile",
         "type": "object"
       },
+      "RedeemBody": {
+        "properties": {
+          "code": {
+            "maxLength": 200,
+            "minLength": 6,
+            "title": "Code",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code"
+        ],
+        "title": "RedeemBody",
+        "type": "object"
+      },
       "RefreshRequest": {
         "properties": {
           "refresh_token": {
@@ -2290,7 +2611,8 @@
           "purpose": {
             "enum": [
               "prescription_image",
-              "patient_code"
+              "patient_code",
+              "e_prescription"
             ],
             "title": "Purpose",
             "type": "string"
@@ -2325,6 +2647,62 @@
           "expires_at"
         ],
         "title": "ShareCode",
+        "type": "object"
+      },
+      "Signing": {
+        "properties": {
+          "acknowledgements": {
+            "items": {
+              "$ref": "#/components/schemas/Acknowledgement"
+            },
+            "title": "Acknowledgements",
+            "type": "array"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/TypedItem"
+            },
+            "maxItems": 20,
+            "minItems": 1,
+            "title": "Items",
+            "type": "array"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "patient_id": {
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Patient Id",
+            "type": "string"
+          },
+          "valid_days": {
+            "anyOf": [
+              {
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Valid Days"
+          }
+        },
+        "required": [
+          "patient_id",
+          "items"
+        ],
+        "title": "Signing",
         "type": "object"
       },
       "StatusReply": {
@@ -2401,6 +2779,86 @@
           "refresh_token"
         ],
         "title": "TokenPair",
+        "type": "object"
+      },
+      "TypedItem": {
+        "properties": {
+          "as_needed": {
+            "default": false,
+            "title": "As Needed",
+            "type": "boolean"
+          },
+          "dose": {
+            "anyOf": [
+              {
+                "maxLength": 40,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dose"
+          },
+          "drug_name": {
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Drug Name",
+            "type": "string"
+          },
+          "duration": {
+            "anyOf": [
+              {
+                "maxLength": 40,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duration"
+          },
+          "form": {
+            "anyOf": [
+              {
+                "maxLength": 40,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Form"
+          },
+          "frequency": {
+            "anyOf": [
+              {
+                "maxLength": 60,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Frequency"
+          },
+          "strength": {
+            "anyOf": [
+              {
+                "maxLength": 60,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Strength"
+          }
+        },
+        "required": [
+          "drug_name"
+        ],
+        "title": "TypedItem",
         "type": "object"
       },
       "ValidationError": {
@@ -3953,6 +4411,306 @@
         ]
       }
     },
+    "/api/erx": {
+      "get": {
+        "operationId": "clinic_list_api_erx_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "additionalProperties": true,
+                    "type": "object"
+                  },
+                  "title": "Response Clinic List Api Erx Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Clinic List",
+        "tags": [
+          "e-prescriptions"
+        ]
+      },
+      "post": {
+        "description": "Sign and issue. The lines are checked and screened again here; what the page showed is not trusted.",
+        "operationId": "sign_api_erx_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Signing"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Sign Api Erx Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Sign",
+        "tags": [
+          "e-prescriptions"
+        ]
+      }
+    },
+    "/api/erx/check": {
+      "post": {
+        "description": "Check a draft: what must change before it can be signed, and what screening finds against the record as\nthis clinic's consultation consent shows it. Nothing is stored.",
+        "operationId": "check_api_erx_check_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Draft"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Check Api Erx Check Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Check",
+        "tags": [
+          "e-prescriptions"
+        ]
+      }
+    },
+    "/api/erx/redeem": {
+      "post": {
+        "description": "The code the patient shows (typed, or the QR's text). Works once.",
+        "operationId": "redeem_api_erx_redeem_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RedeemBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Redeem Api Erx Redeem Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Redeem",
+        "tags": [
+          "e-prescriptions"
+        ]
+      }
+    },
+    "/api/erx/redeemed/{erx_id}": {
+      "get": {
+        "description": "An e-prescription this pharmacy redeemed recently (for example from its scanner phone).",
+        "operationId": "redeemed_api_erx_redeemed__erx_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "erx_id",
+            "required": true,
+            "schema": {
+              "title": "Erx Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Redeemed Api Erx Redeemed  Erx Id  Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Redeemed",
+        "tags": [
+          "e-prescriptions"
+        ]
+      }
+    },
+    "/api/erx/{erx_id}": {
+      "get": {
+        "operationId": "clinic_detail_api_erx__erx_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "erx_id",
+            "required": true,
+            "schema": {
+              "title": "Erx Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Clinic Detail Api Erx  Erx Id  Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Clinic Detail",
+        "tags": [
+          "e-prescriptions"
+        ]
+      }
+    },
+    "/api/erx/{erx_id}/cancel": {
+      "post": {
+        "description": "Only the doctor who wrote it, and only before it is filled.",
+        "operationId": "cancel_api_erx__erx_id__cancel_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "erx_id",
+            "required": true,
+            "schema": {
+              "title": "Erx Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CancelBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Cancel Api Erx  Erx Id  Cancel Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Cancel",
+        "tags": [
+          "e-prescriptions"
+        ]
+      }
+    },
     "/api/me/access-log": {
       "get": {
         "description": "Who looked at or asked for this patient's record, newest first.",
@@ -4440,6 +5198,75 @@
         ]
       }
     },
+    "/api/me/prescriptions": {
+      "get": {
+        "description": "E-prescriptions doctors wrote for you, newest first.",
+        "operationId": "prescriptions_api_me_prescriptions_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PatientEPrescription"
+                  },
+                  "title": "Response Prescriptions Api Me Prescriptions Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Prescriptions",
+        "tags": [
+          "patient"
+        ]
+      }
+    },
+    "/api/me/prescriptions/{erx_id}/code": {
+      "post": {
+        "description": "A one-time code to show at the pharmacy for this prescription. It works once, for a few minutes; a new\ncode ends the previous one. The pharmacy that uses it can fill the prescription, and is asked to request\nyour consent before it sees your record.",
+        "operationId": "prescription_code_api_me_prescriptions__erx_id__code_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "erx_id",
+            "required": true,
+            "schema": {
+              "title": "Erx Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EPrescriptionCode"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Prescription Code",
+        "tags": [
+          "patient"
+        ]
+      }
+    },
     "/api/me/profile": {
       "get": {
         "operationId": "profile_api_me_profile_get",
@@ -4802,7 +5629,7 @@
         ]
       },
       "post": {
-        "description": "Start a review from an image upload or from typed lines (exactly one of the two).\n\nWithout consent the review still runs: the patient is unidentified and the record unknown,\nso missing allergy and medicine information becomes \"requires review\".",
+        "description": "Start a review from an image upload, a phone's photo, typed lines or a redeemed e-prescription\n(exactly one of these).\n\nWithout consent the review still runs: the patient is unidentified and the record unknown,\nso missing allergy and medicine information becomes \"requires review\".",
         "operationId": "create_prescription_api_prescriptions_post",
         "requestBody": {
           "content": {
@@ -5407,6 +6234,48 @@
         ]
       }
     },
+    "/api/scanner/scans/e-prescription": {
+      "post": {
+        "description": "The code an e-prescription shows in the patient's app. The pharmacy redeems it (once) and the patient is\nasked for dispensing consent; the phone gets a message only, never the prescription.",
+        "operationId": "send_e_prescription_code_api_scanner_scans_e_prescription_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EPrescriptionCodeBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScanSent"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Send E Prescription Code",
+        "tags": [
+          "scanner"
+        ]
+      }
+    },
     "/api/scanner/scans/image": {
       "post": {
         "operationId": "send_image_api_scanner_scans_image_post",
@@ -5793,7 +6662,7 @@
     },
     "/api/scanning/scans/{scan_id}/use": {
       "post": {
-        "description": "Take a scanned patient code out of the tray once a page continues with its consent request.\n(A prescription photo is used by starting a review with it.)",
+        "description": "Take a scanned patient code or e-prescription out of the tray once a page continues with it.\n(A prescription photo is used by starting a review with it.)",
         "operationId": "use_patient_code_scan_api_scanning_scans__scan_id__use_post",
         "parameters": [
           {

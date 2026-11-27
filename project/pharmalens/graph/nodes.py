@@ -29,7 +29,8 @@ from ..extraction.review_triggers import ALL_FIELDS, apply_review_triggers, flag
 from ..kb.loader import KnowledgeBase
 from ..notify import patients as patient_notice
 from ..pipeline import reconcile_all, run_screening
-from ..store import repo
+from ..store import erx as erx_store
+from ..store import identity, repo
 from ..store.db import Database
 from .payloads import ConfirmationPayload, DecisionPayload, is_high_risk, validate_decision
 
@@ -442,6 +443,41 @@ def build_nodes(rt: Runtime) -> dict[str, Any]:
         payload = interrupt({"kind": "decision", "prescription_id": state["prescription_id"]})
         return {"decision": payload}
 
+    async def report_to_prescriber(state: RxState, actor: dict[str, str], erx_id: str, decision: DecisionPayload,
+                                   findings: list[dict[str, Any]]) -> None:
+        """What the pharmacist decided, for the doctor who wrote the e-prescription: the action, each finding's
+        type and how it was resolved, reason codes and the note. Not the finding text, which can quote the
+        patient's record as this pharmacy saw it."""
+        overrides = {o.finding_id: o for o in decision.overrides}
+        summary = []
+        for f in findings:
+            resolution = ("escalated" if decision.action == "escalate"
+                          else "overridden" if is_high_risk(f) else "acknowledged")
+            summary.append({"type": f["type"], "disposition": f["disposition"], "severity": f["severity"],
+                            "resolution": resolution,
+                            "reason_code": overrides[f["finding_id"]].reason_code
+                            if resolution == "overridden" and f["finding_id"] in overrides else None})
+        first = await erx_store.record_outcome(
+            db, prescription_id=state["prescription_id"], e_prescription_id=erx_id,
+            organisation_id=await organisation_of(state), pharmacist_id=actor["id"], action=decision.action,
+            note=decision.note, findings=summary)
+        if not first:
+            return  # a re-run: already reported
+        erx = await erx_store.get(db, erx_id)
+        doctor = await identity.get_account(db, erx["doctor_id"]) if erx else None
+        if rt.notifier is not None and doctor and doctor["status"] == "active":
+            pharmacy = await patient_notice.organisation_name(db, await organisation_of(state))
+            subject, words = {
+                "approve": ("A pharmacy dispensed an e-prescription you wrote", "dispensed"),
+                "override": ("A pharmacy dispensed an e-prescription you wrote", "dispensed, after overriding an alert,"),
+                "escalate": ("A pharmacy referred an e-prescription back to you", "referred back"),
+            }[decision.action]
+            # No patient or medicine names in email.
+            rt.notifier.email(doctor["email"], subject,
+                              f"{pharmacy} {words} an e-prescription you wrote on {erx['issued_at']:%d %B %Y}.\n\n"
+                              "Open PharmaLens to see the pharmacist's decision.")
+        await audit(state, actor, "erx.outcome_reported", entity=f"erx:{erx_id}", after={"action": decision.action})
+
     async def finalize(state: RxState) -> dict[str, Any]:
         pid = state["prescription_id"]
         raw = dict(state["decision"])
@@ -452,6 +488,14 @@ def build_nodes(rt: Runtime) -> dict[str, Any]:
         if problems or actor["role"] != "pharmacist":
             # The API validates first; reaching this means something bypassed it. Refuse.
             raise RuntimeError("decision rejected: " + "; ".join(problems or ["only a pharmacist can decide"]))
+        row = await repo.get_prescription(db, pid)
+        erx_id = row["e_prescription_id"] if row else None
+        if erx_id and decision.action in ("approve", "override"):
+            # The one fill is taken first, atomically: if another review took it, nothing below is recorded.
+            # (The API checks before resuming; this closes the gap between that check and now.)
+            if not await erx_store.fill(db, erx_id, organisation_id=await organisation_of(state), prescription_id=pid):
+                raise RuntimeError("the e-prescription was filled by another review, cancelled or expired before "
+                                   "this decision was recorded; escalate instead")
 
         overrides = {o.finding_id: o for o in decision.overrides}
         for finding in findings:
@@ -495,6 +539,12 @@ def build_nodes(rt: Runtime) -> dict[str, Any]:
                                f"{len(items)} line(s) recorded as dispensed; "
                                + ("added to the patient's current medicines" if kept["added_to_record"]
                                   else "not added to a patient record (no consent covering current medicines)")))
+        if erx_id:
+            await report_to_prescriber(state, actor, erx_id, decision, findings)
+            trace.append(_step("Review Orchestrator", "report_to_prescriber",
+                               "decision reported to the prescriber"
+                               + ("; the e-prescription is now filled" if decision.action != "escalate"
+                                  else "; the e-prescription stays open to fill")))
         await repo.update_prescription(db, pid, status=status, decision=record, trace=state.get("trace", []) + trace)
         await repo.mark_timing(db, pid, "decided")
         await audit(state, actor, f"decision.{decision.action}", note=decision.note,

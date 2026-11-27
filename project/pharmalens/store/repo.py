@@ -136,17 +136,17 @@ async def create_prescription(
     db: Database, *, prescription_id: str, patient_id: str | None, organisation_id: str, entry_mode: str,
     created_by: str, extractor: str | None, consent_grant_id: str | None = None, patient_label: str | None = None,
     image_path: str | None = None, image_media_type: str | None = None,
-    image_width: int | None = None, image_height: int | None = None,
+    image_width: int | None = None, image_height: int | None = None, e_prescription_id: str | None = None,
 ) -> None:
     await db.execute(
         """INSERT INTO prescriptions (prescription_id, patient_id, organisation_id, consent_grant_id, patient_label,
                                       entry_mode, status, created_by, extractor,
-                                      image_path, image_media_type, image_width, image_height,
+                                      image_path, image_media_type, image_width, image_height, e_prescription_id,
                                       timings)
-           VALUES (%s, %s, %s, %s, %s, %s, 'processing', %s, %s, %s, %s, %s, %s,
+           VALUES (%s, %s, %s, %s, %s, %s, 'processing', %s, %s, %s, %s, %s, %s, %s,
                    jsonb_build_object('created', now()))""",
         (prescription_id, patient_id, organisation_id, consent_grant_id, patient_label, entry_mode, created_by,
-         extractor, image_path, image_media_type, image_width, image_height),
+         extractor, image_path, image_media_type, image_width, image_height, e_prescription_id),
     )
 
 
@@ -200,7 +200,7 @@ async def list_prescriptions(
         where += " AND p.status = ANY(%s)"
         params.append(statuses)
     return await db.fetch_all(
-        f"""SELECT p.prescription_id, p.patient_id, {_PATIENT_NAME} AS patient_name, p.entry_mode, p.status,
+        f"""SELECT p.prescription_id, p.patient_id, {_PATIENT_NAME} AS patient_name, p.entry_mode, p.e_prescription_id, p.status,
                    p.outcome, p.created_by, p.created_at, p.updated_at, p.error,
                    (SELECT count(*) FROM prescription_items i WHERE i.prescription_id = p.prescription_id) AS item_count,
                    (SELECT count(*) FROM findings f WHERE f.prescription_id = p.prescription_id

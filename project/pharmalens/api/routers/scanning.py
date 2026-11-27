@@ -90,7 +90,7 @@ async def unpair_device(device_id: str, request: Request, principal: Principal =
 # --- capture sessions ----------------------------------------------------------------------
 
 class SessionBody(BaseModel):
-    purpose: Literal["prescription_image", "patient_code"]
+    purpose: Literal["prescription_image", "patient_code", "e_prescription"]
 
 
 @router.post("/sessions", status_code=status.HTTP_201_CREATED)
@@ -109,7 +109,8 @@ async def open_session(body: SessionBody, request: Request, principal: Principal
 def scan_public(scan: dict) -> dict[str, Any]:
     return {"scan_id": scan["scan_id"], "kind": scan["kind"], "created_at": scan["created_at"],
             "expires_at": scan["expires_at"], "quality": scan["quality"],
-            "consent_request_id": scan["consent_request_id"], "member_name": scan.get("member_name"),
+            "consent_request_id": scan["consent_request_id"], "e_prescription_id": scan.get("e_prescription_id"),
+            "member_name": scan.get("member_name"),
             "has_image": bool(scan.get("image_width")), "returned": bool(scan.get("returned")),
             "session_id": scan.get("session_id")}
 
@@ -165,11 +166,12 @@ async def discard_scan(scan_id: str, request: Request, principal: Principal = De
 
 @router.post("/scans/{scan_id}/use")
 async def use_patient_code_scan(scan_id: str, request: Request, principal: Principal = Depends(pharmacy_member)) -> dict:
-    """Take a scanned patient code out of the tray once a page continues with its consent request.
+    """Take a scanned patient code or e-prescription out of the tray once a page continues with it.
     (A prescription photo is used by starting a review with it.)"""
     db = app_state(request).db
     scan = await scanner_store.get_scan(db, scan_id, principal.organisation_id)
-    if scan is None or scan["kind"] != "patient_code":
+    if scan is None or scan["kind"] not in ("patient_code", "e_prescription"):
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Scan not found.")
     await scanner_store.finish_scan(db, scan_id, principal.organisation_id, "used")
-    return {"status": "used", "consent_request_id": scan["consent_request_id"]}
+    return {"status": "used", "consent_request_id": scan["consent_request_id"],
+            "e_prescription_id": scan["e_prescription_id"]}
