@@ -43,10 +43,12 @@ class TriageInput(BaseModel):
 
 
 class CaseTriage(BaseModel):
+    # No bounds in the schema (not every provider's structured output supports them); they are applied when
+    # the result is stored, so one long summary does not void the whole batch.
     case: str
-    priority: int = Field(ge=1, le=5, description="1 = look first")
+    priority: int = Field(description="1 = look first, 5 = look last")
     suggestion: Suggestion
-    summary: str = Field(max_length=400, description="What the counts show, in one or two plain sentences.")
+    summary: str = Field(description="What the counts show, in one or two plain sentences.")
 
 
 class TriageOutput(BaseModel):
@@ -109,7 +111,7 @@ class AnthropicTriage(TriageProvider):
             model=self.model, max_tokens=4000, system=SYSTEM_PROMPT,
             messages=[{"role": "user", "content": facts.model_dump_json()}],
             output_format=TriageOutput)
-        if response.parsed_output is None:
+        if response.stop_reason in ("refusal", "max_tokens") or response.parsed_output is None:
             raise ValueError("no structured triage returned")
         return response.parsed_output
 
@@ -196,7 +198,8 @@ async def triage_open_alerts(db: Database, provider: TriageProvider | None, rule
             if alert_id is None:
                 continue  # a case the model made up
             await store.set_triage(db, alert_id, {
-                "priority": case.priority, "suggestion": case.suggestion, "summary": case.summary.strip()[:400],
+                "priority": min(5, max(1, case.priority)), "suggestion": case.suggestion,
+                "summary": case.summary.strip()[:400],
                 "provider": provider.name, "model": provider.model, "at": now.isoformat()})
             done += 1
         return done

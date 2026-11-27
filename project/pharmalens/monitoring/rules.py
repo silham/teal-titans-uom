@@ -23,10 +23,10 @@ DAY, WEEK = timedelta(days=1), timedelta(days=7)
 @dataclass(frozen=True)
 class Limits:
     """Thresholds. "pause" thresholds pause the member's access to patient records until an admin reviews it."""
-    nic_attempts: int = 15              # NIC lookups (sent or refused by the rate limit) in a day ...
-    nic_approval_below: float = 0.30    # ... with fewer than this share approved
-    nic_attempts_pause: int = 40
-    nic_approval_pause_below: float = 0.10
+    # NIC look-ups in a day that were not approved: refused or expired, matching no registered patient, or
+    # stopped by the rate limit. An absolute count, so approvals of patients already consenting cannot hide them.
+    nic_not_approved: int = 15
+    nic_not_approved_pause: int = 35
     refused_codes: int = 10             # codes that did not work, or were refused by the rate limit, in a day
     refused_codes_pause: int = 30
     refused_reads: int = 10             # record reads refused for lack of consent in a day
@@ -76,9 +76,16 @@ def member_key(account_id: str, organisation_id: str) -> str:
     return f"{account_id}/{organisation_id}"
 
 
-# Events after the later of the window start and the last review of this rule for the subject.
-_REVIEWED = """rev AS (SELECT subject_key, max(reviewed_at) AS at FROM monitor_alerts
-                       WHERE rule = %(rule)s AND status <> 'open' GROUP BY subject_key)"""
+# Events after the later of the window start, the last review of this rule for the subject, and the last lift
+# of a pause this rule started for the subject: a lifted pause gives the member a fresh count.
+_REVIEWED = """rev AS (SELECT subject_key, max(at) AS at FROM (
+                         SELECT subject_key, reviewed_at AS at FROM monitor_alerts
+                         WHERE rule = %(rule)s AND status <> 'open'
+                         UNION ALL
+                         SELECT a.subject_key, p.lifted_at FROM access_pauses p
+                         JOIN monitor_alerts a ON a.alert_id = p.alert_id
+                         WHERE a.rule = %(rule)s AND p.lifted_at IS NOT NULL) reviewed
+                       GROUP BY subject_key)"""
 _SINCE = "greatest(%(start)s::timestamptz, coalesce(rev.at, '-infinity'::timestamptz))"
 
 
@@ -124,15 +131,15 @@ async def _nic_lookups(rule: Rule, db: Database, limits: Limits, now: datetime) 
     hits = []
     for row in rows:
         attempts = row["requests"] + row["rate_limited"]
-        rate = _ratio(row["approved"], row["settled"])
-        if attempts < limits.nic_attempts or rate >= limits.nic_approval_below:
+        not_approved = row["settled"] - row["approved"] + row["rate_limited"]
+        if not_approved < limits.nic_not_approved:
             continue
-        pause = attempts >= limits.nic_attempts_pause and rate < limits.nic_approval_pause_below
+        pause = not_approved >= limits.nic_not_approved_pause
         hits.append(Hit(rule.code, "member", member_key(row["account_id"], row["organisation_id"]),
                         "high" if pause else "medium",
-                        {"attempts": attempts, "requests": row["requests"], "rate_limited": row["rate_limited"],
-                         "approved": row["approved"], "settled": row["settled"], "unmatched": row["unmatched"],
-                         "approval_rate": rate},
+                        {"attempts": attempts, "not_approved": not_approved, "requests": row["requests"],
+                         "rate_limited": row["rate_limited"], "approved": row["approved"], "settled": row["settled"],
+                         "unmatched": row["unmatched"], "approval_rate": _ratio(row["approved"], row["settled"])},
                         row["since"], now, account_id=row["account_id"], organisation_id=row["organisation_id"],
                         pause=pause))
     return hits
@@ -253,9 +260,10 @@ async def _admin_opens(rule: Rule, db: Database, limits: Limits, now: datetime) 
 
 
 RULES: tuple[Rule, ...] = (
-    Rule("nic_lookups", "Many NIC lookups, few approvals", "member", DAY,
-         "Access requests by NIC in the last day, most of them not approved by the patient. "
-         "It can mean someone is looking people up.", _nic_lookups, can_pause=True),
+    Rule("nic_lookups", "Many NIC lookups not approved", "member", DAY,
+         "Access requests by NIC in the last day that patients did not approve, that matched no registered "
+         "patient, or that the rate limit stopped. It can mean someone is looking people up.", _nic_lookups,
+         can_pause=True),
     Rule("refused_codes", "Codes that did not work", "member", DAY,
          "Consent codes, patient codes and e-prescription codes that were wrong, used or expired, "
          "and attempts stopped by the rate limit, in the last day.", _refused_codes, can_pause=True),

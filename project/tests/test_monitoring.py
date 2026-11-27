@@ -60,18 +60,18 @@ async def pause(s: Session, account_id: str, organisation_id: str = DEMO_PHARMAC
 
 async def test_nic_probing_raises_an_alert_and_pauses_the_member_until_an_admin_reviews_it(settings):
     async with running(settings) as s:
-        # Two genuine look-ups first (standing consent), so approvals are not simply zero.
-        for patient in ("pt_f005", "pt_f001"):
+        # Three instant approvals first (standing consent): approvals cannot hide the probing.
+        for patient in ("pt_f005", "pt_f001", "pt_f002"):
             assert (await s.staff.post("/api/consent", json={"nic": demo_nic(patient)})).json()["status"] == "approved"
         codes = await probe_nics(s, s.staff, 40)
-        assert codes.count(201) == settings.consent_requests_per_member_hour - 2 and 429 in codes
+        assert codes.count(201) == settings.consent_requests_per_member_hour - 3 and 429 in codes
         summary = await run(s, settings)
         assert summary.raised == 1 and summary.paused == 1
         alert = await store.open_alert(s.app.state.db, "nic_lookups", STAFF_KEY)
         # Look-ups matching nobody count as not approved at once, though they stay pending until they expire.
-        assert alert["severity"] == "high" and alert["metrics"]["attempts"] == 42
-        assert alert["metrics"]["unmatched"] == 28 and alert["metrics"]["approved"] == 2
-        assert alert["metrics"]["settled"] == 30
+        assert alert["severity"] == "high" and alert["metrics"]["attempts"] == 43
+        assert alert["metrics"]["not_approved"] == 40 and alert["metrics"]["approved"] == 3
+        assert alert["metrics"]["unmatched"] == 27 and alert["metrics"]["settled"] == 30
         outbox = await s.outbox()
         assert any(m.to == "staff@demo.pharmalens.test" and "paused" in m.subject for m in outbox)
         assert any(m.to == "admin@demo.pharmalens.test" and "paused" in m.subject for m in outbox)
@@ -276,6 +276,13 @@ async def test_triage_sees_only_counts_and_cannot_change_what_the_rules_decided(
         assert {c["subject"] for c in facts["cases"]} == {"member-1", "member-2"}
         assert (await store.get_alert(db, alert_id))["triage"]["summary"]
 
+        def unruly(facts):
+            return triage_mod.TriageOutput(cases=[triage_mod.CaseTriage(case=c.case, priority=9, suggestion="review_now",
+                                                                        summary="y" * 900) for c in facts.cases])
+        assert await triage_mod.triage_open_alerts(db, Capturing(reply=unruly), rule_text) == 2
+        stored = (await store.get_alert(db, alert_id))["triage"]
+        assert stored["priority"] == 5 and len(stored["summary"]) == 400
+
         def nonsense(facts):
             return triage_mod.TriageOutput(cases=[triage_mod.CaseTriage(case="case-99", priority=1,
                                                                         suggestion="likely_benign", summary="made up")])
@@ -297,9 +304,16 @@ async def test_an_admin_can_confirm_and_lift_separately_and_a_lifted_alert_does_
         lifted = await admin.post(f"/api/admin/monitoring/pauses/{pause_row['pause_id']}/lift",
                                   json={"note": "Spoke to the owner; staff member retrained."})
         assert lifted.status_code == 200
-        # The alert is still open for review, but the same alert does not pause them again.
+        # The alert is still open for review; the events before the lift do not pause them again ...
         assert (await run(s, settings)).paused == 0
         assert (await s.staff.get("/api/records")).status_code == 200
+        # ... but carrying on afterwards does.
+        await probe_nics(s, s.staff, 36, start=100)
+        assert (await run(s, settings)).paused == 1
+        assert (await s.staff.get("/api/records")).status_code == 403
+        pause_row = (await admin.get("/api/admin/monitoring/pauses")).json()[0]
+        assert (await admin.post(f"/api/admin/monitoring/pauses/{pause_row['pause_id']}/lift",
+                                 json={"note": "Owner confirmed a scripted test; stopped now."})).status_code == 200
         alert = await store.open_alert(s.app.state.db, "nic_lookups", STAFF_KEY)
         confirmed = await admin.post(f"/api/admin/monitoring/alerts/{alert['alert_id']}/review",
                                      json={"action": "confirm", "note": "Probing confirmed; owner informed."})

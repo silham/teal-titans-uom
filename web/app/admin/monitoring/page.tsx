@@ -31,7 +31,7 @@ function subjectOf(a: Alert): string {
 }
 
 const METRIC_LABEL: Record<string, string> = {
-  attempts: "Attempts", requests: "Requests sent", rate_limited: "Stopped by the rate limit", approved: "Approved",
+  attempts: "Attempts", not_approved: "Not approved", requests: "Requests sent", rate_limited: "Stopped by the rate limit", approved: "Approved",
   settled: "Answered or unanswerable", unmatched: "Matched no patient", approval_rate: "Approved share",
   refused_codes: "Codes refused", refused_reads: "Reads refused", patients_read: "Patients read",
   without_decision: "With no decided review", share_without_decision: "Share with no decided review",

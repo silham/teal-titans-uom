@@ -40,7 +40,7 @@ Open http://localhost:3100 and sign in as `staff`, `pharmacist`, `doctor`, `admi
 
 **E-prescription:** sign in as `doctor`. Under *Patients*, ask for consultation consent with the NIC of *Ruwan Jayasinghe* (listed under *Demo: synthetic patients*). Approve it as `patient` in the app or on the web, then open his record and choose *Write a prescription*. Pick the medicine from the catalogue, check it, and sign. In the patient app (*Prescriptions → Show at the pharmacy*), or on the patient's web page, a one-time code is shown. As `staff`, choose *New prescription → E-prescription* and type the code, or scan it with a paired phone. The pharmacist's decision then appears on the doctor's *Prescriptions* page.
 
-**Monitoring:** sign in as `admin` and open *Monitoring*. Rules check the audit log every 10 minutes, or straight away with *Run checks now*. To see a pause, look up more than 40 made-up NIC numbers as `staff` within an hour; the requests beyond 30 are refused by the rate limit and still count. The next check pauses that member's access to patient records, while their prescription work goes on without records. Dismiss the alert to lift the pause.
+**Monitoring:** sign in as `admin` and open *Monitoring*. Rules check the audit log every 10 minutes, or straight away with *Run checks now*. To see a pause, look up about 40 made-up NIC numbers as `staff` within an hour (the requests beyond 30 are refused by the rate limit and still count). The next check pauses that member's access to patient records, while their prescription work goes on without records. Dismiss the alert to lift the pause.
 
 ```bash
 make test       # all tests (rules engine, API end to end against Postgres)

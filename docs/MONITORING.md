@@ -15,13 +15,17 @@ Consent stops casual browsing of patient records, but a member with legitimate a
    - The member and every administrator are emailed.
    - A pause blocks consent requests, consent codes, scanning a patient's code, opening an e-prescription code, the records pages, a doctor's e-prescription check and signing, and any record read or write in a review.
    - The member can still screen prescriptions without a record, and a paused pharmacist's decisions are still recorded.
+   - A pause does not reach work that is already open:
+     - A paused member still sees the patient details in reviews a colleague started.
+     - They can start a review from an e-prescription a colleague has already opened.
+     - When a paused pharmacist approves, the dispensed medicines are still added to the patient's record under that pharmacy's consent.
    - A rule never suspends anyone. Suspension is always an administrator's decision, made from *Accounts* or the organisation list.
 4. **Triage:** after the rules finish, an AI step ranks the open alerts and writes a one- or two-sentence summary of each (`pharmalens/monitoring/triage.py`). This is advisory. It runs only after alerts and pauses are stored, it has no tools, and its output changes nothing.
 5. **Review:** an administrator reviews each alert under *Admin → Monitoring*, with the audit events behind it, and writes what they found.
    - **Dismiss:** no misuse. A pause the alert started is lifted.
    - **Confirm:** misuse, or still under investigation. A pause stays until it is lifted separately.
 
-After a review, the rule counts only events after the review for that subject, so the same events never raise the same alert again. A pause that was lifted is not restarted by the alert that caused it; only a new alert can pause the member again. An alert about an administrator must be reviewed by a different administrator.
+After a review, or after a pause is lifted, the rule counts only later events for that subject, so the same events never raise the same alert or pause the member again; new activity can. An alert about an administrator must be reviewed by a different administrator, so a platform with a single administrator cannot close an alert about that administrator.
 
 ## The rules
 
@@ -29,7 +33,7 @@ All thresholds are provisional and need confirming with the people who will run 
 
 | Rule | Counts | Window | Raises | Pauses at |
 |---|---|---|---|---|
-| Many NIC lookups, few approvals | A member's access requests by NIC, including those stopped by the rate limit, and the share approved. Standing consent counts as approved. A look-up that matches no registered patient counts as not approved at once, because it can never be approved. | 1 day | 15 attempts with under 30% approved | 40 attempts with under 10% approved |
+| Many NIC lookups not approved | A member's access requests by NIC that were not approved: refused, expired, matching no registered patient (such a request can never be approved), or stopped by the rate limit. It is an absolute count, so instant approvals of patients who already consent cannot hide the rest. | 1 day | 15 | 35 |
 | Codes that did not work | Wrong, used or expired consent codes, patient codes and e-prescription codes, and e-prescription attempts stopped by the rate limit | 1 day | 10 | 30 |
 | Record reads without consent | Reads refused because no consent was in force | 1 day | 10 | — |
 | Records read without a decided review | Patients whose record a pharmacy read to dispense, with no review that reached a pharmacist's decision (approve, override or escalate). A review has 2 hours to reach one. | 7 days | 10 patients, at least half of those read | — |
@@ -71,5 +75,5 @@ If the provider fails or returns something unusable, the alerts are left untriag
 - **Single process:** the rules run inside the API process. Several API workers each run the loop, and the advisory lock lets only one run at a time (phase 6 moves this to a scheduled job).
 - **Night window:** it is fixed. Organisations' opening hours are not recorded yet.
 - **Paused pharmacies and e-prescriptions:** a paused member cannot open an e-prescription code. They can type the lines in from the patient's app instead.
-- **Live triage:** it has not been run against a live provider. Only the offline mock and fake clients are tested.
+- **Live triage:** it has not been run against a live provider. The offline mock runs end to end in the tests, and the Anthropic and OpenAI adapters are tested with fake clients.
 - **Thresholds:** they are not adjustable from the console. Changing them needs a code change.

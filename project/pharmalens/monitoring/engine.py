@@ -47,8 +47,7 @@ async def _admin_emails(db: Database) -> list[str]:
 async def _pause(db: Database, notifier: Notifier, hit: Hit, alert_id: str) -> bool:
     assert hit.account_id and hit.organisation_id
     rule = RULES_BY_CODE[hit.rule]
-    if await db.fetch_one("SELECT 1 FROM access_pauses WHERE alert_id = %s", (alert_id,)):
-        return False  # this alert already paused them once; after a lift only a new alert can pause again
+    # After a lift the rule counts only later events (rules._REVIEWED), so this is a new reason to pause.
     pause_id = await store.start_pause(db, account_id=hit.account_id, organisation_id=hit.organisation_id,
                                        alert_id=alert_id, reason=rule.title, started_by=MONITOR["id"])
     if pause_id is None:
