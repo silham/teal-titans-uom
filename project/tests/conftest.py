@@ -131,4 +131,5 @@ def settings(test_database_url, tmp_path):
         session_secret="test-secret-test-secret-test-secret",
         email_provider="console",
         consent_code_failures_per_nic_day=50,
+        monitor_interval_minutes=0,  # tests run the checks themselves
     )

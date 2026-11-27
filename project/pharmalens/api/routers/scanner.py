@@ -16,7 +16,7 @@ from ...store import repo
 from ...store import scanner as scanner_store
 from .. import schemas
 from ..auth import ScannerPrincipal, current_scanner
-from ..common import app_state, audit
+from ..common import app_state, audit, ensure_not_paused
 from .consent import check_requester, open_consent_request
 from .erx import redeem_code
 from .scanning import expire_old_scans
@@ -99,6 +99,7 @@ async def send_patient_code(body: PatientCodeBody, request: Request,
     The phone is never told who the patient is."""
     state, member = app_state(request), phone.member
     check_requester(member, "dispense")
+    await ensure_not_paused(request, member)
     raw = body.code.strip()
     code = raw.removeprefix(PATIENT_CODE_PREFIX)
     patient_id = await scanner_store.claim_share_code(state.db, security.token_hash(code), member.organisation_id)

@@ -17,7 +17,7 @@ from ... import access, security
 from ...store import consent as consent_store
 from ...store import identity, repo
 from ..auth import Principal, require_member
-from ..common import app_state, attempts_left, audit, check_code, code_error, issue_code
+from ..common import app_state, attempts_left, audit, check_code, code_error, ensure_not_paused, issue_code
 
 router = APIRouter(prefix="/api/consent", tags=["consent"])
 
@@ -91,6 +91,7 @@ async def create_request(body: ConsentRequestBody, request: Request,
     except security.InvalidNic as exc:
         raise HTTPException(422, str(exc)) from exc
     check_requester(principal, body.purpose)
+    await ensure_not_paused(request, principal)
     scope = body.scope or access.DISPENSE_SCOPE
     if not scope or not set(scope) <= set(access.SCOPES):
         raise HTTPException(422, f"Scope must be a selection of: {', '.join(access.SCOPES)}.")
@@ -178,6 +179,7 @@ class CodeBody(BaseModel):
 async def submit_code(request_id: str, body: CodeBody, request: Request,
                       principal: Principal = Depends(requester)) -> dict[str, Any]:
     state = app_state(request)
+    await ensure_not_paused(request, principal)
     row = await _own_request(request, principal, request_id)
     if row["status"] != "pending":
         raise HTTPException(status.HTTP_409_CONFLICT, f"This request is {row['status']}.")

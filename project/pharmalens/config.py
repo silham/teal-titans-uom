@@ -75,6 +75,15 @@ class Settings(BaseSettings):
     erx_redemption_hours: int = 12     # how long a pharmacy that redeemed a code may start reviews of it
     erx_code_failures_per_member_hour: int = 10  # wrong or used codes before a member is stopped for a while
     erx_code_failures_per_org_hour: int = 50
+    # Misuse monitoring (phase 5). Rules run every this many minutes; 0 turns the background run off.
+    monitor_interval_minutes: int = 10
+    # Ranks and summarises open alerts from counts only: mock (offline, default), anthropic, openai, or off.
+    # Separate from EXTRACTOR_PROVIDER so choosing a prescription reader never sends monitoring data anywhere.
+    monitor_triage_provider: str = "mock"
+    # "Night" for the out-of-hours rule (no opening hours are recorded yet).
+    monitor_night_start: int = 22
+    monitor_night_end: int = 6
+    monitor_timezone: str = "Asia/Colombo"
 
     extractor_provider: str = "mock"
     anthropic_api_key: str = ""

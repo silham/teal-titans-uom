@@ -278,6 +278,29 @@
         "title": "ActiveMedication",
         "type": "object"
       },
+      "AlertReview": {
+        "properties": {
+          "action": {
+            "enum": [
+              "dismiss",
+              "confirm"
+            ],
+            "title": "Action",
+            "type": "string"
+          },
+          "note": {
+            "maxLength": 1000,
+            "title": "Note",
+            "type": "string"
+          }
+        },
+        "required": [
+          "action",
+          "note"
+        ],
+        "title": "AlertReview",
+        "type": "object"
+      },
       "Allergy": {
         "properties": {
           "allergy_class": {
@@ -1517,6 +1540,20 @@
           "action"
         ],
         "title": "LicenceReview",
+        "type": "object"
+      },
+      "LiftPause": {
+        "properties": {
+          "note": {
+            "maxLength": 1000,
+            "title": "Note",
+            "type": "string"
+          }
+        },
+        "required": [
+          "note"
+        ],
+        "title": "LiftPause",
         "type": "object"
       },
       "LoginRequest": {
@@ -3388,6 +3425,288 @@
           }
         },
         "summary": "Review Licence",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/admin/monitoring/alerts": {
+      "get": {
+        "operationId": "alerts_api_admin_monitoring_alerts_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "default": "open",
+              "enum": [
+                "open",
+                "dismissed",
+                "confirmed",
+                "all"
+              ],
+              "title": "Status",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "additionalProperties": true,
+                    "type": "object"
+                  },
+                  "title": "Response Alerts Api Admin Monitoring Alerts Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Alerts",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/admin/monitoring/alerts/{alert_id}": {
+      "get": {
+        "description": "The alert and the audit events behind it (metadata, as in the audit log).",
+        "operationId": "alert_detail_api_admin_monitoring_alerts__alert_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "alert_id",
+            "required": true,
+            "schema": {
+              "title": "Alert Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Alert Detail Api Admin Monitoring Alerts  Alert Id  Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Alert Detail",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/admin/monitoring/alerts/{alert_id}/review": {
+      "post": {
+        "description": "Dismiss (no misuse; any pause it started is lifted) or confirm (misuse or still under investigation; any\npause stays until lifted). Either way the rule counts only later events for this subject.",
+        "operationId": "review_alert_api_admin_monitoring_alerts__alert_id__review_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "alert_id",
+            "required": true,
+            "schema": {
+              "title": "Alert Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AlertReview"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Review Alert Api Admin Monitoring Alerts  Alert Id  Review Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Review Alert",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/admin/monitoring/pauses": {
+      "get": {
+        "operationId": "pauses_api_admin_monitoring_pauses_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "additionalProperties": true,
+                    "type": "object"
+                  },
+                  "title": "Response Pauses Api Admin Monitoring Pauses Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Pauses",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/admin/monitoring/pauses/{pause_id}/lift": {
+      "post": {
+        "operationId": "lift_pause_api_admin_monitoring_pauses__pause_id__lift_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "pause_id",
+            "required": true,
+            "schema": {
+              "title": "Pause Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LiftPause"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "title": "Response Lift Pause Api Admin Monitoring Pauses  Pause Id  Lift Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Lift Pause",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/admin/monitoring/rules": {
+      "get": {
+        "operationId": "rules_api_admin_monitoring_rules_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Rules Api Admin Monitoring Rules Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Rules",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/admin/monitoring/run": {
+      "post": {
+        "operationId": "run_now_api_admin_monitoring_run_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Run Now Api Admin Monitoring Run Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Run Now",
         "tags": [
           "admin"
         ]

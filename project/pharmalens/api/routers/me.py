@@ -230,7 +230,9 @@ async def access_log(request: Request, principal: Principal = Depends(require_pa
            ORDER BY l.id DESC LIMIT 300""",
         (principal.patient_id, principal.account_id),
     )
-    return [r for r in rows if r["action"].startswith(ACCESS_ACTIONS)]
+    # A read refused because the member is paused for review read nothing; it is not shown, so a patient is not
+    # told about a review of someone else's activity.
+    return [r for r in rows if r["action"].startswith(ACCESS_ACTIONS) and r["action"] != "patient.read_paused"]
 
 
 # --- this phone ------------------------------------------------------------------------

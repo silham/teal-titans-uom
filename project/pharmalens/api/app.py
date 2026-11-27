@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import logging
 from contextlib import asynccontextmanager
 
@@ -13,11 +14,12 @@ from ..graph.build import build_graph
 from ..graph.nodes import Runtime
 from ..graph.runner import GraphRunner
 from ..kb.loader import load_kb
+from ..monitoring.engine import run_forever as run_monitoring
 from ..notify import Notifier, get_email_sender, get_push_sender
 from ..store import repo
 from ..store.db import Database
 from ..store.seed import seed
-from .routers import admin, auth, consent, erx, me, organisations, prescriptions, records, scanner, scanning
+from .routers import admin, auth, consent, erx, me, monitoring, organisations, prescriptions, records, scanner, scanning
 
 log = logging.getLogger("pharmalens")
 
@@ -49,11 +51,19 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         for row in await repo.list_unfinished(db):
             log.info("continuing interrupted run %s", row["prescription_id"])
             runner.continue_interrupted(row["prescription_id"])
+        monitor = asyncio.create_task(run_monitoring(db, settings, notifier)) \
+            if settings.monitor_interval_minutes > 0 else None
         log.info("PharmaLens ready: knowledge base %s, extractor %s", kb.version, settings.extractor_provider)
         try:
             yield
         finally:
             app.state.ready = False
+            if monitor is not None:  # stop before the database closes
+                monitor.cancel()
+                try:
+                    await monitor
+                except asyncio.CancelledError:
+                    pass
             await runner.shutdown()
             await notifier.drain()
             await db.close()
@@ -65,7 +75,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         lifespan=lifespan,
     )
     app.state.ready = False
-    for module in (auth, prescriptions, consent, organisations, admin, me, records, scanning, scanner, erx):
+    for module in (auth, prescriptions, consent, organisations, admin, monitoring, me, records, scanning, scanner, erx):
         app.include_router(module.router)
 
     @app.get("/healthz", include_in_schema=False)

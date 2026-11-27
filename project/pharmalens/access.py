@@ -33,6 +33,7 @@ from .contracts.audit import AuditEvent
 from .contracts.patient import ActiveMedication, Allergy, Condition, PatientContext
 from .security import new_id
 from .store import consent as consent_store
+from .store import monitoring as monitoring_store
 from .store import record, repo
 from .store.db import Database
 
@@ -60,7 +61,7 @@ class AlreadyRecorded(Exception):
 @dataclass
 class Access:
     context: PatientContext
-    status: Literal["granted", "no_consent", "unidentified"]
+    status: Literal["granted", "no_consent", "unidentified", "paused"]
     grant_id: str | None = None
     scope: list[str] = field(default_factory=list)
     entries: list[dict[str, Any]] = field(default_factory=list)  # the current entries in scope, for display
@@ -206,6 +207,12 @@ async def read_patient(
     """What `organisation_id` may see of this patient for `purpose`, audited."""
     if not patient_id:
         return Access(context=unknown_context(), status="unidentified")
+    if await monitoring_store.live_pause(db, actor["id"], organisation_id):
+        # Not counted by any monitoring rule, so a paused member's retries do not feed the rules.
+        await _audit(db, actor, "patient.read_paused", patient_id=patient_id, organisation_id=organisation_id,
+                     prescription_id=prescription_id, note="This member's access to patient records is paused.",
+                     after={"purpose": purpose})
+        return Access(context=unknown_context(patient_id), status="paused")
     grant = await consent_store.live_grant(db, patient_id, organisation_id, purpose, grant_id)
     if grant is None:
         await _audit(db, actor, "patient.read_refused", patient_id=patient_id, organisation_id=organisation_id,
@@ -324,7 +331,10 @@ def _stable_id(*parts: str) -> str:
     return "pe_" + hashlib.sha256("|".join(parts).encode()).hexdigest()[:24]
 
 
-async def _write_grant(db: Database, patient_id: str, organisation_id: str, purpose: str, kind: str) -> dict:
+async def _write_grant(db: Database, actor: dict[str, str], patient_id: str, organisation_id: str, purpose: str,
+                       kind: str) -> dict:
+    if await monitoring_store.live_pause(db, actor["id"], organisation_id):
+        raise AccessDenied("Your access to patient records is paused while an administrator reviews recent activity.")
     grant = await consent_store.live_grant(db, patient_id, organisation_id, purpose)
     if grant is None or KIND_SCOPE[kind] not in grant["scope"]:
         raise AccessDenied(f"No consent in force covering {KIND_SCOPE[kind].replace('_', ' ')} for this patient.")
@@ -348,7 +358,7 @@ async def record_counter_report(
     an item the record lists but the patient did not mention stays. Returns the ids of entries added.
     Raises AccessDenied without consent covering this part of the record."""
     kind = "allergy" if key == "allergies" else "medication"
-    grant = await _write_grant(db, patient_id, organisation_id, "dispense", kind)
+    grant = await _write_grant(db, actor, patient_id, organisation_id, "dispense", kind)
     row = await repo.load_patient_record_unchecked(db, patient_id)
     current = [e for e in row["entries"] if e["kind"] == kind]
     has_none_statement = any(e["kind"] == record.NONE_STATEMENT[kind] for e in row["entries"])
@@ -481,7 +491,7 @@ async def professional_add_entry(
     if source == "pharmacy" and kind not in PHARMACY_KINDS:
         raise AccessDenied("A pharmacy can add allergies and current medicines.")
     cleaned = clean_body(kind, body)
-    grant = await _write_grant(db, patient_id, organisation_id, purpose, kind)
+    grant = await _write_grant(db, actor, patient_id, organisation_id, purpose, kind)
     await _refuse_duplicate(db, patient_id, kind, cleaned)
     entry_id = new_id("pe")
     await record.add_entry(db, entry_id=entry_id, patient_id=patient_id, kind=kind, body=cleaned, source=source,
@@ -499,7 +509,7 @@ async def doctor_end_entry(db: Database, actor: dict[str, str], patient_id: str,
     """A doctor with consultation consent ending an entry (for example an allergy ruled out). The caller checks
     the doctor's verified registration."""
     entry = await _entry_of(db, patient_id, entry_id)
-    grant = await _write_grant(db, patient_id, organisation_id, "consult", entry["kind"])
+    grant = await _write_grant(db, actor, patient_id, organisation_id, "consult", entry["kind"])
     reason = (reason or "").strip()
     if len(reason) < END_REASON_MIN:
         raise AccessDenied(f"Give the clinical reason (at least {END_REASON_MIN} characters).")

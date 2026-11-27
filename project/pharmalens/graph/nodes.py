@@ -219,6 +219,8 @@ def build_nodes(rt: Runtime) -> dict[str, Any]:
                      f"{len(patient.active_medications or [])} current medicine(s) under consent")
         elif result.status == "no_consent":
             known = "no consent in force for this pharmacy; the record was not read"
+        elif result.status == "paused":
+            known = "this member's access to patient records is paused for review; the record was not read"
         else:
             known = "patient not identified; no record was read"
         summary = known if not requests else f"{known}; missing: {', '.join(r['key'] for r in requests)}"
