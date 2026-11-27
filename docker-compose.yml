@@ -34,6 +34,12 @@ services:
       SEED_DEMO: ${SEED_DEMO:-true}
       NIC_HASH_KEY: ${NIC_HASH_KEY:-dev-only-nic-hash-key-change-me}
       ERX_SIGNING_KEY: ${ERX_SIGNING_KEY:-dev-only-erx-signing-key-change-me}
+      PHARMALENS_ENV: ${PHARMALENS_ENV:-development}
+      WEB_CONCURRENCY: ${WEB_CONCURRENCY:-1}
+      DB_POOL_MAX: ${DB_POOL_MAX:-10}
+      TRUSTED_PROXY_HOPS: ${TRUSTED_PROXY_HOPS:-0}
+      LOG_FORMAT: ${LOG_FORMAT:-text}
+      METRICS_TOKEN: ${METRICS_TOKEN:-}
       MONITOR_INTERVAL_MINUTES: ${MONITOR_INTERVAL_MINUTES:-10}
       MONITOR_TRIAGE_PROVIDER: ${MONITOR_TRIAGE_PROVIDER:-mock}
       DATA_ENCRYPTION_KEY: ${DATA_ENCRYPTION_KEY:-ZGV2LW9ubHktZGF0YS1rZXktY2hhbmdlLW1lLTMyYiE=}
@@ -62,7 +68,7 @@ services:
     volumes:
       - uploads:/app/uploads
     healthcheck:
-      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/healthz')"]
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/readyz')"]
       interval: 5s
       timeout: 3s
       retries: 20

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from functools import lru_cache
 from pathlib import Path
+from typing import Literal
 
 from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -16,7 +17,19 @@ class Settings(BaseSettings):
 
     model_config = SettingsConfigDict(env_file=None, extra="ignore")
 
+    # "development" (default) and "demo" accept development defaults except where noted; "production" refuses
+    # them (see `production_problems`). Opt-in, so tests and the synthetic demo start as before.
+    # The variable is PHARMALENS_ENV (like PHARMALENS_DATA_DIR). Anything but these three is an error.
+    pharmalens_env: Literal["development", "demo", "production"] = "development"
     database_url: str = "postgresql://pharmalens:pharmalens@localhost:55432/pharmalens"
+    db_pool_max: int = 10              # per worker
+    # How many reverse proxies stand in front of the API (Caddy: 1). Only then is X-Forwarded-For read, taking
+    # the address that many entries from the right; with 0 the header is ignored, so it cannot be spoofed.
+    trusted_proxy_hops: int = 0
+    log_format: str = "text"           # text or json
+    metrics_token: str = ""            # if set, /metrics needs "Authorization: Bearer <token>"
+    login_failures_per_identifier: int = 10   # per 15 minutes
+    login_failures_per_address: int = 60
     pharmalens_data_dir: Path = _REPO_ROOT / "data"
     pharmalens_upload_dir: Path = _REPO_ROOT / "uploads"
 
@@ -98,6 +111,47 @@ class Settings(BaseSettings):
     extraction_daily_cap: int = 50
     # Longest image edge sent to a provider; boxes are returned in these pixels.
     extraction_max_edge: int = 1568
+
+    def _shared_problems(self) -> list[str]:
+        defaults = Settings.model_construct()  # the development defaults
+        problems = []
+        for name in ("session_secret", "nic_hash_key", "data_encryption_key", "erx_signing_key"):
+            if getattr(self, name) == getattr(defaults, name):
+                problems.append(f"{name.upper()} is still the development default.")
+        if len(self.session_secret) < 32:
+            problems.append("SESSION_SECRET is shorter than 32 characters.")
+        if not self.cookie_secure:
+            problems.append("COOKIE_SECURE must be true (HTTPS only).")
+        return problems
+
+    def startup_problems(self) -> list[str]:
+        """What stops this configuration starting: nothing in development; the key and cookie checks for a hosted
+        demo (which also needs its own demo passwords); everything in `production_problems` for production."""
+        if self.environment == "production":
+            return self.production_problems()
+        if self.environment == "demo":
+            defaults = Settings.model_construct()
+            demo = [f"DEMO_{who}_PASSWORD must be set to something other than the development default."
+                    for who in ("STAFF", "PHARMACIST", "ADMIN", "DOCTOR", "PATIENT")
+                    if self.seed_demo and getattr(self, f"demo_{who.lower()}_password") in
+                    (getattr(defaults, f"demo_{who.lower()}_password"), "")]
+            return self._shared_problems() + demo
+        return []
+
+    def production_problems(self) -> list[str]:
+        """What must change before this configuration may serve real use. Empty means acceptable."""
+        problems = self._shared_problems()
+        if self.email_provider.strip().lower() == "console":
+            problems.append("EMAIL_PROVIDER is console, which writes sign-in and consent codes to the log. Use smtp.")
+        if self.seed_demo:
+            problems.append("SEED_DEMO must be false: it creates demo accounts with known passwords.")
+        if not self.admin_mfa:
+            problems.append("ADMIN_MFA must be true.")
+        return problems
+
+    @property
+    def environment(self) -> str:
+        return self.pharmalens_env
 
     @property
     def data_dir(self) -> Path:

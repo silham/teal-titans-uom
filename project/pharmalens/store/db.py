@@ -28,7 +28,7 @@ def migration_files() -> list[tuple[str, Path]]:
 
 
 class Database:
-    def __init__(self, url: str) -> None:
+    def __init__(self, url: str, pool_max: int = 10) -> None:
         self.url = url
         # autocommit + dict rows + prepare_threshold=0 are what LangGraph's Postgres
         # checkpointer needs; the same pool serves it and our repositories.
@@ -36,7 +36,7 @@ class Database:
             url,
             open=False,
             min_size=1,
-            max_size=10,
+            max_size=pool_max,
             kwargs={"autocommit": True, "row_factory": dict_row, "prepare_threshold": 0},
         )
 
@@ -72,6 +72,15 @@ class Database:
             finally:
                 await conn.execute("SELECT pg_advisory_unlock(%s)", (_LOCK_KEY,))
         return applied_now
+
+    async def pending_migrations(self) -> list[str]:
+        """Versions on disk that the database has not recorded (empty when it is current)."""
+        try:
+            rows = await self.fetch_all("SELECT version FROM schema_migrations")
+        except psycopg.errors.UndefinedTable:
+            rows = []
+        done = {row["version"] for row in rows}
+        return [version for version, _ in migration_files() if version not in done]
 
     async def fetch_all(self, query: str, params: tuple | dict = ()) -> list[dict]:
         async with self.pool.connection() as conn:

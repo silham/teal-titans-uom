@@ -56,6 +56,14 @@ def unpaused(dependency):
 
 
 def client_ip(request: Request) -> str:
+    """The caller's address. X-Forwarded-For is read only when the deployment says how many reverse proxies
+    stand in front (TRUSTED_PROXY_HOPS): the proxy appends the address it saw, so the entry that many places
+    from the right is the real caller and anything the client put further left is ignored."""
+    hops = app_state(request).settings.trusted_proxy_hops
+    if hops > 0:
+        forwarded = [part.strip() for part in request.headers.get("x-forwarded-for", "").split(",") if part.strip()]
+        if len(forwarded) >= hops:
+            return forwarded[-hops][:64]
     return request.client.host if request.client else "unknown"
 
 

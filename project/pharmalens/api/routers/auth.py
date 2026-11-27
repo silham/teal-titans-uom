@@ -14,7 +14,6 @@ from ...store import identity, repo
 from ...store import scanner as scanner_store
 from ..auth import (
     COOKIE_NAME,
-    AttemptLimiter,
     Principal,
     current_principal,
     hash_password,
@@ -25,13 +24,14 @@ from ..auth import (
     verify_password,
 )
 from .. import schemas
+from ...store.limits import LoginLimiter
 from ..common import Email, app_state, audit, check_code, client_ip, code_error, issue_code, set_session_cookie
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
 
-# Per account identifier. There is no per-IP limit: behind the web proxy every request shares one address,
-# so it would lock everyone out at once. (Phase 6 adds a limit on the forwarded client address at the edge.)
-_limiter = AttemptLimiter(limit=10, window_s=15 * 60)
+# Failed sign-ins are counted per account identifier, and per caller address when TRUSTED_PROXY_HOPS says the
+# real address is known (otherwise every request would share the proxy's address and one person's failures
+# would lock everyone out). Counts are in the database, so they hold across workers.
 
 
 class LoginRequest(BaseModel):
@@ -50,14 +50,18 @@ class LoginRequest(BaseModel):
 
 
 async def _authenticate(request: Request, body: LoginRequest) -> dict:
+    state = app_state(request)
+    limiter = LoginLimiter(state.db, state.settings.session_secret)
     id_key = f"id:{body.identifier.lower()}"
-    if _limiter.blocked(id_key):
+    ip_key = f"ip:{client_ip(request)}" if state.settings.trusted_proxy_hops > 0 else None
+    if await limiter.blocked(id_key, state.settings.login_failures_per_identifier) or (
+            ip_key and await limiter.blocked(ip_key, state.settings.login_failures_per_address)):
         raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, "Too many attempts. Wait 15 minutes and try again.")
-    account = await identity.find_account_for_login(app_state(request).db, body.identifier)
+    account = await identity.find_account_for_login(state.db, body.identifier)
     if account is None or not verify_password(body.password, account["password_hash"]):
-        _limiter.fail(id_key)
+        await limiter.fail(*(k for k in (id_key, ip_key) if k))
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Wrong email or password.")
-    _limiter.clear(id_key)
+    await limiter.clear(id_key)
     if account["status"] == "suspended":
         raise HTTPException(status.HTTP_403_FORBIDDEN, "This account is suspended. Contact PharmaLens support.")
     if account["status"] == "pending_email":

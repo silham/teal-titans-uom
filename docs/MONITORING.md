@@ -72,7 +72,7 @@ If the provider fails or returns something unusable, the alerts are left untriag
 
 ## Known limits
 
-- **Single process:** the rules run inside the API process. Several API workers each run the loop, and the advisory lock lets only one run at a time (phase 6 moves this to a scheduled job).
+- **Runs in the API process:** every worker runs the loop, and the checks run once per interval across all of them (the last run is recorded in the database). A scheduled job in its own container is not built.
 - **Night window:** it is fixed. Organisations' opening hours are not recorded yet.
 - **Paused pharmacies and e-prescriptions:** a paused member cannot open an e-prescription code. They can type the lines in from the patient's app instead.
 - **Live triage:** it has not been run against a live provider. The offline mock runs end to end in the tests, and the Anthropic and OpenAI adapters are tested with fake clients.

@@ -72,7 +72,7 @@ By default the prescription reader is an offline mock that recognises the bundle
 └── docs/
     ├── ARCHITECTURE.md         # how the system is built
     ├── DATA_CONTRACTS.md       # shared data shapes and how the rule files are read
-    ├── CONSENT.md, MONITORING.md, MOBILE.md
+    ├── CONSENT.md, MONITORING.md, OPERATIONS.md, MOBILE.md
     ├── Workflow.md, PROJECT_DETAILS.md, TEAM_PLAN.md, Proposal.docx
     └── research/               # research drafts and eval_results/
 ```
@@ -82,6 +82,7 @@ By default the prescription reader is an offline mock that recognises the bundle
 - [Architecture](docs/ARCHITECTURE.md) — components, the five agents, the workflow graph, decision rules, known limits
 - [Data contracts](docs/DATA_CONTRACTS.md) — data shapes, how the rule files are read, open questions for the team
 - [Consent and records](docs/CONSENT.md) — who can see and change a patient's record, and what must be true before real data
+- [Operations](docs/OPERATIONS.md) — running hosted: workers, production checks, backups and restores, health checks, and what is still outside the code
 - [Monitoring](docs/MONITORING.md) — the misuse rules, access pauses, the admin review and what the AI triage sees
 - [Mobile apps](docs/MOBILE.md) — the patient and pharmacy scanner apps, running them, the API contract, and setting up push notifications
 - [Workflow](docs/Workflow.md) — the five-stage workflow and the agents behind it

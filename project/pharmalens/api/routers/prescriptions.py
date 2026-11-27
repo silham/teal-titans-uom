@@ -262,7 +262,7 @@ async def create_prescription(
                           "e_prescription_id": e_prescription_id},
                    kb_version=app.kb.version),
     )
-    app.runner.start(prescription_id, initial)
+    await app.runner.start(prescription_id, initial)
     return {"prescription_id": prescription_id, "status": "processing"}
 
 
@@ -362,10 +362,21 @@ async def confirm(
         raise HTTPException(422, "Every line needs a drug name.")
     if row.get("e_prescription_id"):
         await _check_signed_lines(app, row["e_prescription_id"], body)
-    # Flip the status first so a second click cannot resume the same pause twice.
-    await repo.update_prescription(app.db, prescription_id, status="screening")
-    # exclude_unset: a field the client did not send must stay as it was read, not be blanked.
-    app.runner.resume(prescription_id, {**body.model_dump(mode="json", exclude_unset=True), "_actor": user.actor})
+    # Claim the pause on any worker, then look at the state again under the claim: a second click, or the same
+    # click reaching another worker, cannot resume the same pause twice.
+    if not await app.runner.claim(prescription_id):
+        raise HTTPException(status.HTTP_409_CONFLICT, "This prescription is already being processed.")
+    handed_over = False
+    try:
+        if (await _load(request, prescription_id, user))["status"] != "awaiting_confirmation":
+            raise HTTPException(status.HTTP_409_CONFLICT, "This prescription is not waiting for confirmation.")
+        await repo.update_prescription(app.db, prescription_id, status="screening")
+        # exclude_unset: a field the client did not send must stay as it was read, not be blanked.
+        app.runner.resume(prescription_id, {**body.model_dump(mode="json", exclude_unset=True), "_actor": user.actor})
+        handed_over = True
+    finally:
+        if not handed_over:
+            await app.runner.release(prescription_id)
     return {"prescription_id": prescription_id, "status": "screening"}
 
 
@@ -378,8 +389,24 @@ async def decide(
     row = await _load(request, prescription_id, user)
     if row["status"] != "awaiting_decision":
         raise HTTPException(status.HTTP_409_CONFLICT, "This prescription is not waiting for a decision.")
-    if app.runner.is_running(prescription_id):
+    # One decision at a time across all workers; the state is read again once the claim is held.
+    if not await app.runner.claim(prescription_id, wait=0.5):
         raise HTTPException(status.HTTP_409_CONFLICT, "A decision is already being recorded.")
+    handed_over = False
+    try:
+        row = await _load(request, prescription_id, user)
+        if row["status"] != "awaiting_decision":
+            raise HTTPException(status.HTTP_409_CONFLICT, "This prescription is not waiting for a decision.")
+        await _decide_claimed(app, request, prescription_id, body, user, row)
+        handed_over = True
+    finally:
+        if not handed_over:
+            await app.runner.release(prescription_id)
+    await app.runner.wait(prescription_id)
+    return await _decision_reply(app, prescription_id, await _load(request, prescription_id, user))
+
+
+async def _decide_claimed(app, request: Request, prescription_id: str, body: DecisionPayload, user: User, row: dict) -> None:
     if row.get("e_prescription_id") and body.action != "escalate":
         erx = await erx_store.get(app.db, row["e_prescription_id"])
         if erx is None or (erx["state"] != "issued" and erx["filled_prescription_id"] != prescription_id):
@@ -391,8 +418,9 @@ async def decide(
     if problems:
         raise HTTPException(422, {"message": "Decision not accepted.", "problems": problems})
     app.runner.resume(prescription_id, {**body.model_dump(mode="json"), "_actor": user.actor})
-    await app.runner.wait(prescription_id)
-    updated = await _load(request, prescription_id, user)
+
+
+async def _decision_reply(app, prescription_id: str, updated: dict) -> dict[str, Any]:
     if updated["status"] == "failed":
         raise HTTPException(status.HTTP_500_INTERNAL_SERVER_ERROR, "The decision could not be recorded.")
     return {"prescription_id": prescription_id, "status": updated["status"]}

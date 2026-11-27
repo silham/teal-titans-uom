@@ -27,3 +27,6 @@ data/prescriptions/handwritten/*.jpg
 data/prescriptions/handwritten/*.jpeg
 data/prescriptions/handwritten/*.webp
 data/prescriptions/handwritten/*.png
+
+# Backups (database dumps and uploads)
+backups/

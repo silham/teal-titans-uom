@@ -121,12 +121,25 @@ async def run_checks(db: Database, settings: Settings, notifier: Notifier, *, li
     return summary
 
 
+async def run_if_due(db: Database, settings: Settings, notifier: Notifier) -> RunSummary | None:
+    """Run the checks if the interval has passed since any worker last ran them; None if not this worker's turn.
+    Every worker loops, but the update below succeeds for one of them per interval."""
+    row = await db.fetch_one(
+        """INSERT INTO job_runs (job, last_run) VALUES ('monitor_checks', now())
+           ON CONFLICT (job) DO UPDATE SET last_run = now()
+             WHERE job_runs.last_run <= now() - make_interval(mins => %s) + interval '5 seconds'
+           RETURNING job""", (settings.monitor_interval_minutes,))
+    if row is None:
+        return None
+    return await run_checks(db, settings, notifier)
+
+
 async def run_forever(db: Database, settings: Settings, notifier: Notifier) -> None:
-    """The background loop; started by the app when MONITOR_INTERVAL_MINUTES > 0."""
+    """The background loop; started by every worker when MONITOR_INTERVAL_MINUTES > 0."""
     while True:
-        await asyncio.sleep(settings.monitor_interval_minutes * 60)
+        await asyncio.sleep(settings.monitor_interval_minutes * 60 / 2)  # twice per interval: no worker's turn is missed
         try:
-            await run_checks(db, settings, notifier)
+            await run_if_due(db, settings, notifier)
         except asyncio.CancelledError:
             raise
         except Exception:

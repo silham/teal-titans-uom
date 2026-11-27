@@ -45,6 +45,8 @@ def demo_nics(data_dir: Path) -> list[dict[str, str]]:
 
 async def seed(db: Database, kb: KnowledgeBase, settings: Settings) -> None:
     await repo.sync_drugs(db, kb)
+    if not settings.seed_demo:
+        return  # no synthetic patients, demo accounts or guessable demo NICs outside a demo
     is_fixture = patients_file(settings.data_dir).is_fixture
     cipher = FieldCipher(settings.data_encryption_key)
     patients = load_patients(settings.data_dir)
@@ -60,6 +62,11 @@ async def seed(db: Database, kb: KnowledgeBase, settings: Settings) -> None:
 
 
 async def seed_demo(db: Database, settings: Settings, patient_ids: list[str]) -> None:
+    empty = [who for who in ("staff", "pharmacist", "admin", "doctor", "patient")
+             if not getattr(settings, f"demo_{who}_password")]
+    if empty:  # in any environment: a demo account with no password on a public host is an open door
+        raise RuntimeError("SEED_DEMO is on but DEMO_" + "_PASSWORD, DEMO_".join(w.upper() for w in empty)
+                           + "_PASSWORD is empty. Set them, or set SEED_DEMO=false.")
     await identity.create_organisation(db, organisation_id=DEMO_PHARMACY, kind="pharmacy",
                                        name="Demo Pharmacy (synthetic)", licence_number="DEMO-PHARMACY-001",
                                        address="Synthetic demo data", phone=None, status="verified")

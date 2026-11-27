@@ -1,9 +1,5 @@
-"""PharmaLens API entry point: `uvicorn main:app --workers 1`."""
-
-import logging
+"""PharmaLens API entry point: `uvicorn main:app` (several workers are fine: see docs/OPERATIONS.md)."""
 
 from pharmalens.api.app import create_app
-
-logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 
 app = create_app()

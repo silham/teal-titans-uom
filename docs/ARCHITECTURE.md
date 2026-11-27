@@ -34,6 +34,7 @@ Patient record reads and writes go through one gate, pharmalens/access.py (conse
 | Extraction | `project/pharmalens/extraction/` | Provider interface, offline mock, Claude, OpenAI and Gemini adapters, review triggers. |
 | Storage | `project/pharmalens/store/`, `project/db/migrations/` | psycopg 3, plain SQL, no ORM. Numbered migrations applied at start-up under an advisory lock. |
 | Monitoring | `project/pharmalens/monitoring/` | Fixed rules over audit metadata raise alerts and, at hard thresholds, pause a member's access to patient records; an advisory AI step ranks open alerts from counts only. See [MONITORING.md](MONITORING.md). |
+| Operations | `project/pharmalens/{events,observability,ops}.py`, `store/locks.py` | Cross-worker run locks and progress events, request ids and logs, `/readyz` and `/metrics`, and the operator commands `create-admin` and `verify-restore`. |
 | Email | `project/pharmalens/notify/` | Console sender (development, tests) or SMTP. SMS is a stub. |
 | Evaluation | `project/pharmalens/eval/` | Metrics M1–M8 from [evaluation_plan.md](research/evaluation_plan.md). |
 
@@ -128,11 +129,11 @@ make test                 # all tests
 make eval                 # screening-only evaluation
 ```
 
-Hosted: `docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build` adds Caddy with automatic HTTPS. The header comment in `docker-compose.prod.yml` lists the required settings.
+Hosted: `docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build` adds Caddy with automatic HTTPS. The header comment in `docker-compose.prod.yml` lists the required settings; [OPERATIONS.md](OPERATIONS.md) covers workers, production checks, backups and health checks.
 
 ## 9. Known limits
 
-- **Single API worker.** Live progress uses an in-process queue. The dashboard also polls, so nothing breaks, but do not raise the worker count.
+- **Several workers are supported,** with database locks and `LISTEN/NOTIFY`; several API containers also need shared storage for uploaded images. See [OPERATIONS.md](OPERATIONS.md).
 - **Prototype authentication.** Two seeded demo accounts and a signed cookie. Enough to show role separation and attribute audit entries.
 - **Provisional clinical values.** Severities for allergy and duplicate rules, the aspirin cut-off and the derived rules live in `data/rules/engine_policy.csv` and await sign-off. See [DATA_CONTRACTS.md](DATA_CONTRACTS.md) §6.
 - **Fixtures, not the gold set.** Patients, test cases and prescription images under `data/fixtures/` are engineering placeholders.
