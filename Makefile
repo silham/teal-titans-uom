@@ -4,7 +4,7 @@ DEV_RUN = docker compose run --rm --no-deps \
 	-v "$(CURDIR)/project:/app/project" -v "$(CURDIR)/data:/app/data" \
 	-v "$(CURDIR)/docs:/app/docs" -v "$(CURDIR)/scripts:/app/scripts"
 
-.PHONY: up down logs test test-rules eval eval-e2e fixtures reset-db
+.PHONY: up down logs test test-rules eval eval-e2e fixtures reset-db openapi
 
 up:            ## Build and start db + api + web
 	docker compose up -d --build
@@ -22,6 +22,9 @@ test:          ## All tests, including the end-to-end API tests against Postgres
 
 test-rules:    ## Rules engine and knowledge base only (no database needed)
 	$(DEV_RUN) -e DATABASE_URL= api python -m pytest -q tests/test_kb.py tests/test_rules.py tests/test_eval_screening.py
+
+openapi:       ## Rewrite docs/openapi.json (the mobile apps' contract); then run mobile/tool/generate_api.sh
+	$(DEV_RUN) -e DATABASE_URL= api python -m pharmalens.api.openapi_export /app/docs/openapi.json
 
 eval:          ## Screening-only evaluation (M3-M6, M8); writes docs/research/eval_results/
 	$(DEV_RUN) api python -m pharmalens.eval.run --mode screening --out /app/docs/research/eval_results

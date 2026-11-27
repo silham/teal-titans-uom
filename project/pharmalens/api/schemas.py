@@ -1,0 +1,157 @@
+"""Response shapes of the endpoints the mobile apps use.
+
+These make the OpenAPI document (docs/openapi.json) a real contract: the Dart client in
+mobile/packages/pharmalens_api is generated from it, and tests/test_openapi.py fails when the
+document is out of date. A field not declared here is not sent, so add it here first.
+
+"Not known" (null) and "none" (an empty list) stay different all the way to the app.
+"""
+
+from __future__ import annotations
+
+from datetime import datetime
+from typing import Any, Literal
+
+from pydantic import BaseModel
+
+from ..contracts.patient import PatientContext
+
+
+class Ok(BaseModel):
+    ok: bool = True
+
+
+class StatusReply(BaseModel):
+    status: str
+    message: str | None = None
+
+
+class OrganisationRef(BaseModel):
+    organisation_id: str
+    name: str | None = None
+    kind: str | None = None
+    status: str | None = None
+
+
+class Account(BaseModel):
+    account_id: str
+    username: str
+    display_name: str
+    email: str
+    kind: Literal["patient", "professional", "admin"]
+    role: str
+    roles: list[str]
+    organisation: OrganisationRef | None = None
+    licence_verified: bool
+    verified_licences: list[str]
+    patient_id: str | None = None
+    organisations: list[dict[str, Any]] | None = None  # professionals only: the organisations they can switch to
+
+
+class TokenPair(BaseModel):
+    access_token: str
+    token_type: Literal["bearer"]
+    expires_in: int  # seconds
+    refresh_token: str  # single use: each refresh returns a new one, and reusing an old one signs every device out
+    account: Account | None = None  # on sign-in only
+
+
+class EntryCreated(BaseModel):
+    entry_id: str
+
+
+class OwnEntry(BaseModel):
+    """A record entry as its patient sees it: who added it, and what became of it."""
+    entry_id: str
+    kind: Literal["allergy", "medication", "condition", "vital", "no_known_allergies", "no_current_medications"]
+    body: dict[str, Any]
+    source: Literal["patient", "doctor", "pharmacy", "import"]
+    origin: Literal["self_reported", "counter_report", "dispensed", "clinician", "imported"]
+    status: Literal["active", "ended", "entered_in_error"]
+    current: bool
+    own: bool  # added by the patient (they may remove it; others' entries they dispute)
+    created_at: datetime
+    valid_until: datetime | None = None
+    organisation_name: str | None = None
+    author_name: str | None = None
+    ended_at: datetime | None = None
+    ended_by_role: str | None = None
+    end_reason: str | None = None
+    superseded_by: str | None = None
+    disputed_at: datetime | None = None
+    dispute_note: str | None = None
+
+
+class DispensedItem(BaseModel):
+    line_no: int
+    name: str | None = None
+    strength: str | None = None
+    dose: str | None = None
+    frequency: str | None = None
+    duration: str | None = None
+    ingredients: str | None = None
+
+
+class OwnDispense(BaseModel):
+    dispense_id: str
+    organisation_name: str
+    created_at: datetime
+    items: list[DispensedItem]
+
+
+class Profile(BaseModel):
+    record: PatientContext | None
+    entries: list[OwnEntry]
+    dispensed: list[OwnDispense]
+    nic_masked: str | None = None
+    account: Account
+
+
+class PendingRequest(BaseModel):
+    request_id: str
+    purpose: Literal["dispense", "consult"]
+    scope: list[str]
+    duration_hours: int
+    created_at: datetime
+    expires_at: datetime
+    organisation_name: str
+    organisation_kind: Literal["pharmacy", "clinic"]
+    requester_name: str
+
+
+class ApprovalReply(BaseModel):
+    grant_id: str
+    scope: list[str]
+    duration_hours: int
+
+
+class Grant(BaseModel):
+    grant_id: str
+    purpose: Literal["dispense", "consult"]
+    scope: list[str]
+    method: Literal["app", "otp", "demo"]
+    created_at: datetime
+    expires_at: datetime
+    revoked_at: datetime | None = None
+    organisation_name: str
+    organisation_kind: Literal["pharmacy", "clinic"]
+    live: bool
+
+
+class AccessLogEntry(BaseModel):
+    at: datetime
+    action: str
+    note: str | None = None
+    organisation_name: str | None = None
+    actor_name: str | None = None
+    actor_role: str
+
+
+class Device(BaseModel):
+    device_id: str
+    app: Literal["patient", "scanner"]
+    platform: Literal["ios", "android"]
+    label: str | None = None
+    has_push: bool
+    created_at: datetime
+    last_seen_at: datetime

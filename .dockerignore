@@ -1,0 +1,6 @@
+# The API image copies only project/ and data/; keep the rest out of the build context.
+.git
+mobile
+web
+**/node_modules
+**/.dart_tool

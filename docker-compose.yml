@@ -50,6 +50,7 @@ services:
       GEMINI_MODEL: ${GEMINI_MODEL:-}
       EXTRACTION_DAILY_CAP: ${EXTRACTION_DAILY_CAP:-50}
       DISPENSED_MEDICINE_DAYS: ${DISPENSED_MEDICINE_DAYS:-30}
+      PUSH_PROVIDER: ${PUSH_PROVIDER:-console}
     depends_on:
       db:
         condition: service_healthy

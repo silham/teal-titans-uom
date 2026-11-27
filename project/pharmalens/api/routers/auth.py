@@ -22,6 +22,7 @@ from ..auth import (
     password_problem,
     verify_password,
 )
+from .. import schemas
 from ..common import Email, app_state, audit, check_code, client_ip, code_error, issue_code, set_session_cookie
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
@@ -58,7 +59,8 @@ async def _authenticate(request: Request, body: LoginRequest) -> dict:
     if account["status"] == "suspended":
         raise HTTPException(status.HTTP_403_FORBIDDEN, "This account is suspended. Contact PharmaLens support.")
     if account["status"] == "pending_email":
-        raise HTTPException(status.HTTP_403_FORBIDDEN, "Verify your email address first. Check your inbox for the code.")
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Verify your email address first. Check your inbox for the code.",
+                            headers={"X-Error-Code": "email_unverified"})
     if account["status"] == "invited":
         raise HTTPException(status.HTTP_403_FORBIDDEN, "Finish setting up your account from the invitation email.")
     return account
@@ -125,7 +127,7 @@ async def logout(response: Response) -> dict[str, bool]:
     return {"ok": True}
 
 
-@router.get("/me")
+@router.get("/me", response_model=schemas.Account)
 async def me(request: Request, principal: Principal = Depends(current_principal)) -> dict[str, Any]:
     out = principal.public()
     if principal.kind == "professional":
@@ -162,7 +164,7 @@ async def _token_pair(request: Request, account_id: str, organisation_id: str | 
             "refresh_token": refresh}
 
 
-@router.post("/token")
+@router.post("/token", response_model=schemas.TokenPair)
 async def token(body: LoginRequest, request: Request) -> dict[str, Any]:
     """Sign-in for the mobile apps: a short-lived access token and a rotating refresh token."""
     account = await _authenticate(request, body)
@@ -179,7 +181,7 @@ class RefreshRequest(BaseModel):
     refresh_token: str = Field(max_length=200)
 
 
-@router.post("/refresh")
+@router.post("/refresh", response_model=schemas.TokenPair)
 async def refresh(body: RefreshRequest, request: Request) -> dict[str, Any]:
     db = app_state(request).db
     outcome, row = await identity.use_refresh_token(db, security.token_hash(body.refresh_token))
@@ -194,7 +196,7 @@ async def refresh(body: RefreshRequest, request: Request) -> dict[str, Any]:
     return await _token_pair(request, row["account_id"], row["organisation_id"], row["family_id"])
 
 
-@router.post("/revoke")
+@router.post("/revoke", response_model=schemas.Ok)
 async def revoke(body: RefreshRequest, request: Request) -> dict[str, bool]:
     """Mobile sign-out: ends this device's refresh-token family."""
     outcome, row = await identity.use_refresh_token(app_state(request).db, security.token_hash(body.refresh_token))
@@ -219,7 +221,7 @@ REGISTRATION_REPLY = {"status": "check_email",
                       "message": "Check your email for a code to finish creating your account."}
 
 
-@router.post("/register", status_code=status.HTTP_202_ACCEPTED)
+@router.post("/register", status_code=status.HTTP_202_ACCEPTED, response_model=schemas.StatusReply)
 async def register_patient(body: PatientRegistration, request: Request) -> dict[str, str]:
     """Create a patient account. The reply is the same whether or not the NIC or email is already
     registered, so this cannot be used to find out who uses PharmaLens; the email explains."""
@@ -276,7 +278,7 @@ class VerifyEmail(BaseModel):
     code: str = Field(max_length=12)
 
 
-@router.post("/verify-email")
+@router.post("/verify-email", response_model=schemas.StatusReply)
 async def verify_email(body: VerifyEmail, request: Request) -> dict[str, str]:
     db = app_state(request).db
     account = await identity.find_account_by_email(db, body.email)
@@ -293,7 +295,7 @@ class EmailOnly(BaseModel):
     email: Email
 
 
-@router.post("/resend-verification", status_code=status.HTTP_202_ACCEPTED)
+@router.post("/resend-verification", status_code=status.HTTP_202_ACCEPTED, response_model=schemas.StatusReply)
 async def resend_verification(body: EmailOnly, request: Request) -> dict[str, str]:
     account = await identity.find_account_by_email(app_state(request).db, body.email)
     if account is not None and account["status"] == "pending_email":

@@ -130,6 +130,10 @@ async def create_request(body: ConsentRequestBody, request: Request,
             await consent_store.set_request_outcome(state.db, request_id, "approved", via="existing_grant",
                                                     grant_id=existing["grant_id"])
             return await _approved_reply(request, await consent_store.get_request(state.db, request_id))
+        if patient["account_id"] and patient["account_status"] == "active":
+            state.notifier.push(state.db, patient["account_id"], f"{principal.organisation_name} is asking to see your record",
+                                "Open PharmaLens to allow or decline.",
+                                {"type": "consent_request", "request_id": request_id})
         if patient["email"] and patient["account_status"] == "active":
             state.notifier.email(
                 patient["email"], f"{principal.organisation_name} is asking to see your health record",

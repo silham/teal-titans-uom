@@ -18,6 +18,7 @@ PharmaLens is a pharmacist-in-the-loop intelligence layer that identifies potent
 | Layer | Technology |
 |---|---|
 | Frontend | Next.js pharmacist dashboard + prescription upload |
+| Mobile | Flutter patient app (iOS, Android), sharing a Dart API client with the planned pharmacy scanner app |
 | Backend | Python / FastAPI |
 | Orchestration | LangGraph multi-agent workflow |
 | Data | PostgreSQL (synthetic patients, drug catalogue, findings, audit logs) |
@@ -57,6 +58,7 @@ By default the prescription reader is an offline mock that recognises the bundle
 │   ├── pharmalens/             # contracts, kb, rules, agents, extraction, graph, api, store, eval
 │   └── tests/
 ├── web/                        # Next.js pharmacist dashboard
+├── mobile/                     # Flutter apps and the shared Dart API client (see docs/MOBILE.md)
 ├── scripts/                    # fixture image generator
 ├── data/
 │   ├── drug_catalogue.csv      # 50-drug catalogue (Shazan)
@@ -74,6 +76,8 @@ By default the prescription reader is an offline mock that recognises the bundle
 
 - [Architecture](docs/ARCHITECTURE.md) — components, the five agents, the workflow graph, decision rules, known limits
 - [Data contracts](docs/DATA_CONTRACTS.md) — data shapes, how the rule files are read, open questions for the team
+- [Consent and records](docs/CONSENT.md) — who can see and change a patient's record, and what must be true before real data
+- [Mobile apps](docs/MOBILE.md) — the patient app, running it, the API contract, and setting up push notifications
 - [Workflow](docs/Workflow.md) — the five-stage workflow and the agents behind it
 - [Project details](docs/PROJECT_DETAILS.md) — problem, objectives, implementation, evaluation, safety boundaries
 - [Team plan](docs/TEAM_PLAN.md) — who owns which planning, research and data-gathering tasks
