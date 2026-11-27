@@ -6,12 +6,13 @@ import re
 from datetime import timedelta
 from typing import Annotated, Any
 
-from fastapi import HTTPException, Request, Response, status
+from fastapi import Depends, HTTPException, Request, Response, status
 from pydantic import AfterValidator
 
 from .. import security
 from ..contracts.audit import AuditEvent
 from ..store import identity, repo
+from ..store import monitoring as monitoring_store
 from .auth import COOKIE_NAME, Principal, issue_token
 
 
@@ -30,6 +31,28 @@ Email = Annotated[str, AfterValidator(_email)]
 
 def app_state(request: Request):
     return request.app.state
+
+
+PAUSED_MESSAGE = ("Your access to patient records is paused while a PharmaLens administrator reviews recent "
+                  "activity. You can still screen prescriptions without a patient's record.")
+
+
+async def ensure_not_paused(request: Request, principal: Principal) -> None:
+    """Refuse patient-record work for a member the monitoring rules (or an administrator) paused."""
+    if principal.organisation_id and await monitoring_store.live_pause(
+            app_state(request).db, principal.account_id, principal.organisation_id):
+        await audit(request, principal, "access.refused_paused", after={"path": request.url.path})
+        raise HTTPException(status.HTTP_403_FORBIDDEN, PAUSED_MESSAGE)
+
+
+def unpaused(dependency):
+    """`dependency`, plus: the member's access to patient records is not paused."""
+
+    async def checked(request: Request, principal: Principal = Depends(dependency)) -> Principal:
+        await ensure_not_paused(request, principal)
+        return principal
+
+    return checked
 
 
 def client_ip(request: Request) -> str:

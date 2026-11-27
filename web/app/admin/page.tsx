@@ -21,6 +21,7 @@ const STATS: [string, string][] = [
   ["patients_registered", "Patient accounts"], ["professionals", "Professional accounts"],
   ["prescriptions_7d", "Prescriptions, last 7 days"], ["consent_requests_7d", "Consent requests, last 7 days"],
   ["grants_live", "Consents in force"], ["admin_record_opens_30d", "Records opened by admins, 30 days"],
+  ["alerts_open", "Open monitoring alerts"], ["pauses_live", "Members paused"],
 ];
 
 function Registrations() {

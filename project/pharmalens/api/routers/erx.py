@@ -23,7 +23,7 @@ from ...extraction.typed import MAX_LINES, TypedItem
 from ...store import erx as erx_store
 from ...store import repo
 from ..auth import Principal, require_member
-from ..common import app_state, audit
+from ..common import app_state, audit, ensure_not_paused
 from .consent import check_requester, open_consent_request
 
 router = APIRouter(prefix="/api/erx", tags=["e-prescriptions"])
@@ -111,6 +111,7 @@ class Signing(Draft):
 
 async def _screen(request: Request, principal: Principal, draft: Draft):
     state = app_state(request)
+    await ensure_not_paused(request, principal)
     try:
         return await eprescribing.screen_draft(state.db, state.kb, principal.actor, patient_id=draft.patient_id,
                                                organisation_id=principal.organisation_id, items=draft.items)
@@ -261,6 +262,7 @@ async def redeem_code(request: Request, member: Principal, raw_code: str, *, via
     state, settings = app_state(request), app_state(request).settings
     _pharmacy(member)
     check_requester(member, "dispense")
+    await ensure_not_paused(request, member)
     if await _failures_in_last_hour(request, actor_id=member.account_id) >= settings.erx_code_failures_per_member_hour \
             or await _failures_in_last_hour(request, organisation_id=member.organisation_id) \
             >= settings.erx_code_failures_per_org_hour:

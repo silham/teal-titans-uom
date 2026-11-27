@@ -198,6 +198,9 @@ function PrescriptionView({ id }: { id: string }) {
               {patient.access === "no_consent" && (
                 <div className="notice warn small" style={{ marginBottom: "0.7rem" }}>No consent was in force when this review ran, so the patient&apos;s record was not read. Only what the patient reported is used.</div>
               )}
+              {patient.access === "paused" && (
+                <div className="notice warn small" style={{ marginBottom: "0.7rem" }}>Your access to patient records is paused while a PharmaLens administrator reviews recent activity, so the record was not read. Only what the patient reported is used.</div>
+              )}
               {patient.access === "unidentified" && (
                 <div className="notice small" style={{ marginBottom: "0.7rem" }}>Patient not identified: no record was read. Only what the patient reported at the counter is used.</div>
               )}

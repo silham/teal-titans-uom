@@ -20,6 +20,7 @@ function linksFor(user: User): { href: string; label: string }[] {
   if (user.kind === "admin") {
     return [
       { href: "/admin", label: "Registrations" },
+      { href: "/admin/monitoring", label: "Monitoring" },
       { href: "/admin/accounts", label: "Accounts" },
       { href: "/admin/audit", label: "Audit log" },
     ];

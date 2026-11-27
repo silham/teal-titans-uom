@@ -33,7 +33,10 @@ async def overview(request: Request, admin: Principal = Depends(require_admin)) 
              (SELECT count(*) FROM consent_requests WHERE created_at > now() - interval '7 days') AS consent_requests_7d,
              (SELECT count(*) FROM consent_grants WHERE revoked_at IS NULL AND expires_at > now()) AS grants_live,
              (SELECT count(*) FROM audit_log WHERE action = 'patient.admin_opened'
-                  AND at > now() - interval '30 days') AS admin_record_opens_30d"""
+                  AND at > now() - interval '30 days') AS admin_record_opens_30d,
+             (SELECT count(*) FROM monitor_alerts WHERE status = 'open') AS alerts_open,
+             (SELECT count(*) FROM monitor_alerts WHERE status = 'open' AND severity = 'high') AS alerts_high_open,
+             (SELECT count(*) FROM access_pauses WHERE lifted_at IS NULL) AS pauses_live"""
     )
     return dict(row or {})
 

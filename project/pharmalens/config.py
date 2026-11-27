@@ -5,38 +5,41 @@ from __future__ import annotations
 from functools import lru_cache
 from pathlib import Path
 
+from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 _REPO_ROOT = Path(__file__).resolve().parents[2]
 
 
 class Settings(BaseSettings):
+    """Secrets are left out of repr, so a settings object in a traceback or log does not show them."""
+
     model_config = SettingsConfigDict(env_file=None, extra="ignore")
 
     database_url: str = "postgresql://pharmalens:pharmalens@localhost:55432/pharmalens"
     pharmalens_data_dir: Path = _REPO_ROOT / "data"
     pharmalens_upload_dir: Path = _REPO_ROOT / "uploads"
 
-    session_secret: str = "dev-only-secret-change-me"
+    session_secret: str = Field("dev-only-secret-change-me", repr=False)
     cookie_secure: bool = False
     session_hours: int = 12
     access_token_minutes: int = 15  # mobile apps
     refresh_token_days: int = 30
-    demo_staff_password: str = "staff"
-    demo_pharmacist_password: str = "pharmacist"
-    demo_admin_password: str = "admin"
-    demo_doctor_password: str = "doctor"
-    demo_patient_password: str = "patient"
+    demo_staff_password: str = Field("staff", repr=False)
+    demo_pharmacist_password: str = Field("pharmacist", repr=False)
+    demo_admin_password: str = Field("admin", repr=False)
+    demo_doctor_password: str = Field("doctor", repr=False)
+    demo_patient_password: str = Field("patient", repr=False)
     # Seed the demo organisation, demo accounts and standing consent for fixture patients.
     seed_demo: bool = True
 
     # Keyed hash for NIC lookup and the key that encrypts stored NICs (a Fernet key).
     # The defaults are for development only; production must set both.
-    nic_hash_key: str = "dev-only-nic-hash-key-change-me"
-    data_encryption_key: str = "ZGV2LW9ubHktZGF0YS1rZXktY2hhbmdlLW1lLTMyYiE="
+    nic_hash_key: str = Field("dev-only-nic-hash-key-change-me", repr=False)
+    data_encryption_key: str = Field("ZGV2LW9ubHktZGF0YS1rZXktY2hhbmdlLW1lLTMyYiE=", repr=False)
     admin_mfa: bool = True
     # Seals e-prescriptions when a doctor signs them; any change to a sealed one is detected. Production must set it.
-    erx_signing_key: str = "dev-only-erx-signing-key-change-me"
+    erx_signing_key: str = Field("dev-only-erx-signing-key-change-me", repr=False)
 
     # Email: "console" logs messages (and keeps them in memory for tests); "smtp" sends them.
     email_provider: str = "console"
@@ -44,7 +47,7 @@ class Settings(BaseSettings):
     smtp_host: str = ""
     smtp_port: int = 587
     smtp_username: str = ""
-    smtp_password: str = ""
+    smtp_password: str = Field("", repr=False)
     smtp_starttls: bool = True
 
     # Consent
@@ -75,13 +78,22 @@ class Settings(BaseSettings):
     erx_redemption_hours: int = 12     # how long a pharmacy that redeemed a code may start reviews of it
     erx_code_failures_per_member_hour: int = 10  # wrong or used codes before a member is stopped for a while
     erx_code_failures_per_org_hour: int = 50
+    # Misuse monitoring (phase 5). Rules run every this many minutes; 0 turns the background run off.
+    monitor_interval_minutes: int = 10
+    # Ranks and summarises open alerts from counts only: mock (offline, default), anthropic, openai, or off.
+    # Separate from EXTRACTOR_PROVIDER so choosing a prescription reader never sends monitoring data anywhere.
+    monitor_triage_provider: str = "mock"
+    # "Night" for the out-of-hours rule (no opening hours are recorded yet).
+    monitor_night_start: int = 22
+    monitor_night_end: int = 6
+    monitor_timezone: str = "Asia/Colombo"
 
     extractor_provider: str = "mock"
-    anthropic_api_key: str = ""
+    anthropic_api_key: str = Field("", repr=False)
     anthropic_model: str = ""
-    openai_api_key: str = ""
+    openai_api_key: str = Field("", repr=False)
     openai_model: str = ""
-    gemini_api_key: str = ""
+    gemini_api_key: str = Field("", repr=False)
     gemini_model: str = ""
     extraction_daily_cap: int = 50
     # Longest image edge sent to a provider; boxes are returned in these pixels.

@@ -40,6 +40,8 @@ Open http://localhost:3100 and sign in as `staff`, `pharmacist`, `doctor`, `admi
 
 **E-prescription:** sign in as `doctor`. Under *Patients*, ask for consultation consent with the NIC of *Ruwan Jayasinghe* (listed under *Demo: synthetic patients*). Approve it as `patient` in the app or on the web, then open his record and choose *Write a prescription*. Pick the medicine from the catalogue, check it, and sign. In the patient app (*Prescriptions → Show at the pharmacy*), or on the patient's web page, a one-time code is shown. As `staff`, choose *New prescription → E-prescription* and type the code, or scan it with a paired phone. The pharmacist's decision then appears on the doctor's *Prescriptions* page.
 
+**Monitoring:** sign in as `admin` and open *Monitoring*. Rules check the audit log every 10 minutes, or straight away with *Run checks now*. To see a pause, look up about 40 made-up NIC numbers as `staff` within an hour (the requests beyond 30 are refused by the rate limit and still count). The next check pauses that member's access to patient records, while their prescription work goes on without records. Dismiss the alert to lift the pause.
+
 ```bash
 make test       # all tests (rules engine, API end to end against Postgres)
 make eval       # screening-only evaluation; results go to docs/research/eval_results/
@@ -70,6 +72,7 @@ By default the prescription reader is an offline mock that recognises the bundle
 └── docs/
     ├── ARCHITECTURE.md         # how the system is built
     ├── DATA_CONTRACTS.md       # shared data shapes and how the rule files are read
+    ├── CONSENT.md, MONITORING.md, MOBILE.md
     ├── Workflow.md, PROJECT_DETAILS.md, TEAM_PLAN.md, Proposal.docx
     └── research/               # research drafts and eval_results/
 ```
@@ -79,6 +82,7 @@ By default the prescription reader is an offline mock that recognises the bundle
 - [Architecture](docs/ARCHITECTURE.md) — components, the five agents, the workflow graph, decision rules, known limits
 - [Data contracts](docs/DATA_CONTRACTS.md) — data shapes, how the rule files are read, open questions for the team
 - [Consent and records](docs/CONSENT.md) — who can see and change a patient's record, and what must be true before real data
+- [Monitoring](docs/MONITORING.md) — the misuse rules, access pauses, the admin review and what the AI triage sees
 - [Mobile apps](docs/MOBILE.md) — the patient and pharmacy scanner apps, running them, the API contract, and setting up push notifications
 - [Workflow](docs/Workflow.md) — the five-stage workflow and the agents behind it
 - [Project details](docs/PROJECT_DETAILS.md) — problem, objectives, implementation, evaluation, safety boundaries

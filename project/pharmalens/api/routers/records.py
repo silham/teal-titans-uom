@@ -15,12 +15,12 @@ from pydantic import BaseModel, Field
 from ... import access
 from ...notify import patients as patient_notice
 from ..auth import Principal, require_member
-from ..common import app_state
+from ..common import app_state, unpaused
 from .me import entry_error
 
 router = APIRouter(prefix="/api/records", tags=["records"])
 
-member = require_member("staff", "pharmacist", "doctor")
+member = unpaused(require_member("staff", "pharmacist", "doctor"))
 
 
 def _purpose(principal: Principal) -> str:

@@ -210,3 +210,52 @@ async def test_gemini_retries_a_server_error_then_succeeds(kb, monkeypatch):
     provider._client = SimpleNamespace(aio=SimpleNamespace(models=SimpleNamespace(generate_content=flaky)))
     extraction = await provider.extract(kb=kb, **CALL)
     assert extraction.items[0].drug_name.value == "Amoxil" and outcomes == []
+
+
+# --- monitoring triage --------------------------------------------------------------
+
+def triage_facts():
+    from pharmalens.monitoring.triage import CaseFacts, TriageInput
+
+    return TriageInput(rules={"refused_codes": "Codes that did not work."}, cases=[CaseFacts(
+        case="case-1", subject="member-1", rule="refused_codes", subject_kind="member", severity="high",
+        access_paused=True, hours_counted=24, hours_since_raised=0, metrics={"refused_codes": 31})])
+
+
+async def test_openai_triage_sends_counts_only_and_reads_the_structured_reply():
+    from pharmalens.monitoring.triage import CaseTriage, OpenAITriage, SYSTEM_PROMPT, TriageOutput
+
+    reply = TriageOutput(cases=[CaseTriage(case="case-1", priority=1, suggestion="review_now", summary="31 codes.")])
+    provider = OpenAITriage(model="test-model", api_key="k")
+    recorder = Recorder(SimpleNamespace(output_parsed=reply))
+    provider._client = SimpleNamespace(responses=SimpleNamespace(parse=recorder))
+    assert await provider.triage(triage_facts()) == reply
+    assert recorder.kwargs["text_format"] is TriageOutput and recorder.kwargs["store"] is False
+    system, user = recorder.kwargs["input"]
+    assert system["content"] == SYSTEM_PROMPT and '"refused_codes":31' in user["content"]
+
+
+async def test_anthropic_triage_refuses_a_cut_off_or_refused_reply():
+    from pharmalens.monitoring.triage import AnthropicTriage, CaseTriage, TriageOutput
+
+    reply = TriageOutput(cases=[CaseTriage(case="case-1", priority=9, suggestion="review_now", summary="x" * 900)])
+    provider = AnthropicTriage(model="test-model", api_key="k")
+    recorder = Recorder(SimpleNamespace(stop_reason="end_turn", parsed_output=reply))
+    provider._client = SimpleNamespace(messages=SimpleNamespace(parse=recorder))
+    assert await provider.triage(triage_facts()) == reply  # bounds are applied when stored, not here
+    assert recorder.kwargs["output_format"] is TriageOutput and recorder.kwargs["model"] == "test-model"
+    assert '"case":"case-1"' in recorder.kwargs["messages"][0]["content"]
+    for stop in ("max_tokens", "refusal"):
+        recorder.result = SimpleNamespace(stop_reason=stop, parsed_output=reply)
+        with pytest.raises(ValueError):
+            await provider.triage(triage_facts())
+
+
+def test_triage_has_its_own_provider_setting():
+    from pharmalens.monitoring.triage import MockTriage, get_triage_provider
+
+    reader_is_openai = Settings(extractor_provider="openai", openai_model="m", openai_api_key="k")
+    assert isinstance(get_triage_provider(reader_is_openai), MockTriage)
+    assert get_triage_provider(Settings(monitor_triage_provider="off")) is None
+    with pytest.raises(ValueError):
+        get_triage_provider(Settings(monitor_triage_provider="llama"))
