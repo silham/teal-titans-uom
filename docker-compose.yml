@@ -33,6 +33,7 @@ services:
       DEMO_PATIENT_PASSWORD: ${DEMO_PATIENT_PASSWORD:-patient}
       SEED_DEMO: ${SEED_DEMO:-true}
       NIC_HASH_KEY: ${NIC_HASH_KEY:-dev-only-nic-hash-key-change-me}
+      ERX_SIGNING_KEY: ${ERX_SIGNING_KEY:-dev-only-erx-signing-key-change-me}
       DATA_ENCRYPTION_KEY: ${DATA_ENCRYPTION_KEY:-ZGV2LW9ubHktZGF0YS1rZXktY2hhbmdlLW1lLTMyYiE=}
       ADMIN_MFA: ${ADMIN_MFA:-true}
       EMAIL_PROVIDER: ${EMAIL_PROVIDER:-console}

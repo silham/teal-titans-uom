@@ -13,14 +13,15 @@ from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, Reques
 from fastapi.responses import FileResponse, StreamingResponse
 from pydantic import BaseModel, Field, ValidationError
 
-from ... import access
+from ... import access, eprescribing
 from ...agents.medication_identity import search_catalogue
 from ...contracts.audit import AuditEvent
-from ...contracts.extraction import ExtractedField, ExtractedItem, ExtractionOutput
 from ...extraction.base import ProviderError, get_provider
 from ...extraction.image import ImageError, prepare_image
+from ...extraction.typed import MAX_LINES, TypedItem, typed_extraction
 from ...graph.payloads import OVERRIDE_REASONS, ConfirmationPayload, DecisionPayload, validate_decision
 from ...store import consent as consent_store
+from ...store import erx as erx_store
 from ...store import repo
 from ...store import scanner as scanner_store
 from ...store.seed import DEMO_ORGANISATIONS
@@ -29,6 +30,7 @@ from ..auth import Principal, current_principal, require_member
 router = APIRouter(prefix="/api", tags=["prescriptions"])
 
 any_role = require_member("staff", "pharmacist")
+catalogue_reader = require_member("staff", "pharmacist", "doctor")  # doctors pick medicines when writing
 pharmacist_only = require_member("pharmacist", licence=True)
 User = Principal
 
@@ -60,7 +62,8 @@ async def meta(request: Request, user: User = Depends(current_principal)) -> dic
 # --- catalogue ---------------------------------------------------------------------
 
 @router.get("/drugs")
-async def drugs(request: Request, q: str = Query("", max_length=80), user: User = Depends(any_role)) -> list[dict]:
+async def drugs(request: Request, q: str = Query("", max_length=80),
+                user: User = Depends(catalogue_reader)) -> list[dict]:
     kb = _state(request).kb
     if not q.strip():
         return []
@@ -108,35 +111,6 @@ async def sample_image(name: str, request: Request, user: User = Depends(any_rol
 
 # --- prescriptions ----------------------------------------------------------------
 
-class TypedItem(BaseModel):
-    drug_name: str = Field(min_length=1, max_length=120)
-    strength: str | None = Field(default=None, max_length=60)
-    form: str | None = Field(default=None, max_length=40)
-    dose: str | None = Field(default=None, max_length=40)
-    frequency: str | None = Field(default=None, max_length=60)
-    duration: str | None = Field(default=None, max_length=40)
-    as_needed: bool = False
-
-
-def _typed_extraction(prescription_id: str, items: list[TypedItem]) -> ExtractionOutput:
-    return ExtractionOutput(
-        prescription_id=prescription_id,
-        items=[
-            ExtractedItem(
-                line_no=number,
-                drug_name=ExtractedField.typed(item.drug_name.strip()),
-                strength=ExtractedField.typed((item.strength or "").strip() or None),
-                form=ExtractedField.typed((item.form or "").strip() or None),
-                dose=ExtractedField.typed((item.dose or "").strip() or None),
-                frequency=ExtractedField.typed((item.frequency or "").strip() or None),
-                duration=ExtractedField.typed((item.duration or "").strip() or None),
-                as_needed=ExtractedField(value=item.as_needed),
-            )
-            for number, item in enumerate(items, start=1)
-        ],
-    )
-
-
 async def _resolve_patient(app, user: Principal, patient_id: str | None,
                            consent_request_id: str | None) -> tuple[str | None, str | None]:
     """Which patient this review is for, and under which grant. (None, None) means unidentified."""
@@ -159,6 +133,20 @@ async def _resolve_patient(app, user: Principal, patient_id: str | None,
     return None, None
 
 
+async def _redeemed_erx(app, user: Principal, erx_id: str) -> dict:
+    """An e-prescription this pharmacy redeemed, still open to fill and exactly as signed."""
+    redemption = await erx_store.live_redemption(app.db, erx_id, user.organisation_id)
+    row = await erx_store.get(app.db, erx_id) if redemption else None
+    if row is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "E-prescription not found. Ask the patient to show its code again.")
+    if not eprescribing.intact(app.settings.erx_signing_key, row):
+        raise HTTPException(status.HTTP_409_CONFLICT, "This e-prescription failed its integrity check. Do not dispense "
+                                                      "from it; contact the prescriber.")
+    if row["state"] != "issued":
+        raise HTTPException(status.HTTP_409_CONFLICT, f"This e-prescription is {row['state']}.")
+    return row
+
+
 @router.post("/prescriptions", status_code=status.HTTP_201_CREATED)
 async def create_prescription(
     request: Request,
@@ -168,16 +156,25 @@ async def create_prescription(
     items: str | None = Form(None, description="JSON list of typed medication lines"),
     image: UploadFile | None = File(None),
     scan_id: str | None = Form(None, description="A prescription photo sent from a paired scanner phone"),
+    e_prescription_id: str | None = Form(None, description="An e-prescription this pharmacy redeemed"),
     user: User = Depends(any_role),
 ) -> dict[str, Any]:
-    """Start a review from an image upload or from typed lines (exactly one of the two).
+    """Start a review from an image upload, a phone's photo, typed lines or a redeemed e-prescription
+    (exactly one of these).
 
     Without consent the review still runs: the patient is unidentified and the record unknown,
     so missing allergy and medicine information becomes "requires review"."""
     app = _state(request)
     patient_id, grant_id = await _resolve_patient(app, user, patient_id, consent_request_id)
-    if [image is not None, items is not None, scan_id is not None].count(True) != 1:
-        raise HTTPException(422, "Send an image, a scan from your phone, or typed lines.")
+    if [image is not None, items is not None, scan_id is not None, e_prescription_id is not None].count(True) != 1:
+        raise HTTPException(422, "Send an image, a scan from your phone, typed lines or an e-prescription.")
+    erx = None
+    if e_prescription_id is not None:
+        erx = await _redeemed_erx(app, user, e_prescription_id)
+        if patient_id is not None and patient_id != erx["patient_id"]:
+            raise HTTPException(422, "The consent you chose is for a different patient from the e-prescription's.")
+        if patient_id is None:  # no record, but the name on the prescription is known
+            patient_label = patient_label or erx["patient_name"]
     scan = None
     if scan_id is not None:
         scan = await scanner_store.get_scan(app.db, scan_id, user.organisation_id)
@@ -189,7 +186,7 @@ async def create_prescription(
                                "organisation_id": user.organisation_id, "actor": user.actor,
                                "consent_grant_id": grant_id}
     owner = {"organisation_id": user.organisation_id, "consent_grant_id": grant_id,
-             "patient_label": (patient_label or "").strip() or None}
+             "patient_label": (patient_label or "").strip()[:120] or None}
 
     if image is not None or scan is not None:
         # A phone's photo is read by the same provider, under the same daily limit, as an upload.
@@ -230,6 +227,15 @@ async def create_prescription(
             image_media_type=media_type, image_width=width, image_height=height,
         )
         initial["entry_mode"] = "image"
+    elif erx is not None:
+        # The lines are the ones the doctor signed, never anything sent with this request.
+        await repo.create_prescription(
+            app.db, prescription_id=prescription_id, patient_id=patient_id, entry_mode="typed", **owner,
+            created_by=user.account_id, extractor=None, e_prescription_id=erx["e_prescription_id"],
+        )
+        initial["entry_mode"] = "typed"
+        initial["e_prescription_id"] = erx["e_prescription_id"]
+        initial["extraction"] = typed_extraction(prescription_id, eprescribing.as_typed(erx["items"])).model_dump(mode="json")
     else:
         try:
             typed = [TypedItem.model_validate(i) for i in json.loads(items or "[]")]
@@ -237,14 +243,14 @@ async def create_prescription(
             raise HTTPException(422, "The typed lines are not valid.") from exc
         if not typed:
             raise HTTPException(422, "Add at least one medication line.")
-        if len(typed) > 20:
-            raise HTTPException(422, "A prescription can have at most 20 lines.")
+        if len(typed) > MAX_LINES:
+            raise HTTPException(422, f"A prescription can have at most {MAX_LINES} lines.")
         await repo.create_prescription(
             app.db, prescription_id=prescription_id, patient_id=patient_id, entry_mode="typed", **owner,
             created_by=user.account_id, extractor=None,
         )
         initial["entry_mode"] = "typed"
-        initial["extraction"] = _typed_extraction(prescription_id, typed).model_dump(mode="json")
+        initial["extraction"] = typed_extraction(prescription_id, typed).model_dump(mode="json")
 
     await repo.audit(
         app.db,
@@ -252,7 +258,8 @@ async def create_prescription(
                    prescription_id=prescription_id, organisation_id=user.organisation_id, patient_id=patient_id,
                    consent_grant_id=grant_id,
                    after={"patient_id": patient_id, "entry_mode": initial["entry_mode"],
-                          "patient_identified": patient_id is not None, "from_scan": scan_id},
+                          "patient_identified": patient_id is not None, "from_scan": scan_id,
+                          "e_prescription_id": e_prescription_id},
                    kb_version=app.kb.version),
     )
     app.runner.start(prescription_id, initial)
@@ -287,6 +294,7 @@ async def get_prescription(prescription_id: str, request: Request, user: User = 
         "items": await repo.list_items(app.db, prescription_id),
         "findings": await repo.list_findings(app.db, prescription_id),
         "dispense": await access.dispense_summary(app.db, prescription_id),
+        "e_prescription": await _erx_summary(app, row.get("e_prescription_id")),
         "can": {
             "confirm": row["status"] == "awaiting_confirmation",
             "decide": row["status"] == "awaiting_decision" and user.licensed_for("pharmacist"),
@@ -303,6 +311,41 @@ async def get_image(prescription_id: str, request: Request, user: User = Depends
     return FileResponse(path, media_type=row["image_media_type"], headers={"Cache-Control": "private, max-age=3600"})
 
 
+_SIGNED_FIELDS = ("drug_name", "strength", "form", "dose", "frequency", "duration", "as_needed", "route", "timing",
+                  "quantity")
+
+
+async def _check_signed_lines(app, erx_id: str, body: ConfirmationPayload) -> None:
+    """The lines of an e-prescription are the doctor's: at confirmation staff answer the questions about the
+    patient, but cannot change what is screened and dispensed."""
+    erx = await erx_store.get(app.db, erx_id)
+    signed = {line["line_no"]: line for line in (erx["items"] if erx else [])}
+    changed = set(signed) != {item.line_no for item in body.items}
+
+    def plain(value: Any) -> Any:
+        return (value.strip() or None) if isinstance(value, str) else value
+
+    for item in body.items:
+        line = signed.get(item.line_no, {})
+        for name in _SIGNED_FIELDS:
+            if name in item.model_fields_set and plain(getattr(item, name)) != plain(line.get(name)):
+                changed = True
+    if changed:
+        raise HTTPException(422, "The lines of an e-prescription cannot be changed here. If one is wrong, escalate "
+                                 "it to the prescriber.")
+
+
+async def _erx_summary(app, erx_id: str | None) -> dict[str, Any] | None:
+    """Who wrote the e-prescription a review came from (never what screening found when it was written)."""
+    row = await erx_store.get(app.db, erx_id) if erx_id else None
+    if row is None:
+        return None
+    return {"e_prescription_id": row["e_prescription_id"], "doctor_name": row["doctor_name"],
+            "licence_number": row["licence_number"], "clinic_name": row["clinic_name"],
+            "issued_at": row["issued_at"], "expires_at": row["expires_at"], "state": row["state"],
+            "note": row["note"]}
+
+
 @router.post("/prescriptions/{prescription_id}/confirmation")
 async def confirm(
     prescription_id: str, body: ConfirmationPayload, request: Request, user: User = Depends(any_role)
@@ -317,6 +360,8 @@ async def confirm(
         raise HTTPException(422, "Line numbers must be unique and positive.")
     if any(not (item.drug_name or "").strip() for item in body.items):
         raise HTTPException(422, "Every line needs a drug name.")
+    if row.get("e_prescription_id"):
+        await _check_signed_lines(app, row["e_prescription_id"], body)
     # Flip the status first so a second click cannot resume the same pause twice.
     await repo.update_prescription(app.db, prescription_id, status="screening")
     # exclude_unset: a field the client did not send must stay as it was read, not be blanked.
@@ -335,6 +380,13 @@ async def decide(
         raise HTTPException(status.HTTP_409_CONFLICT, "This prescription is not waiting for a decision.")
     if app.runner.is_running(prescription_id):
         raise HTTPException(status.HTTP_409_CONFLICT, "A decision is already being recorded.")
+    if row.get("e_prescription_id") and body.action != "escalate":
+        erx = await erx_store.get(app.db, row["e_prescription_id"])
+        if erx is None or (erx["state"] != "issued" and erx["filled_prescription_id"] != prescription_id):
+            state = erx["state"] if erx else "missing"
+            raise HTTPException(status.HTTP_409_CONFLICT,
+                                f"The e-prescription is {state}" + (" (by another pharmacy review)" if state == "filled" else "")
+                                + ", so it cannot be dispensed from now. Escalate to record your decision.")
     problems = validate_decision(body, await repo.list_findings(app.db, prescription_id))
     if problems:
         raise HTTPException(422, {"message": "Decision not accepted.", "problems": problems})
@@ -364,7 +416,10 @@ _HIDDEN_FROM_REQUESTER = {"matched", "outcome"}
 
 def organisation_view(row: dict) -> dict:
     """An audit row as the organisation may see it. Consent rows lose anything that would tell the
-    requester whether the NIC they typed belongs to a registered patient."""
+    requester whether the NIC they typed belongs to a registered patient; e-prescription rows lose the
+    patient's id, which a pharmacy is never given."""
+    if row["action"].startswith("erx."):
+        return {**row, "patient_id": None}
     if not row["action"].startswith("consent."):
         return row
     after = {k: v for k, v in (row.get("after") or {}).items() if k not in _HIDDEN_FROM_REQUESTER}

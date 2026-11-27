@@ -45,17 +45,20 @@ export default function IncomingScans() {
               // eslint-disable-next-line @next/next/no-img-element
               <img src={`/api/scanning/scans/${scan.scan_id}/image`} alt="Scanned prescription" />
             ) : (
-              <div className="scan-code">Patient code</div>
+              <div className="scan-code">{scan.kind === "e_prescription" ? "E-prescription" : "Patient code"}</div>
             )}
             <div className="small">
-              <strong>{scan.kind === "prescription_image" ? "Prescription photo" : "Patient asked for consent"}</strong>
+              <strong>{scan.kind === "prescription_image" ? "Prescription photo" : scan.kind === "e_prescription" ? "E-prescription to fill" : "Patient asked for consent"}</strong>
               <div className="muted">{scan.member_name} · {formatTime(scan.created_at)}</div>
               {scan.returned && <div className="muted">Sent to a page that was closed before it was used.</div>}
             </div>
             <QualityNote scan={scan} />
             <div className="row">
-              <Link className="button primary" href={scan.kind === "prescription_image" ? `/new?scan=${scan.scan_id}` : `/new?consent_request=${scan.consent_request_id}&scan=${scan.scan_id}`}>
-                {scan.kind === "prescription_image" ? "Start review" : "Continue"}
+              <Link className="button primary" href={
+                scan.kind === "prescription_image" ? `/new?scan=${scan.scan_id}`
+                  : scan.kind === "e_prescription" ? `/new?erx=${scan.e_prescription_id}${scan.consent_request_id ? `&consent_request=${scan.consent_request_id}` : ""}&scan=${scan.scan_id}`
+                    : `/new?consent_request=${scan.consent_request_id}&scan=${scan.scan_id}`}>
+                {scan.kind === "patient_code" ? "Continue" : "Start review"}
               </Link>
               <button type="button" className="ghost" onClick={() => discard(scan)}>Discard</button>
             </div>

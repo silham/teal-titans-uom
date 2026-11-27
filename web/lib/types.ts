@@ -109,11 +109,14 @@ export interface Prescription {
 export interface Detail {
   prescription: Prescription; patient: Patient | null; items: Item[]; findings: Finding[];
   dispense?: Dispense | null;
+  /** The e-prescription this review started from: who wrote it (never what screening found when it was written). */
+  e_prescription?: ErxOrigin | null;
   can: { confirm: boolean; decide: boolean };
 }
 
 export interface QueueRow {
   prescription_id: string; patient_id: string | null; patient_name: string | null; entry_mode: string; status: Status;
+  e_prescription_id?: string | null;
   outcome: string | null; created_by: string; created_at: string; item_count: number; alert_count: number;
   review_count: number; top_severity_rank: number | null; error: string | null;
 }
@@ -134,18 +137,57 @@ export interface Meta {
 
 /** A scan sent from a paired scanner phone. */
 export interface Scan {
-  scan_id: string; kind: "prescription_image" | "patient_code"; created_at: string; expires_at: string;
+  scan_id: string; kind: "prescription_image" | "patient_code" | "e_prescription"; created_at: string; expires_at: string;
   quality: { sharpness?: number; glare?: number; brightness?: number; warnings?: string[] } | null;
-  consent_request_id: string | null; member_name?: string | null; has_image: boolean;
+  consent_request_id: string | null; e_prescription_id?: string | null; member_name?: string | null; has_image: boolean;
   /** Delivered to a page that closed without using it. */
   returned?: boolean;
   session_id?: string | null;
 }
 export interface CaptureSession {
-  session_id: string; purpose: "prescription_image" | "patient_code"; expires_at: string;
+  session_id: string; purpose: "prescription_image" | "patient_code" | "e_prescription"; expires_at: string;
   status: "open" | "filled" | "cancelled" | "expired"; scan?: Scan | null;
 }
 export interface ScannerPhone {
   device_id: string; account_id: string; member_name: string; platform: "ios" | "android"; label: string | null;
   created_at: string; last_seen_at: string;
+}
+
+// --- e-prescriptions ---------------------------------------------------------------------------
+
+export type ErxState = "issued" | "filled" | "cancelled" | "expired";
+export interface ErxLine {
+  line_no: number; drug_name: string; strength: string | null; form: string | null; dose: string | null;
+  frequency: string | null; duration: string | null; as_needed: boolean;
+  catalogue_id?: string | null; ingredients?: string | null;
+}
+/** What a pharmacist decided on an e-prescription, as the doctor's clinic sees it. */
+export interface ErxOutcome {
+  prescription_id: string; action: "approve" | "override" | "escalate"; note: string | null; created_at: string;
+  seen_at: string | null; pharmacy_name: string; pharmacist_name: string;
+  findings: { type: string; disposition: string; severity: Severity; resolution: string; reason_code: string | null }[];
+}
+/** An e-prescription as the clinic that wrote it sees it. */
+export interface ClinicErx {
+  e_prescription_id: string; doctor_id: string; doctor_name: string; licence_number: string; clinic_name: string;
+  patient_id: string; patient_name: string; items: ErxLine[]; note: string | null;
+  screening: { outcome: "alert" | "requires_review" | "no_alert"; findings: Finding[]; kb_version: string };
+  acknowledgements: { finding_id: string; reason: string }[]; kb_version: string;
+  issued_at: string; expires_at: string; state: ErxState; filled_at: string | null; filled_by_name: string | null;
+  cancelled_at: string | null; cancel_reason: string | null;
+  outcomes?: ErxOutcome[]; intact?: boolean; can?: { cancel: boolean };
+}
+export interface ClinicErxRow {
+  e_prescription_id: string; doctor_id: string; doctor_name: string; patient_id: string; patient_name: string;
+  items: ErxLine[]; issued_at: string; expires_at: string; state: ErxState; filled_at: string | null;
+  filled_by_name: string | null; outcome_count: number; unseen_outcomes: number;
+}
+/** An e-prescription as a pharmacy that redeemed its code sees it: what a paper prescription shows. */
+export interface PharmacyErx {
+  e_prescription_id: string; patient_name: string; doctor_name: string; licence_number: string; clinic_name: string;
+  issued_at: string; expires_at: string; state: ErxState; items: ErxLine[]; note: string | null;
+}
+export interface ErxOrigin {
+  e_prescription_id: string; doctor_name: string; licence_number: string; clinic_name: string;
+  issued_at: string; expires_at: string; state: ErxState; note: string | null;
 }

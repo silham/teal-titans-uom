@@ -110,12 +110,13 @@ void main() {
 
     // The demo patient shows their code; this pharmacy already holds standing demo consent.
     sources.code = await patientCode();
-    await tester.tap(find.text('Scan a patient\'s code'));
+    await tester.tap(find.text('Scan a code from the patient\'s app'));
     await waitFor(tester, find.textContaining('Consent is already in force'));
     await shot(tester, '05-patient-code');
-    sources.code = 'pharmalens:erx:123';
-    await tester.tap(find.text('Scan a patient\'s code'));
-    await waitFor(tester, find.textContaining('comes in a later update'));
+    // An e-prescription code now goes to the API, which refuses one that is not real (the API tests cover redeeming).
+    sources.code = 'pharmalens:erx:ABCDEFGHJK';
+    await tester.tap(find.text('Scan a code from the patient\'s app'));
+    await waitFor(tester, find.textContaining('expired or was already used'));
 
     await tester.tap(find.byTooltip('Unpair this phone'));
     await tester.pumpAndSettle();

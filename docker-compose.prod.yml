@@ -3,7 +3,7 @@
 #   docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
 #
 # Requires in .env: PL_DOMAIN (DNS pointing at this server), strong SESSION_SECRET,
-# POSTGRES_PASSWORD, DEMO_*_PASSWORD, NIC_HASH_KEY, DATA_ENCRYPTION_KEY and COOKIE_SECURE=true.
+# POSTGRES_PASSWORD, DEMO_*_PASSWORD, NIC_HASH_KEY, DATA_ENCRYPTION_KEY, ERX_SIGNING_KEY and COOKIE_SECURE=true.
 # Set EMAIL_PROVIDER=smtp and the SMTP_* settings so codes reach real inboxes.
 # Keep EXTRACTOR_PROVIDER=mock unless you accept that uploaded images go to a third party.
 
@@ -30,6 +30,8 @@ services:
       # every stored NIC unreadable and unfindable.
       NIC_HASH_KEY: ${NIC_HASH_KEY:?set NIC_HASH_KEY in .env}
       DATA_ENCRYPTION_KEY: ${DATA_ENCRYPTION_KEY:?set DATA_ENCRYPTION_KEY in .env}
+      # Seals e-prescriptions. Changing it makes every e-prescription not yet filled fail its check.
+      ERX_SIGNING_KEY: ${ERX_SIGNING_KEY:?set ERX_SIGNING_KEY in .env}
       ADMIN_MFA: "true"
 
   web:

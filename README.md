@@ -38,6 +38,8 @@ Open http://localhost:3100 and sign in as `staff`, `pharmacist`, `doctor`, `admi
 
 **Demo case:** as `staff`, choose *New prescription*, open *Demo: synthetic patients* and use *Nimal Perera* (recorded penicillin allergy; the demo pharmacy holds standing consent), then upload `data/fixtures/prescriptions/rx_f001.png`. Confirm the highlighted medicine and strength. Then sign in as `pharmacist`: the major allergy alert appears beside the line with its source and the region of the prescription it refers to. Approval is blocked until the alert is overridden with a reason or escalated. The audit trail at the bottom records each step.
 
+**E-prescription:** sign in as `doctor`. Under *Patients*, ask for consultation consent with the NIC of *Ruwan Jayasinghe* (listed under *Demo: synthetic patients*). Approve it as `patient` in the app or on the web, then open his record and choose *Write a prescription*. Pick the medicine from the catalogue, check it, and sign. In the patient app (*Prescriptions → Show at the pharmacy*), or on the patient's web page, a one-time code is shown. As `staff`, choose *New prescription → E-prescription* and type the code, or scan it with a paired phone. The pharmacist's decision then appears on the doctor's *Prescriptions* page.
+
 ```bash
 make test       # all tests (rules engine, API end to end against Postgres)
 make eval       # screening-only evaluation; results go to docs/research/eval_results/
@@ -77,7 +79,7 @@ By default the prescription reader is an offline mock that recognises the bundle
 - [Architecture](docs/ARCHITECTURE.md) — components, the five agents, the workflow graph, decision rules, known limits
 - [Data contracts](docs/DATA_CONTRACTS.md) — data shapes, how the rule files are read, open questions for the team
 - [Consent and records](docs/CONSENT.md) — who can see and change a patient's record, and what must be true before real data
-- [Mobile apps](docs/MOBILE.md) — the patient app, running it, the API contract, and setting up push notifications
+- [Mobile apps](docs/MOBILE.md) — the patient and pharmacy scanner apps, running them, the API contract, and setting up push notifications
 - [Workflow](docs/Workflow.md) — the five-stage workflow and the agents behind it
 - [Project details](docs/PROJECT_DETAILS.md) — problem, objectives, implementation, evaluation, safety boundaries
 - [Team plan](docs/TEAM_PLAN.md) — who owns which planning, research and data-gathering tasks

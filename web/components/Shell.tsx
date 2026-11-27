@@ -30,6 +30,7 @@ function linksFor(user: User): { href: string; label: string }[] {
   return [
     ...(verified && pharmacy ? [{ href: "/", label: "Queue" }, { href: "/new", label: "New prescription" }] : []),
     ...(verified ? [{ href: "/records", label: "Patients" }] : []),
+    ...(verified && !pharmacy && user.roles.includes("doctor") ? [{ href: "/erx", label: "Prescriptions" }] : []),
     ...(verified && pharmacy && (user.roles.includes("staff") || user.roles.includes("pharmacist")) ? [{ href: "/phones", label: "Phones" }] : []),
     ...(user.roles.includes("owner") ? [{ href: "/team", label: "Team" }] : []),
     ...(verified && pharmacy && user.roles.includes("pharmacist") ? [{ href: "/audit", label: "Audit log" }] : []),
@@ -64,6 +65,11 @@ export default function Shell({ children, area = "work" }: { children: React.Rea
       const expected: Area = me.kind === "admin" ? "admin" : me.kind === "patient" ? "patient" : "work";
       if (expected !== area) { router.replace(homeFor(me)); return; }
       if (me.organisation?.kind === "clinic" && (PHARMACY_ONLY.has(pathname) || pathname.startsWith("/rx/"))) {
+        router.replace(homeFor(me));
+        return;
+      }
+      // E-prescriptions are written in a clinic; a pharmacy fills them from the new-prescription page.
+      if (me.organisation?.kind === "pharmacy" && pathname.startsWith("/erx")) {
         router.replace(homeFor(me));
         return;
       }

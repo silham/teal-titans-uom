@@ -58,6 +58,8 @@ function blankRow(lineNo: number): Row {
 
 export default function ConfirmationForm({ detail, onDone }: { detail: Detail; onDone: () => void }) {
   const { prescription, items, patient } = detail;
+  // An e-prescription's lines are the doctor's: only the questions about the patient are answered here.
+  const signed = Boolean(detail.e_prescription);
   const [rows, setRows] = useState<Row[]>(() => (items.length ? items.map(toRow) : [blankRow(1)]));
   const [checked, setChecked] = useState<Set<string>>(new Set());
   const [allergyChoice, setAllergyChoice] = useState<ContextChoice>("unknown");
@@ -120,10 +122,11 @@ export default function ConfirmationForm({ detail, onDone }: { detail: Detail; o
   return (
     <form className="stack" onSubmit={submit}>
       <div>
-        <h2>Confirm what was read</h2>
+        <h2>{signed ? "Before the safety review" : "Confirm what was read"}</h2>
         <p className="muted">
-          Highlighted fields need a person to check them against the prescription. Click “Correct” if the value matches, or type the right value.
-          Safety rules run only on what you confirm here.
+          {signed
+            ? "These lines were signed by the doctor and cannot be changed here. Answer the questions about the patient below; if a line is wrong, escalate it to the prescriber after the review."
+            : "Highlighted fields need a person to check them against the prescription. Click “Correct” if the value matches, or type the right value. Safety rules run only on what you confirm here."}
         </p>
       </div>
       {prescription.confirmation_note && <div className="notice warn" role="alert">{prescription.confirmation_note}</div>}
@@ -157,8 +160,10 @@ export default function ConfirmationForm({ detail, onDone }: { detail: Detail; o
                   {flaggedHere.length > 0 && (
                     <button type="button" className="tiny" onClick={() => mark(flaggedHere.map((f) => key(row, f)))}>All correct on this line</button>
                   )}
-                  <button type="button" className="ghost tiny" disabled={rows.length === 1}
-                    onClick={() => setRows((current) => current.filter((r) => r.line_no !== row.line_no))}>Remove line</button>
+                  {!signed && (
+                    <button type="button" className="ghost tiny" disabled={rows.length === 1}
+                      onClick={() => setRows((current) => current.filter((r) => r.line_no !== row.line_no))}>Remove line</button>
+                  )}
                 </div>
               </div>
 
@@ -171,7 +176,7 @@ export default function ConfirmationForm({ detail, onDone }: { detail: Detail; o
                     <div key={field} className={`field ${flagged ? (done ? "done" : "flagged") : ""}`}>
                       <label htmlFor={id}>{FIELD_LABEL[field]}</label>
                       <div className="row" style={{ gap: "0.35rem", flexWrap: "nowrap" }}>
-                        <input id={id} type="text" value={row.values[field]} onChange={(e) => edit(row, field, e.target.value)} />
+                        <input id={id} type="text" value={row.values[field]} readOnly={signed} onChange={(e) => edit(row, field, e.target.value)} />
                         {flagged && !done && (
                           <button type="button" className="tiny" onClick={() => mark([key(row, field)])} aria-label={`${FIELD_LABEL[field]} on line ${row.line_no} is correct`}>Correct</button>
                         )}
@@ -198,10 +203,12 @@ export default function ConfirmationForm({ detail, onDone }: { detail: Detail; o
             </div>
           );
         })}
-        <button type="button" className="ghost" style={{ marginTop: "0.5rem" }}
-          onClick={() => setRows((current) => [...current, blankRow(Math.max(0, ...current.map((r) => r.line_no)) + 1)])}>
-          + Add a line the reader missed
-        </button>
+        {!signed && (
+          <button type="button" className="ghost" style={{ marginTop: "0.5rem" }}
+            onClick={() => setRows((current) => [...current, blankRow(Math.max(0, ...current.map((r) => r.line_no)) + 1)])}>
+            + Add a line the reader missed
+          </button>
+        )}
       </div>
 
       {asks.size > 0 && (

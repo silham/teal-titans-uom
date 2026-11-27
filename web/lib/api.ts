@@ -17,7 +17,8 @@ async function parseError(response: Response): Promise<ApiError> {
     if (typeof detail === "string") message = detail;
     else if (detail?.message) {
       message = detail.message;
-      problems = detail.problems ?? [];
+      // A problem is a sentence, or an object carrying one (e.g. a line of an e-prescription and what is wrong).
+      problems = (detail.problems ?? []).map((p: string | { message: string }) => (typeof p === "string" ? p : p.message));
     } else if (Array.isArray(detail)) message = "Some of the information entered is not valid.";
   } catch {
     /* keep the generic message */

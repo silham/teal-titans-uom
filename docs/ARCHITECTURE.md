@@ -85,6 +85,8 @@ Verified on `langgraph` 1.2.24 and `langgraph-checkpoint-postgres` 3.2.1 (pinned
 
 Only the `pharmacist` role can decide.
 
+**From an e-prescription.** A review can start from an e-prescription a doctor signed (see [CONSENT.md](CONSENT.md#e-prescriptions)). It runs the same graph as typed entry, with lines taken from the signed prescription. At pause 1 staff answer the questions about the patient but cannot change the lines. In `finalize`, an approval or override first takes the prescription's single fill with one atomic update, so a re-run of the node is safe and a second pharmacy cannot fill it too. The decision is then reported to the prescriber (`e_prescription_outcomes`), for an escalation as well. The doctor's own draft is screened with `run_screening` directly, never through the graph, because the graph reads the record for dispensing.
+
 ## 6. Review triggers
 
 Applied after any provider, in `extraction/review_triggers.py`. A model can add a flag; nothing a model says can remove one.

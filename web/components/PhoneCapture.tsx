@@ -8,6 +8,7 @@ import type { CaptureSession, Scan } from "@/lib/types";
 const WAITING: Record<CaptureSession["purpose"], string> = {
   prescription_image: "Take the photo with your paired phone. It appears here as soon as you send it.",
   patient_code: "Scan the code in the patient's PharmaLens app with your paired phone. The patient then allows access in their app.",
+  e_prescription: "Scan the e-prescription's code in the patient's PharmaLens app with your paired phone. It appears here as soon as you send it.",
 };
 
 /** Open a capture session and wait for this member's paired phone to fill it. A session still open

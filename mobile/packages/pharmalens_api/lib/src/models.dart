@@ -53,6 +53,15 @@ const Map<String, Map<String, bool>> contract = {
   'ScannerMe': {'device_id': false, 'member_name': false, 'organisation_name': false},
   'CaptureSessionRef': {'session_id': false, 'purpose': false, 'created_at': false, 'expires_at': false},
   'ScanSent': {'scan_id': false, 'delivered': false, 'message': false},
+  'EPrescriptionLine': {
+    'line_no': false, 'drug_name': false, 'strength': true, 'form': true, 'dose': true, 'frequency': true,
+    'duration': true, 'as_needed': true,
+  },
+  'PatientEPrescription': {
+    'e_prescription_id': false, 'doctor_name': false, 'clinic_name': false, 'issued_at': false, 'expires_at': false,
+    'state': false, 'items': false, 'note': true, 'filled_at': true, 'filled_by_name': true, 'cancel_reason': true,
+  },
+  'EPrescriptionCode': {'code': false, 'display': false, 'qr': false, 'expires_at': false},
 };
 
 class Account {
@@ -275,6 +284,70 @@ class ShareCode {
       ShareCode(code: j['code'] as String, qr: j['qr'] as String, expiresAt: _time(j['expires_at']));
 }
 
+// --- e-prescriptions -------------------------------------------------------------------
+
+class EPrescriptionLine {
+  EPrescriptionLine({required this.lineNo, required this.drugName, this.strength, this.form, this.dose, this.frequency,
+      this.duration, this.asNeeded = false});
+  final int lineNo;
+  final String drugName;
+  final String? strength, form, dose, frequency, duration;
+  final bool asNeeded;
+  factory EPrescriptionLine.fromJson(Json j) => EPrescriptionLine(
+      lineNo: j['line_no'] as int, drugName: j['drug_name'] as String, strength: j['strength'] as String?,
+      form: j['form'] as String?, dose: j['dose'] as String?, frequency: j['frequency'] as String?,
+      duration: j['duration'] as String?, asNeeded: (j['as_needed'] as bool?) ?? false);
+
+  /// "Amoxil 500 mg capsule" and "1, TDS, for 5 days".
+  String get title => [drugName, strength, form].whereType<String>().join(' ');
+  String get directions => [
+        if (dose != null) dose!,
+        if (frequency != null) frequency!,
+        if (asNeeded) 'when needed',
+        if (duration != null) 'for $duration',
+      ].join(', ');
+}
+
+/// What a pharmacy can still do with an e-prescription.
+enum EPrescriptionState {
+  issued('Ready to fill'),
+  filled('Filled'),
+  cancelled('Cancelled'),
+  expired('Expired');
+
+  const EPrescriptionState(this.label);
+  final String label;
+  static EPrescriptionState parse(String wire) => values.byName(wire);
+}
+
+class PatientEPrescription {
+  PatientEPrescription({required this.id, required this.doctorName, required this.clinicName, required this.issuedAt,
+      required this.expiresAt, required this.state, required this.items, this.note, this.filledAt, this.filledByName,
+      this.cancelReason});
+  final String id, doctorName, clinicName;
+  final DateTime issuedAt, expiresAt;
+  final EPrescriptionState state;
+  final List<EPrescriptionLine> items;
+  final String? note, filledByName, cancelReason;
+  final DateTime? filledAt;
+  factory PatientEPrescription.fromJson(Json j) => PatientEPrescription(
+      id: j['e_prescription_id'] as String, doctorName: j['doctor_name'] as String,
+      clinicName: j['clinic_name'] as String, issuedAt: _time(j['issued_at']), expiresAt: _time(j['expires_at']),
+      state: EPrescriptionState.parse(j['state'] as String), items: _list(j['items'], EPrescriptionLine.fromJson),
+      note: j['note'] as String?, filledAt: _timeOrNull(j['filled_at']), filledByName: j['filled_by_name'] as String?,
+      cancelReason: j['cancel_reason'] as String?);
+}
+
+/// A one-time code to show at the pharmacy for one e-prescription: as a QR code, or read out.
+class EPrescriptionCode {
+  EPrescriptionCode({required this.code, required this.display, required this.qr, required this.expiresAt});
+  final String code, display, qr;
+  final DateTime expiresAt;
+  factory EPrescriptionCode.fromJson(Json j) => EPrescriptionCode(
+      code: j['code'] as String, display: j['display'] as String, qr: j['qr'] as String,
+      expiresAt: _time(j['expires_at']));
+}
+
 // --- the pharmacy scanner app ---------------------------------------------------------
 
 class ScannerPairing {
@@ -297,7 +370,7 @@ class ScannerMe {
 /// A web page at the desk waiting for this phone.
 class CaptureSessionRef {
   CaptureSessionRef({required this.sessionId, required this.purpose, required this.createdAt, required this.expiresAt});
-  final String sessionId, purpose; // purpose: prescription_image or patient_code
+  final String sessionId, purpose; // purpose: prescription_image, patient_code or e_prescription
   final DateTime createdAt, expiresAt;
   factory CaptureSessionRef.fromJson(Json j) => CaptureSessionRef(
       sessionId: j['session_id'] as String, purpose: j['purpose'] as String,

@@ -141,13 +141,14 @@ async def fill_session(db: Database, session_id: str, *, account_id: str, organi
 async def create_scan(db: Database, *, scan_id: str, organisation_id: str, account_id: str, device_id: str, kind: str,
                       hours: int, image_path: str | None = None, image_media_type: str | None = None,
                       image_width: int | None = None, image_height: int | None = None, quality: dict | None = None,
-                      consent_request_id: str | None = None) -> None:
+                      consent_request_id: str | None = None, e_prescription_id: str | None = None) -> None:
     await db.execute(
         """INSERT INTO scans (scan_id, organisation_id, account_id, device_id, kind, image_path, image_media_type,
-                              image_width, image_height, quality, consent_request_id, status, expires_at)
-           VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, 'waiting', now() + make_interval(hours => %s))""",
+                              image_width, image_height, quality, consent_request_id, e_prescription_id, status,
+                              expires_at)
+           VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, 'waiting', now() + make_interval(hours => %s))""",
         (scan_id, organisation_id, account_id, device_id, kind, image_path, image_media_type, image_width,
-         image_height, Jsonb(quality) if quality is not None else None, consent_request_id, hours))
+         image_height, Jsonb(quality) if quality is not None else None, consent_request_id, e_prescription_id, hours))
 
 
 async def link_scan_to_session(db: Database, scan_id: str, session_id: str) -> None:
@@ -165,7 +166,8 @@ async def tray(db: Database, organisation_id: str) -> list[dict]:
     """Unused scans nobody is looking at: sent with no page waiting, or sent to a page that has since closed
     (it stopped checking in) without using it."""
     return await db.fetch_all(
-        """SELECT s.scan_id, s.kind, s.created_at, s.expires_at, s.quality, s.consent_request_id, s.image_width,
+        """SELECT s.scan_id, s.kind, s.created_at, s.expires_at, s.quality, s.consent_request_id, s.e_prescription_id,
+                  s.image_width,
                   s.image_height, a.display_name AS member_name, (s.session_id IS NOT NULL) AS returned
            FROM scans s JOIN accounts a USING (account_id)
            LEFT JOIN capture_sessions c ON c.session_id = s.session_id
