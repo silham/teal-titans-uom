@@ -18,6 +18,9 @@ class FakeApi {
   final calls = <String>[];
   final approvals = <Map<String, dynamic>>[];
   final added = <Map<String, dynamic>>[];
+
+  /// Bodies of other calls that change something, by path.
+  final sent = <String, Map<String, dynamic>>{};
   bool unverified = false;
 
   /// While true every call fails as if the phone had no connection.
@@ -39,7 +42,15 @@ class FakeApi {
     final path = request.url.path;
     calls.add('${request.method} $path');
     if (offline) throw http.ClientException('SocketException: Connection refused', request.url);
+    if (request.method == 'POST' && request.body.isNotEmpty) {
+      sent[path] = jsonDecode(request.body) as Map<String, dynamic>;
+    }
     switch (path) {
+      case '/api/auth/register':
+        return _json({'status': 'check_email'}, 202);
+      case '/api/auth/verify-email':
+        unverified = false;
+        return _json({'status': 'verified'});
       case '/api/auth/token':
         if (unverified) {
           return _json({'detail': 'Verify your email address first.'}, 403, {'x-error-code': 'email_unverified'});
@@ -76,6 +87,11 @@ class FakeApi {
       return _json({'code': 'ABCDEFGHJK', 'display': 'ABCDE-FGHJK', 'qr': 'pharmalens:erx:ABCDEFGHJK',
           'expires_at': DateTime.now().toUtc().add(const Duration(minutes: 5)).toIso8601String()});
     }
+    if (path.endsWith('/deny')) {
+      pending = [];
+      return _json({'status': 'denied'});
+    }
+    if (path.endsWith('/dispute') || path.endsWith('/end')) return _json({'status': 'ok'});
     if (path.endsWith('/approve')) {
       approvals.add(jsonDecode(request.body) as Map<String, dynamic>);
       pending = [];

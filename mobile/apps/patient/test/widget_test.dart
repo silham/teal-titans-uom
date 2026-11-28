@@ -73,6 +73,39 @@ void main() {
       state.dispose();
     });
 
+    testWidgets('what someone else added is disputed, with a reason, not removed', (tester) async {
+      final api = FakeApi()..entries = [entry('e1', 'allergy', {'substance': 'Latex'}, source: 'pharmacist')];
+      final state = await pumpApp(tester, api);
+      await signIn(tester);
+      await openTab(tester, 'Record');
+      await tapOn(tester, find.text('Latex'));
+      expect(find.widgetWithText(FilledButton, 'Remove'), findsNothing);
+      await tapOn(tester, find.widgetWithText(FilledButton, 'Dispute'));
+      expect(find.text('Say what is wrong with this entry.'), findsOneWidget);
+      expect(api.calls, isNot(contains('POST /api/me/entries/e1/dispute')));
+      await tester.enterText(find.byType(TextField), 'I have never reacted to it');
+      await tapOn(tester, find.widgetWithText(FilledButton, 'Dispute'));
+      expect(api.sent['/api/me/entries/e1/dispute'], {'note': 'I have never reacted to it'});
+      expect(find.byType(BottomSheet), findsNothing);
+      state.dispose();
+    });
+
+    testWidgets('a sheet closed while saving does not take the app with it', (tester) async {
+      final api = FakeApi();
+      final state = await pumpApp(tester, api);
+      await signIn(tester);
+      await openTab(tester, 'Record');
+      await tapOn(tester, find.byType(FloatingActionButton));
+      await tester.enterText(find.widgetWithText(TextField, 'Substance'), 'Latex');
+      await tester.ensureVisible(find.widgetWithText(FilledButton, 'Add'));
+      await tester.tap(find.widgetWithText(FilledButton, 'Add'));
+      Navigator.of(tester.element(find.byType(BottomSheet))).pop(); // closed before the reply
+      await tester.pumpAndSettle();
+      expect(api.added, hasLength(1));
+      expect(find.byType(NavigationBar), findsOneWidget);
+      state.dispose();
+    });
+
     testWidgets('a past entry says it is past, not only by looking struck through', (tester) async {
       final api = FakeApi()
         ..entries = [entry('e0', 'medication', {'name': 'Aspirin'}, current: false, status: 'ended')];
@@ -99,6 +132,17 @@ void main() {
       expect(api.approvals.single['scope'], ['allergies', 'active_medications']);
       expect(find.text('Demo Clinic is asking to see your record'), findsNothing);
       expect(find.text('No requests waiting'), findsOneWidget);
+      state.dispose();
+    });
+
+    testWidgets('declining shares nothing', (tester) async {
+      final api = FakeApi()..pending = [request('cr_1', 'Demo Clinic')];
+      final state = await pumpApp(tester, api);
+      await signIn(tester);
+      await tapOn(tester, find.text('Decline'));
+      expect(api.calls, contains('POST /api/me/consent/requests/cr_1/deny'));
+      expect(api.approvals, isEmpty);
+      expect(find.text('Declined. Demo Clinic cannot see your record.'), findsOneWidget);
       state.dispose();
     });
 
@@ -402,6 +446,33 @@ void main() {
       expect(find.text('The passwords do not match.'), findsOneWidget);
       expect(find.text('Choose your date of birth.'), findsOneWidget);
       expect(api.calls, isNot(contains('POST /api/auth/register')));
+      state.dispose();
+    });
+
+    testWidgets('a new account: register, enter the emailed code, and be signed in', (tester) async {
+      final api = FakeApi()..unverified = true;
+      final state = await pumpApp(tester, api);
+      await tapOn(tester, find.text('Create an account'));
+      for (final (key, value) in [
+        ('name', 'Ruwan Perera'), ('register-email', 'r@example.test'), ('new-password', 'a-long-password'),
+        ('confirm-password', 'a-long-password'), ('nic', '853400937v'),
+      ]) {
+        await tester.enterText(find.byKey(Key(key)), value);
+      }
+      await tapOn(tester, find.byKey(const Key('dob')));
+      await tapOn(tester, find.text('OK'));
+      await tapOn(tester, find.widgetWithText(ChoiceChip, 'Male'));
+      await tapOn(tester, find.widgetWithText(FilledButton, 'Create account'));
+      final body = api.sent['/api/auth/register']!;
+      expect([body['display_name'], body['nic'], body['sex']], ['Ruwan Perera', '853400937v', 'M']);
+      expect(body['date_of_birth'], matches(r'^\d{4}-\d{2}-\d{2}$'));
+      expect(find.text('Check your email'), findsOneWidget);
+      await tapOn(tester, find.widgetWithText(FilledButton, 'Confirm'));
+      expect(find.text('Enter the 6-digit code.'), findsOneWidget);
+      await tester.enterText(find.byKey(const Key('code')), '12 34-56');
+      await tapOn(tester, find.widgetWithText(FilledButton, 'Confirm'));
+      expect(api.sent['/api/auth/verify-email'], {'email': 'r@example.test', 'code': '123456'});
+      expect(find.byType(NavigationBar), findsOneWidget);
       state.dispose();
     });
 

@@ -14,6 +14,12 @@ Future<void> showAddEntry(BuildContext context) => showModalBottomSheet<void>(
 Future<void> showEntryActions(BuildContext context, OwnEntry entry) => showModalBottomSheet<void>(
     context: context, isScrollControlled: true, useSafeArea: true, builder: (_) => _EntryActions(entry: entry));
 
+/// Close the sheet, unless the patient has already swiped it away: popping then would take the screen
+/// under it.
+void _close(BuildContext context) {
+  if (ModalRoute.of(context)?.isCurrent ?? false) Navigator.of(context).pop();
+}
+
 /// The sheet's scrolling body, kept above the keyboard.
 class _SheetBody extends StatelessWidget {
   const _SheetBody({required this.children});
@@ -59,9 +65,8 @@ class _EntryActionsState extends State<_EntryActions> {
     try {
       await action(state.client);
       state.changed(); // even if the sheet was closed meanwhile
-      if (!mounted) return;
-      Navigator.of(context).pop();
       showMessage(messenger, done);
+      if (mounted) _close(context);
       return;
     } on SignedOutException {
       state.signedOutByServer();
@@ -211,7 +216,7 @@ class _AddEntrySheetState extends State<AddEntrySheet> {
     try {
       await state.client.addEntry(_kind, _body());
       state.changed(); // even if the sheet was closed meanwhile
-      if (mounted) Navigator.of(context).pop();
+      if (mounted) _close(context);
       return;
     } on SignedOutException {
       state.signedOutByServer();

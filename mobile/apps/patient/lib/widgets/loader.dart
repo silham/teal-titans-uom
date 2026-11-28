@@ -35,9 +35,7 @@ class _LoaderState<T> extends State<Loader<T>> {
 
   Future<void> _reload() async {
     final mine = ++_latest;
-    // Not setState: this can run during a build, and the next frame picks it up.
-    _loading = true;
-    if (mounted && _data != null) setState(() {});
+    if (mounted) setState(() => _loading = true);
     try {
       final data = await widget.load();
       if (mounted && mine == _latest) {
