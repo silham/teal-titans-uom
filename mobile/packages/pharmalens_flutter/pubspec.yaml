@@ -11,8 +11,53 @@ dependencies:
   flutter:
     sdk: flutter
   flutter_secure_storage: ^11.2.0
+  http: ^1.2.0
   pharmalens_api:
     path: ../pharmalens_api
 
 dev_dependencies:
   flutter_lints: ^6.0.0
+  flutter_test:
+    sdk: flutter
+
+# Inter, Poppins and Noto Sans are under the SIL Open Font Licence (licenses/).
+flutter:
+  assets:
+    - licenses/
+  fonts:
+    - family: Inter
+      fonts:
+        - asset: fonts/Inter-Regular.ttf
+          weight: 400
+        - asset: fonts/Inter-Medium.ttf
+          weight: 500
+        - asset: fonts/Inter-SemiBold.ttf
+          weight: 600
+        - asset: fonts/Inter-Bold.ttf
+          weight: 700
+    - family: Poppins
+      fonts:
+        - asset: fonts/Poppins-SemiBold.ttf
+          weight: 600
+        - asset: fonts/Poppins-Bold.ttf
+          weight: 700
+    - family: NotoSansSinhala
+      fonts:
+        - asset: fonts/NotoSansSinhala-Regular.ttf
+          weight: 400
+        - asset: fonts/NotoSansSinhala-Medium.ttf
+          weight: 500
+        - asset: fonts/NotoSansSinhala-SemiBold.ttf
+          weight: 600
+        - asset: fonts/NotoSansSinhala-Bold.ttf
+          weight: 700
+    - family: NotoSansTamil
+      fonts:
+        - asset: fonts/NotoSansTamil-Regular.ttf
+          weight: 400
+        - asset: fonts/NotoSansTamil-Medium.ttf
+          weight: 500
+        - asset: fonts/NotoSansTamil-SemiBold.ttf
+          weight: 600
+        - asset: fonts/NotoSansTamil-Bold.ttf
+          weight: 700

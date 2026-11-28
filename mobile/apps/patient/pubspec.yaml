@@ -40,6 +40,11 @@ dependencies:
   pharmalens_flutter:
     path: ../../packages/pharmalens_flutter
   qr_flutter: ^4.1.0
+  flutter_localizations:
+    sdk: flutter
+  intl: ^0.20.2
+  screen_brightness: ^2.1.12
+  wakelock_plus: ^1.8.2
 
 dev_dependencies:
   flutter_test:
@@ -54,6 +59,8 @@ dev_dependencies:
   http: ^1.6.0
   integration_test:
     sdk: flutter
+  flutter_launcher_icons: ^0.14.4
+  flutter_native_splash: ^2.4.8
 
 # For information on the generic Dart part of this file, see the
 # following page: https://dart.dev/tools/pub/pubspec
@@ -65,6 +72,7 @@ flutter:
   # included with your application, so that you can use the icons in
   # the material Icons class.
   uses-material-design: true
+  generate: true # lib/l10n/app_localizations*.dart from the ARB files
 
   # To add assets to your application, add an assets section, like this:
   # assets:
@@ -96,3 +104,23 @@ flutter:
   #
   # For details regarding fonts from package dependencies,
   # see https://flutter.dev/to/font-from-package
+
+# The app icon and launch screen, from tool/brand_assets.py (placeholders until real artwork exists).
+flutter_launcher_icons:
+  android: true
+  ios: true
+  remove_alpha_ios: true
+  image_path: tool/brand/icon.png
+  adaptive_icon_background: "#0F766E"
+  adaptive_icon_foreground: tool/brand/icon_foreground.png
+  adaptive_icon_foreground_inset: 0
+
+flutter_native_splash:
+  color: "#0F766E"
+  color_dark: "#0B5A54"
+  image: tool/brand/splash.png
+  android_12:
+    color: "#0F766E"
+    color_dark: "#0B5A54"
+    image: tool/brand/splash_android12.png
+  web: false

@@ -1,0 +1,618 @@
+{
+  "@@locale": "en",
+  "appTitle": "PharmaLens",
+  "loading": "Loading",
+  "tryAgain": "Try again",
+  "cancel": "Cancel",
+  "view": "View",
+  "errorOffline": "Could not reach PharmaLens. Check your connection and try again.",
+  "errorGeneric": "Something went wrong. Try again.",
+  "errorSessionEnded": "Your session has ended. Sign in again.",
+  "errorNotPatient": "This app is for patients. Pharmacies and clinics use PharmaLens on the web.",
+  "refreshFailed": "Could not refresh. What you see may be out of date.",
+  "disclaimer": "Prototype with synthetic data only. Not for clinical use.",
+  "tagline": "Your record, your rules.",
+  "tickDecide": "Decide who can see your record",
+  "tickStop": "Stop access at any time",
+  "tickCodes": "Carry prescriptions as one-time codes",
+  "navHome": "Home",
+  "navPrescriptions": "Prescriptions",
+  "navRecord": "Record",
+  "navAccess": "Access",
+  "navAccount": "Account",
+  "waitingRequests": "{count, plural, =1{1 request waiting} other{{count} requests waiting}}",
+  "@waitingRequests": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "scopeAllergies": "Allergies",
+  "scopeActiveMedications": "Current medicines",
+  "scopeVitals": "Weight, height and blood type",
+  "scopeHistory": "Medical history",
+  "scopePastPrescriptions": "Past prescriptions",
+  "actionPatientRead": "Viewed your record",
+  "actionPatientReadRefused": "Tried to view your record without consent (refused)",
+  "actionAdminOpened": "A PharmaLens administrator opened your record",
+  "actionConsentRequested": "Asked for access",
+  "actionConsentGranted": "Access given",
+  "actionConsentDenied": "Access declined",
+  "actionConsentRevoked": "Access stopped",
+  "actionCodeRejected": "A wrong code was entered",
+  "actionConsentCancelled": "Request withdrawn",
+  "actionEntryAdded": "Added to your record",
+  "actionEntryEnded": "Removed an entry from your current record",
+  "actionDispenseRecorded": "Recorded the medicines it gave you",
+  "actionAllergiesRecorded": "Added allergies to your record",
+  "actionMedicationsRecorded": "Added current medicines to your record",
+  "actionErxIssued": "Wrote you a prescription",
+  "actionErxRedeemed": "Opened your prescription with its code",
+  "actionErxCancelled": "Cancelled a prescription",
+  "actionOther": "Other activity",
+  "purposeDispense": "checking a prescription",
+  "purposeConsult": "a consultation",
+  "purposeDispenseTitle": "Dispensing",
+  "purposeConsultTitle": "Consultation",
+  "hours": "{count, plural, =1{1 hour} other{{count} hours}}",
+  "@hours": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "days": "{count, plural, =1{1 day} other{{count} days}}",
+  "@days": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "today": "Today",
+  "timeToday": "Today, {time}",
+  "@timeToday": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "timeOn": "{date}, {time}",
+  "@timeOn": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "homeGreeting": "Hello, {name}",
+  "@homeGreeting": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "homeTitle": "Hello",
+  "homeOffline": "Cannot reach PharmaLens. Retrying…",
+  "homeNoRequestsTitle": "No requests waiting",
+  "homeNoRequestsBody": "When a pharmacy or clinic asks to see your record, it appears here for you to allow or decline. They can also ask you for the code sent to your email.",
+  "showMyCode": "Show my code at the pharmacy",
+  "myPrescriptions": "My prescriptions",
+  "statAccess": "Can see your record",
+  "statRequests": "Pending requests",
+  "statPrescriptions": "Active prescriptions",
+  "recentActivity": "Recent activity",
+  "seeAll": "See all",
+  "summaryFailed": "Could not load your summary. Pull down to try again.",
+  "requestTitle": "{organisation} is asking to see your record",
+  "@requestTitle": {
+    "placeholders": {
+      "organisation": {
+        "type": "String"
+      }
+    }
+  },
+  "requestDetail": "{requester}, for {purpose}, for {duration}. Asked: {time}.",
+  "@requestDetail": {
+    "placeholders": {
+      "requester": {
+        "type": "String"
+      },
+      "purpose": {
+        "type": "String"
+      },
+      "duration": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "requestWhatToShare": "What to share",
+  "requestWarning": "Only allow this if you are at {organisation} now, or expect it.",
+  "@requestWarning": {
+    "placeholders": {
+      "organisation": {
+        "type": "String"
+      }
+    }
+  },
+  "allow": "Allow",
+  "decline": "Decline",
+  "requestAllowed": "{organisation} can now see what you chose. You can stop this under Access.",
+  "@requestAllowed": {
+    "placeholders": {
+      "organisation": {
+        "type": "String"
+      }
+    }
+  },
+  "requestDeclined": "Declined. {organisation} cannot see your record.",
+  "@requestDeclined": {
+    "placeholders": {
+      "organisation": {
+        "type": "String"
+      }
+    }
+  },
+  "prescriptionsTitle": "Prescriptions",
+  "prescriptionsEmptyTitle": "No prescriptions yet",
+  "prescriptionsEmptyBody": "When a doctor writes you one in PharmaLens, it appears here.",
+  "erxReady": "Ready to fill",
+  "erxFilled": "Filled",
+  "erxCancelled": "Cancelled",
+  "erxExpired": "Expired",
+  "erxIssuedBy": "{clinic} · {time}",
+  "@erxIssuedBy": {
+    "placeholders": {
+      "clinic": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "erxFillUntil": "Can be filled until {time}",
+  "@erxFillUntil": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "erxFilledPlain": "Filled",
+  "erxFilledAt": "Filled at {pharmacy}",
+  "@erxFilledAt": {
+    "placeholders": {
+      "pharmacy": {
+        "type": "String"
+      }
+    }
+  },
+  "erxFilledOn": "Filled, {time}",
+  "@erxFilledOn": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "erxFilledAtOn": "Filled at {pharmacy}, {time}",
+  "@erxFilledAtOn": {
+    "placeholders": {
+      "pharmacy": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "erxCancelledByDoctor": "Cancelled by the doctor",
+  "erxCancelledReason": "Cancelled by the doctor: {reason}",
+  "@erxCancelledReason": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "erxExpiredAt": "Expired {time}",
+  "@erxExpiredAt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "erxNote": "Note: {note}",
+  "@erxNote": {
+    "placeholders": {
+      "note": {
+        "type": "String"
+      }
+    }
+  },
+  "erxShow": "Show at the pharmacy",
+  "directionAsNeeded": "when needed",
+  "directionDuration": "for {duration}",
+  "@directionDuration": {
+    "placeholders": {
+      "duration": {
+        "type": "String"
+      }
+    }
+  },
+  "codeShareTitle": "Show my code",
+  "codeShareHeading": "Show this to the pharmacy instead of saying your NIC.",
+  "codeShareBody": "Scanning it only asks you: you then choose here what to share, or decline. It works once.",
+  "codeShareQrLabel": "QR code for the pharmacy to scan. It only asks for your consent.",
+  "codePrescriptionHeading": "Prescription from {doctor}",
+  "@codePrescriptionHeading": {
+    "placeholders": {
+      "doctor": {
+        "type": "String"
+      }
+    }
+  },
+  "codePrescriptionBody": "Let the pharmacy scan this, or read them the code below. It works once. The pharmacy then asks to see your allergies and medicines; you choose in the app.",
+  "codePrescriptionQrLabel": "QR code for your prescription",
+  "codeExpiresIn": "Expires in {time}",
+  "@codeExpiresIn": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "codeExpired": "This code has expired.",
+  "codeNew": "Make a new code",
+  "codeCopy": "Copy code",
+  "codeCopied": "Code copied",
+  "recordTitle": "My record",
+  "add": "Add",
+  "recordHelp": "Each entry shows who added it. Tap one to stop a medicine you no longer take, remove what you added, or dispute something a pharmacy or doctor added.",
+  "age": "{count, plural, =1{1 year} other{{count} years}}",
+  "@age": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "sexFemale": "Female",
+  "sexMale": "Male",
+  "sexOther": "Other",
+  "sectionAllergies": "Allergies",
+  "sectionMedicines": "Current medicines",
+  "sectionConditions": "Conditions",
+  "sectionMeasurements": "Measurements",
+  "nothingRecordedYet": "Nothing recorded yet",
+  "notRecordedAsk": "Not recorded yet. A pharmacy will ask you at the counter.",
+  "noneRecorded": "None recorded",
+  "earlierEntries": "Earlier entries ({count})",
+  "@earlierEntries": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "dispensedTitle": "Medicines dispensed to you",
+  "entryNoKnownAllergies": "No known allergies",
+  "entryNoMedicines": "Takes no medicines",
+  "measureWeight": "Weight",
+  "measureHeight": "Height",
+  "measureBloodType": "Blood type",
+  "measureOther": "Measurement",
+  "measureWeightValue": "Weight: {value} kg",
+  "@measureWeightValue": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "measureHeightValue": "Height: {value} cm",
+  "@measureHeightValue": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "measureBloodValue": "Blood type: {value}",
+  "@measureBloodValue": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "measureOtherValue": "{label}: {value}",
+  "@measureOtherValue": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      },
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "provSomeOrganisation": "a pharmacy or clinic",
+  "provSomeDoctor": "a doctor",
+  "provImport": "From your earlier record",
+  "provYou": "Added by you",
+  "provDoctor": "Added by {name} at {organisation}",
+  "@provDoctor": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "organisation": {
+        "type": "String"
+      }
+    }
+  },
+  "provDispensed": "Dispensed by {organisation}",
+  "@provDispensed": {
+    "placeholders": {
+      "organisation": {
+        "type": "String"
+      }
+    }
+  },
+  "provStated": "Added by {organisation} from what you said there",
+  "@provStated": {
+    "placeholders": {
+      "organisation": {
+        "type": "String"
+      }
+    }
+  },
+  "entryCurrentUntil": "Current until {time}",
+  "@entryCurrentUntil": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "entryPast": "Past",
+  "entryEnteredInError": "Marked as entered in error",
+  "entryEnded": "Ended",
+  "entryEndedBy": "{role, select, patient{Ended by you} doctor{Ended by a doctor} pharmacist{Ended by a pharmacist} other{Ended by a pharmacy or clinic}}",
+  "@entryEndedBy": {
+    "placeholders": {
+      "role": {
+        "type": "String"
+      }
+    }
+  },
+  "entryCourseFinished": "Course finished",
+  "disputed": "Disputed",
+  "disputedNotice": "You disputed this: “{note}”. It still counts in safety checks until a doctor removes it.",
+  "@disputedNotice": {
+    "placeholders": {
+      "note": {
+        "type": "String"
+      }
+    }
+  },
+  "noteOptional": "Note (optional)",
+  "whatIsWrong": "What is wrong with it?",
+  "noLongerTaking": "No longer taking",
+  "remove": "Remove",
+  "addedByMistake": "I added this by mistake",
+  "removedDone": "Removed from your current record.",
+  "mistakeDone": "Marked as entered by mistake.",
+  "disputedDone": "Disputed. Pharmacies and doctors will see your note.",
+  "cannotRemove": "Someone else added this, so you cannot remove it. Dispute it: the pharmacy or doctor will see your note, and a doctor can remove the entry.",
+  "dispute": "Dispute",
+  "disputeNeedNote": "Say what is wrong with this entry.",
+  "addTitle": "Add to my record",
+  "addVisibility": "Pharmacies and clinics you give consent to will see this, marked as added by you.",
+  "addWhat": "What",
+  "kindAllergy": "Allergy",
+  "kindMedication": "Medicine I take",
+  "kindCondition": "Condition",
+  "kindVital": "Measurement",
+  "kindNoAllergies": "I have no known allergies",
+  "kindNoMedicines": "I take no medicines",
+  "fieldSubstance": "Substance",
+  "hintSubstance": "Penicillin",
+  "fieldReaction": "Reaction",
+  "hintReaction": "rash",
+  "fieldMedicine": "Medicine",
+  "hintMedicine": "Metformin",
+  "fieldStrength": "Strength",
+  "hintStrength": "500 mg",
+  "fieldDose": "Dose",
+  "hintDose": "1 tablet",
+  "fieldFrequency": "How often",
+  "hintFrequency": "twice a day",
+  "fieldCondition": "Condition",
+  "hintCondition": "Asthma",
+  "fieldNote": "Note",
+  "hintNote": "since childhood",
+  "fieldWeightKg": "Weight (kg)",
+  "fieldHeightCm": "Height (cm)",
+  "requiredSubstance": "Enter the substance.",
+  "requiredMedicine": "Enter the medicine.",
+  "requiredCondition": "Enter the condition.",
+  "invalidWeight": "Enter a weight in kg, above 0 and below 500.",
+  "invalidHeight": "Enter a height in cm, above 20 and below 260.",
+  "requiredBloodType": "Choose a blood type.",
+  "adding": "Adding…",
+  "accessTitle": "Access",
+  "accessWho": "Who can see your record",
+  "accessNobody": "Nobody at the moment",
+  "accessNobodyBody": "When you allow a pharmacy or clinic, it is listed here until the access ends.",
+  "accessEnded": "Ended access ({count})",
+  "@accessEnded": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "accessStoppedAt": "stopped {time}",
+  "@accessStoppedAt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "accessEndedAt": "ended {time}",
+  "@accessEndedAt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "accessUntil": "Until {time}",
+  "@accessUntil": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "stopAccess": "Stop access",
+  "stopping": "Stopping…",
+  "stopTitle": "Stop {organisation} seeing your record?",
+  "@stopTitle": {
+    "placeholders": {
+      "organisation": {
+        "type": "String"
+      }
+    }
+  },
+  "stopBody": "They will not be able to open it again unless you give consent again. What they already used for a prescription stays with that prescription.",
+  "stopDone": "{organisation} can no longer see your record.",
+  "@stopDone": {
+    "placeholders": {
+      "organisation": {
+        "type": "String"
+      }
+    }
+  },
+  "history": "History",
+  "nothingYet": "Nothing yet",
+  "adminReason": "Reason: {note}",
+  "@adminReason": {
+    "placeholders": {
+      "note": {
+        "type": "String"
+      }
+    }
+  },
+  "accountTitle": "Account",
+  "name": "Name",
+  "nic": "NIC",
+  "notificationsOffTitle": "Notifications are not switched on yet",
+  "notificationsOffBody": "While the app is open, new requests appear within a few seconds. You also get an email with a code.",
+  "about": "About",
+  "version": "Version {version}",
+  "@version": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "licences": "Licences",
+  "signOut": "Sign out on this phone",
+  "signOutTitle": "Sign out on this phone?",
+  "signOutBody": "You will need your email and password to sign in again. While you are signed out, requests do not appear on this phone.",
+  "signOutConfirm": "Sign out",
+  "signIn": "Sign in",
+  "signingIn": "Signing in…",
+  "createAccount": "Create an account",
+  "emailLabel": "Email",
+  "passwordLabel": "Password",
+  "showPassword": "Show password",
+  "hidePassword": "Hide password",
+  "enterEmail": "Enter your email address.",
+  "enterPassword": "Enter your password.",
+  "invalidEmail": "Enter a valid email address.",
+  "fullName": "Full name",
+  "enterName": "Enter your name.",
+  "passwordHelper": "At least 10 characters",
+  "passwordShort": "Use at least 10 characters.",
+  "confirmPassword": "Confirm password",
+  "passwordMismatch": "The passwords do not match.",
+  "nicLabel": "NIC number",
+  "nicHelper": "12 digits, or 9 digits and V or X",
+  "nicInvalid": "Enter a valid NIC number: 12 digits, or 9 digits followed by V or X.",
+  "dob": "Date of birth",
+  "dobRequired": "Choose your date of birth.",
+  "sexOptional": "Sex (optional)",
+  "nicExplain": "Your NIC lets a pharmacy ask for your consent. It is stored encrypted, and nobody can look you up without you approving.",
+  "createButton": "Create account",
+  "creating": "Creating…",
+  "verifyTitle": "Check your email",
+  "verifyBody": "If {email} can be registered, we have sent it a 6-digit code. Enter it to finish.",
+  "@verifyBody": {
+    "placeholders": {
+      "email": {
+        "type": "String"
+      }
+    }
+  },
+  "codeLabel": "Code",
+  "enterCode": "Enter the 6-digit code.",
+  "confirm": "Confirm",
+  "checking": "Checking…",
+  "resend": "Send a new code",
+  "resendWait": "Send a new code ({seconds}s)",
+  "@resendWait": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "resent": "We sent a new code to {email}.",
+  "@resent": {
+    "placeholders": {
+      "email": {
+        "type": "String"
+      }
+    }
+  },
+  "resendFailed": "Could not send a new code. Try again.",
+  "skip": "Skip",
+  "next": "Next",
+  "haveAccount": "I have an account",
+  "pageOf": "Page {page} of {count}",
+  "@pageOf": {
+    "placeholders": {
+      "page": {
+        "type": "int"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "onboardDecideTitle": "You decide who sees your record",
+  "onboardDecideBody": "A pharmacy or clinic has to ask first. You choose what to share, or decline.",
+  "onboardStopTitle": "Stop access at any time",
+  "onboardStopBody": "See who can view your record and until when, and stop it whenever you want. Your history shows what happened.",
+  "onboardCodesTitle": "Prescriptions as one-time codes",
+  "onboardCodesBody": "Show a code at the pharmacy instead of saying your NIC or carrying an e-prescription on paper. Each code works once.",
+  "language": "Language"
+}

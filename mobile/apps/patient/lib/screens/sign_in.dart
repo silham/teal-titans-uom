@@ -1,9 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:pharmalens_api/pharmalens_api.dart';
+import 'package:pharmalens_flutter/pharmalens_flutter.dart';
 
 import '../app_state.dart';
-import 'package:pharmalens_flutter/pharmalens_flutter.dart';
+import '../l10n.dart';
+import '../widgets/auth.dart';
+import '../widgets/feedback.dart';
 import 'register.dart';
+import 'verify_email.dart';
 
 class SignInScreen extends StatefulWidget {
   const SignInScreen({super.key});
@@ -12,12 +16,21 @@ class SignInScreen extends StatefulWidget {
 }
 
 class _SignInScreenState extends State<SignInScreen> {
+  final _form = GlobalKey<FormState>();
   final _email = TextEditingController();
   final _password = TextEditingController();
-  String? _error;
+  Object? _error;
   bool _busy = false;
 
+  @override
+  void dispose() {
+    _email.dispose();
+    _password.dispose();
+    super.dispose();
+  }
+
   Future<void> _submit() async {
+    if (_busy || !validateAndShow(_form.currentState!)) return;
     setState(() {
       _busy = true;
       _error = null;
@@ -28,56 +41,65 @@ class _SignInScreenState extends State<SignInScreen> {
       if (e.code == 'email_unverified' && mounted) {
         await Navigator.of(context).push(MaterialPageRoute<void>(
             builder: (_) => VerifyEmailScreen(email: _email.text.trim(), password: _password.text, resendFirst: true)));
-      } else {
-        setState(() => _error = e.message);
+      } else if (mounted) {
+        setState(() => _error = e);
       }
-    } catch (_) {
-      setState(() => _error = 'Could not reach PharmaLens. Check your connection and try again.');
+    } catch (e) {
+      if (mounted) setState(() => _error = e);
     }
     if (mounted) setState(() => _busy = false);
   }
 
   @override
   Widget build(BuildContext context) {
+    final l = context.l10n;
     return Scaffold(
-      body: SafeArea(
-        child: ListView(padding: const EdgeInsets.all(24), children: [
-          const SizedBox(height: 24),
-          Row(children: [
-            Container(
-              width: 40, height: 40,
-              decoration: BoxDecoration(color: brand, borderRadius: BorderRadius.circular(10)),
-              child: const Icon(Icons.search, color: Colors.white),
+      body: SingleChildScrollView(
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          const BrandPanel(),
+          SafeArea(
+            top: false,
+            child: Padding(
+              padding: const EdgeInsets.all(Space.xl),
+              child: Form(
+                key: _form,
+                child: AutofillGroup(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                    if (_error != null) ...[
+                      Notice(errorText(context, _error!), error: true),
+                      const SizedBox(height: Space.lg),
+                    ],
+                    TextFormField(
+                      key: const Key('email'), controller: _email, keyboardType: TextInputType.emailAddress,
+                      autocorrect: false, autofillHints: const [AutofillHints.username, AutofillHints.email],
+                      textInputAction: TextInputAction.next,
+                      decoration: InputDecoration(labelText: l.emailLabel),
+                      validator: (v) => (v ?? '').trim().isEmpty ? l.enterEmail : null,
+                    ),
+                    const SizedBox(height: Space.md),
+                    PasswordField(
+                      key: const Key('password'), controller: _password, label: l.passwordLabel,
+                      onSubmitted: (_) => _submit(),
+                      validator: (v) => (v ?? '').isEmpty ? l.enterPassword : null,
+                    ),
+                    const SizedBox(height: Space.xl),
+                    FilledButton(
+                      onPressed: _busy ? null : _submit,
+                      child: BusyLabel(busy: _busy, label: l.signIn, busyLabel: l.signingIn),
+                    ),
+                    const SizedBox(height: Space.md),
+                    OutlinedButton(
+                      onPressed: () => Navigator.of(context)
+                          .push(MaterialPageRoute<void>(builder: (_) => const RegisterScreen())),
+                      child: Text(l.createAccount),
+                    ),
+                    const SizedBox(height: Space.xl),
+                    Text(l.disclaimer, textAlign: TextAlign.center, style: Theme.of(context).textTheme.bodySmall),
+                  ]),
+                ),
+              ),
             ),
-            const SizedBox(width: 12),
-            Text('PharmaLens', style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700)),
-          ]),
-          const SizedBox(height: 16),
-          Text('Your health record, and who can see it. You decide which pharmacies and clinics see it, '
-              'and for how long.', style: Theme.of(context).textTheme.bodyLarge),
-          const SizedBox(height: 28),
-          if (_error != null) ...[Notice(_error!, error: true), const SizedBox(height: 16)],
-          TextField(
-            key: const Key('email'), controller: _email, keyboardType: TextInputType.emailAddress,
-            autofillHints: const [AutofillHints.email], textInputAction: TextInputAction.next,
-            decoration: const InputDecoration(labelText: 'Email'),
           ),
-          const SizedBox(height: 12),
-          TextField(
-            key: const Key('password'), controller: _password, obscureText: true,
-            autofillHints: const [AutofillHints.password], onSubmitted: (_) => _submit(),
-            decoration: const InputDecoration(labelText: 'Password'),
-          ),
-          const SizedBox(height: 20),
-          FilledButton(onPressed: _busy ? null : _submit, child: Text(_busy ? 'Signing in…' : 'Sign in')),
-          const SizedBox(height: 12),
-          OutlinedButton(
-            onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const RegisterScreen())),
-            child: const Text('Create an account'),
-          ),
-          const SizedBox(height: 32),
-          Text('Prototype with synthetic data only. Not for clinical use.',
-              textAlign: TextAlign.center, style: Theme.of(context).textTheme.bodySmall),
         ]),
       ),
     );

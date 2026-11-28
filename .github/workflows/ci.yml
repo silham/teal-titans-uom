@@ -69,14 +69,14 @@ jobs:
       - run: dart test
 
   flutter-apps:
-    name: Flutter app widget tests
+    name: Flutter widget tests
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        app: [patient, pharmacy_scanner]
+        package: [apps/patient, apps/pharmacy_scanner, packages/pharmalens_flutter]
     defaults:
       run:
-        working-directory: mobile/apps/${{ matrix.app }}
+        working-directory: mobile/${{ matrix.package }}
     steps:
       - uses: actions/checkout@v4
       - uses: subosito/flutter-action@v2

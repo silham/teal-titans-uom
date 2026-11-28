@@ -1,33 +1,57 @@
 # PharmaLens mobile apps
 
-**Status:** phases 3 and 3b of the commercial plan. Both apps run on iOS (tested on the simulator); Android is set up but has not been built. Synthetic data only.
+**Status:** phases 3 and 3b of the commercial plan, plus a redesign of the patient app. Both apps run on iOS (tested on the simulator); Android is set up but has not been built. Synthetic data only.
 
 ```
 mobile/
   packages/pharmalens_api/      Dart client for the PharmaLens API, shared by both apps
-  packages/pharmalens_flutter/  Secure token storage, API address and theme, shared by both apps
+  packages/pharmalens_flutter/  Design system, errors, storage and API address, shared by both apps
   apps/patient/                 Patient app (app id lk.pharmalens.patient, a placeholder)
   apps/pharmacy_scanner/        Pharmacy scanner app (app id lk.pharmalens.scanner, a placeholder)
 ```
 
 ## What the patient app does
 
+- **First run:** three skippable pages on what the patient controls, with a language choice.
 - **Sign-up:** create an account with email, NIC and date of birth, then enter the code emailed to you. The reply never says whether the email or NIC was already registered. Signing in to an unverified account goes to the code screen.
-- **Requests:** a pharmacy or clinic asking to see your record. You can allow it, sharing only what you tick, or decline it. A new request appears within 5 seconds while the app is open.
+- **Home:** requests waiting for an answer come first. A pharmacy or clinic asking to see your record can be allowed, sharing only what you tick, or declined. Below are **Show my code**, your prescriptions, three counts (who can see the record, requests, prescriptions ready to fill) and recent activity.
+  - A new request appears within 5 seconds while the app is open. On another tab, a banner offers to show it; the app never moves you away from what you are doing.
+  - When the phone cannot reach the API, Home says so. It never shows "No requests" unless a check succeeded.
 - **My record:** each allergy, current medicine, condition and measurement, with who added it.
   - You can add entries.
   - You can stop any medicine and remove your own entries.
   - You can dispute anything else.
   - You can see earlier entries and the medicines dispensed to you.
-  - "Not recorded yet" (not known) and "None recorded" are shown differently.
-- **Access:** who can see your record now, with **Stop**. A history lists every view, change and request.
-- **Account:** your details and **Sign out on this phone**.
+  - "Not recorded yet" (not known) and "None recorded" are shown differently. Keep them distinct in every translation.
+- **Access:** who can see your record now, with **Stop access**. A history, by day, lists every view, change and request.
+- **Account:** your details, language, licences and **Sign out on this phone**.
 
 - **Show my code:** a one-time QR code to show at the pharmacy instead of saying the NIC. It lasts 5 minutes, works once, and a new code ends the old one. Scanning it only *asks*: the request appears in the app to allow or decline, and the code screen closes so it can be answered.
 
 - **Prescriptions:** e-prescriptions doctors wrote for you, with their state (ready to fill, filled and where, cancelled with the doctor's reason, or expired). **Show at the pharmacy** makes a one-time code for one prescription, shown as a QR code and as 10 characters to read out. It lasts 5 minutes and works once. The pharmacy that uses it can fill the prescription, and separately asks to see your allergies and medicines. That request appears in the app and the code screen closes so it can be answered.
 
+Both code screens turn the screen to full brightness and keep it awake while open.
+
 **Not in this phase:** medication reminders and dependants' records.
+
+## Look and layout
+
+- **Design system** (`packages/pharmalens_flutter`): colours, spacing and radii in `tokens.dart` follow `web/app/globals.css`, with a dark set that follows the phone. Read colours with `context.colors`; do not hard-code them. `muted` is a shade darker than the web's so small text passes 4.5:1 contrast, and a test checks both themes.
+- **Fonts:** Inter, Poppins and Noto Sans Sinhala and Tamil are bundled (SIL Open Font Licence, `licenses/`), so nothing is downloaded.
+- **Errors:** show `friendlyError` (the patient app's `errorText`), never an exception's text.
+- **Accessibility:** `test/layout_test.dart` walks every screen of the patient app in three languages, both themes and text scales 1.0, 1.5 and 2.0, and fails on any overflow. It does not check screen readers; try those on a device.
+- **App icon and launch screen:** drawn from the brand mark by `apps/patient/tool/brand_assets.py` (it explains how to regenerate). They are placeholders. The scanner app still has the default Flutter icon.
+
+## Languages
+
+English, Sinhala and Tamil. The app follows the phone's language, falls back to English, and can be changed on the first-run pages or under Account.
+
+The Sinhala and Tamil text started as a machine draft and was reviewed by the project team on 2026-11-28. New or changed wording, especially about consent or the record, needs the same review.
+
+- Strings are in `apps/patient/lib/l10n/app_*.arb`; `app_en.arb` is the source. The Dart files are generated by `flutter pub get` and are not committed.
+- Add a string to all three files. A test fails when a key or a placeholder is missing.
+- Not translated: error messages from the API, and anything people typed (medicine names, notes, organisation names). Dose abbreviations such as "TDS" are shown as written.
+- Times are shown in the phone's time zone.
 
 ## The pharmacy scanner app
 
@@ -87,7 +111,7 @@ Plain HTTP is allowed only to local addresses: `NSAllowsLocalNetworking` on iOS,
 
 ## The API contract
 
-`docs/openapi.json` is the API description the apps are built against. It is generated from the server (`make openapi`), and `project/tests/test_openapi.py` fails when it no longer matches the code. That test runs in `make test`; this repository has no CI yet, so nothing runs it automatically on a pull request.
+`docs/openapi.json` is the API description the apps are built against. It is generated from the server (`make openapi`), and `project/tests/test_openapi.py` fails when it no longer matches the code. That test runs in `make test`; CI (`.github/workflows/ci.yml`) runs the tests on pull requests.
 
 The plan was to generate the Dart client from this document. Running the OpenAPI generator was blocked in this session, so `mobile/packages/pharmalens_api` is written by hand. Its `contract` table lists every field the client reads and whether each may be null, and its `endpoints` list names every call it makes.
 
@@ -124,6 +148,7 @@ Until then the app checks for requests every 5 seconds while it is open, and the
 | API (includes the OpenAPI check and phone registration) | `make test` |
 | Dart client: contract, "not known" versus "none", token refresh | `cd mobile/packages/pharmalens_api && dart test` |
 | App screens against a fake API | `cd mobile/apps/patient && flutter test`, and the same in `mobile/apps/pharmacy_scanner` (also the photo checks) |
+| Design system: contrast, web colours, error text | `cd mobile/packages/pharmalens_flutter && flutter test` |
 | The real app on a simulator against the local API | `flutter drive --driver=test_driver/integration_test.dart --target=integration_test/app_test.dart --dart-define=E2E_EMAIL=… --dart-define=E2E_PASSWORD=… --dart-define=E2E_NIC=…` with a verified test patient |
 
 The scanner app has its own simulator test (`mobile/apps/pharmacy_scanner/integration_test/app_test.dart`). It needs the demo accounts and should run with `EXTRACTOR_PROVIDER=mock`.
