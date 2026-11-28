@@ -12,6 +12,8 @@ import 'package:http/http.dart' as http;
 import 'package:integration_test/integration_test.dart';
 import 'package:patient/main.dart' as app;
 import 'package:pharmalens_flutter/pharmalens_flutter.dart' show apiBaseUrl;
+import 'package:screen_brightness/screen_brightness.dart';
+import 'package:wakelock_plus/wakelock_plus.dart';
 
 const email = String.fromEnvironment('E2E_EMAIL');
 const password = String.fromEnvironment('E2E_PASSWORD');
@@ -159,8 +161,31 @@ void main() {
     await scrollTo(tester, find.text('Earlier entries (1)'));
     await shot(tester, '09-record-after');
 
+    // A code to show at the pharmacy: the real plugins keep the screen bright and awake, then let it go.
+    await tester.tap(tab('Home'));
+    await tester.pumpAndSettle();
+    await tester.drag(find.byType(Scrollable).hitTestable().first, const Offset(0, 600)); // back to the top
+    await tester.pumpAndSettle();
+    await tapOn(tester, find.text('Show my code at the pharmacy'));
+    await waitFor(tester, find.byKey(const Key('share-qr')));
+    expect(await WakelockPlus.enabled, isTrue);
+    // A simulator has no backlight, so check that the override was taken, not how bright it looks.
+    expect(await ScreenBrightness.instance.hasApplicationScreenBrightnessChanged, isTrue);
+    await shot(tester, '10-code');
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+    await tester.pump(const Duration(seconds: 1));
+    expect(await WakelockPlus.enabled, isFalse);
+    expect(await ScreenBrightness.instance.hasApplicationScreenBrightnessChanged, isFalse);
+
     await tester.tap(tab('Account'));
     await waitFor(tester, find.text(email));
-    await shot(tester, '10-account');
+    await shot(tester, '11-account');
+    for (final (language, title, name) in [('සිංහල', 'ගිණුම', '12-sinhala'), ('தமிழ்', 'கணக்கு', '13-tamil')]) {
+      await tapOn(tester, find.widgetWithText(ChoiceChip, language));
+      expect(find.text(title), findsWidgets);
+      await shot(tester, name);
+    }
+    await tapOn(tester, find.widgetWithText(ChoiceChip, 'English'));
   });
 }

@@ -119,7 +119,7 @@
       }
     }
   },
-  "requestDetail": "{requester}, for {purpose}, for {duration}. Asked {time}.",
+  "requestDetail": "{requester}, for {purpose}, for {duration}. Asked: {time}.",
   "@requestDetail": {
     "placeholders": {
       "requester": {
