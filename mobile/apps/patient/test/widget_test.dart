@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:pharmalens_flutter/pharmalens_flutter.dart';
 import 'package:patient/screens/verify_email.dart';
 import 'package:patient/validators.dart';
 import 'package:patient/version.dart';
@@ -257,6 +258,39 @@ void main() {
       await state.refreshPending();
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('erx-qr')), findsNothing);
+      state.dispose();
+    });
+  });
+
+  group('the introduction', () {
+    testWidgets('is shown once, on a first run', (tester) async {
+      final prefs = MemoryPrefsStore();
+      var state = await pumpApp(tester, FakeApi(), prefs: prefs);
+      expect(find.text('You decide who sees your record'), findsOneWidget);
+      await tapOn(tester, find.widgetWithText(FilledButton, 'Next'));
+      expect(find.text('Stop access at any time'), findsOneWidget);
+      await tapOn(tester, find.widgetWithText(TextButton, 'Skip'));
+      expect(find.widgetWithText(FilledButton, 'Sign in'), findsOneWidget);
+      state.dispose();
+
+      await tester.pumpWidget(const SizedBox()); // the app is closed
+      state = await pumpApp(tester, FakeApi(), prefs: prefs);
+      expect(find.widgetWithText(FilledButton, 'Sign in'), findsOneWidget);
+      expect(find.text('You decide who sees your record'), findsNothing);
+      state.dispose();
+    });
+
+    testWidgets('ends by creating an account or signing in', (tester) async {
+      final state = await pumpApp(tester, FakeApi(), prefs: MemoryPrefsStore());
+      await tapOn(tester, find.widgetWithText(FilledButton, 'Next'));
+      await tapOn(tester, find.widgetWithText(FilledButton, 'Next'));
+      expect(find.text('Prescriptions as one-time codes'), findsOneWidget);
+      expect(find.text('I have an account'), findsOneWidget);
+      await tapOn(tester, find.widgetWithText(FilledButton, 'Create an account'));
+      expect(find.byKey(const Key('nic')), findsOneWidget);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      expect(find.widgetWithText(FilledButton, 'Sign in'), findsOneWidget);
       state.dispose();
     });
   });

@@ -3,6 +3,7 @@ import 'dart:io' show Platform;
 
 import 'package:flutter/widgets.dart';
 import 'package:pharmalens_api/pharmalens_api.dart';
+import 'package:pharmalens_flutter/pharmalens_flutter.dart' show MemoryPrefsStore, PrefsStore;
 
 import 'push.dart';
 import 'screen_boost.dart';
@@ -18,7 +19,8 @@ class NotPatientException implements Exception {}
 /// The signed-in patient, and the consent requests waiting for them.
 class AppState extends ChangeNotifier with WidgetsBindingObserver {
   AppState({required this.client, required this.store, this.deviceId, this.push = const NoPush(), this.platform,
-      this.screen = const DeviceScreenBoost()});
+      this.screen = const DeviceScreenBoost(), PrefsStore? prefs})
+      : prefs = prefs ?? MemoryPrefsStore();
 
   final PharmaLensClient client;
   final TokenStore store;
@@ -26,6 +28,10 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
   final PushService push;
   final String? platform; // "ios" or "android"; null in tests (no device registration)
   final ScreenBoost screen;
+  final PrefsStore prefs;
+
+  /// False only on a first run, until the patient has been through (or skipped) the introduction.
+  bool onboarded = true;
 
   SessionStatus status = SessionStatus.starting;
   List<PendingRequest> pending = const [];
@@ -57,14 +63,41 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
 
   Future<void> start() async {
     WidgetsBinding.instance.addObserver(this);
+    onboarded = await _readPref(_onboardedKey) != null;
     try {
       status = await client.restore() ? SessionStatus.signedIn : SessionStatus.signedOut;
     } catch (_) {
       // No network at launch: keep the saved session; screens retry and show the error.
       status = await store.readRefreshToken() != null ? SessionStatus.signedIn : SessionStatus.signedOut;
     }
+    // Someone with a session on this phone has no need of the introduction.
+    if (status == SessionStatus.signedIn) await finishOnboarding();
     notifyListeners();
     if (status == SessionStatus.signedIn) await _afterSignIn();
+  }
+
+  static const _onboardedKey = 'onboarded';
+
+  // Settings are a convenience: a phone that cannot read or write them still works.
+  Future<String?> _readPref(String key) async {
+    try {
+      return await prefs.read(key);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<void> _writePref(String key, String value) async {
+    try {
+      await prefs.write(key, value);
+    } catch (_) {}
+  }
+
+  Future<void> finishOnboarding() async {
+    final first = !onboarded;
+    onboarded = true;
+    if (first) notifyListeners();
+    await _writePref(_onboardedKey, '1');
   }
 
   /// The API ended the session (a refused refresh): back to the sign-in screen.
@@ -88,6 +121,7 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     }
     status = SessionStatus.signedIn;
     notifyListeners();
+    await finishOnboarding();
     await _afterSignIn();
   }
 

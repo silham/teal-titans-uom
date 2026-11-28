@@ -64,8 +64,17 @@ void main() {
     expect(email.isNotEmpty && nic.isNotEmpty, isTrue, reason: 'pass E2E_EMAIL, E2E_PASSWORD and E2E_NIC');
     app.main();
     // Signed in from an earlier run (the session is kept in the keychain), or at the sign-in screen.
-    for (var i = 0; i < 80 && find.byType(NavigationBar).evaluate().isEmpty && find.text('Sign in').evaluate().isEmpty; i++) {
+    for (var i = 0;
+        i < 80 && find.byType(NavigationBar).evaluate().isEmpty && find.text('Sign in').evaluate().isEmpty &&
+            find.text('Skip').evaluate().isEmpty;
+        i++) {
       await tester.pump(const Duration(milliseconds: 250));
+    }
+
+    // A fresh install opens on the introduction.
+    if (find.text('Skip').evaluate().isNotEmpty) {
+      await shot(tester, '00-introduction');
+      await tapOn(tester, find.text('Skip'));
     }
 
     // A session from an earlier run is for another account: sign out on this phone first.

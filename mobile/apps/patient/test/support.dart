@@ -11,6 +11,7 @@ import 'package:patient/app_state.dart';
 import 'package:patient/main.dart';
 import 'package:patient/screen_boost.dart';
 import 'package:pharmalens_api/pharmalens_api.dart';
+import 'package:pharmalens_flutter/pharmalens_flutter.dart';
 
 /// A fake PharmaLens API: enough of it to drive the app's screens.
 class FakeApi {
@@ -133,9 +134,12 @@ Future<void> loadFonts() async {
   }
 }
 
+/// Settings on a phone that has already been through the introduction.
+MemoryPrefsStore seenIntroduction() => MemoryPrefsStore({'onboarded': '1'});
+
 /// The app on a phone-sized screen, started and signed out.
 Future<AppState> pumpApp(WidgetTester tester, FakeApi api,
-    {Size size = const Size(390, 844), RecordingBoost? boost}) async {
+    {Size size = const Size(390, 844), RecordingBoost? boost, MemoryPrefsStore? prefs}) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
@@ -143,7 +147,8 @@ Future<AppState> pumpApp(WidgetTester tester, FakeApi api,
   final store = MemoryTokenStore();
   final client = PharmaLensClient(baseUrl: Uri.parse('http://api.test/'), store: store, httpClient: api.client,
       onSignedOut: () => state.signedOutByServer());
-  state = AppState(client: client, store: store, platform: 'ios', screen: boost ?? RecordingBoost());
+  state = AppState(client: client, store: store, platform: 'ios', screen: boost ?? RecordingBoost(),
+      prefs: prefs ?? seenIntroduction());
   await tester.pumpWidget(PatientApp(state: state));
   await state.start();
   await tester.pumpAndSettle();

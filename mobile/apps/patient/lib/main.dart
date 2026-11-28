@@ -5,6 +5,7 @@ import 'package:pharmalens_flutter/pharmalens_flutter.dart';
 import 'app_state.dart';
 import 'l10n.dart';
 import 'screens/home.dart';
+import 'screens/onboarding.dart';
 import 'screens/sign_in.dart';
 
 void main() {
@@ -13,7 +14,7 @@ void main() {
   final store = SecureTokenStore();
   late final AppState state;
   final client = PharmaLensClient(baseUrl: apiBaseUrl(), store: store, onSignedOut: () => state.signedOutByServer());
-  state = AppState(client: client, store: store, deviceId: store.deviceId);
+  state = AppState(client: client, store: store, deviceId: store.deviceId, prefs: SecurePrefsStore());
   runApp(PatientApp(state: state));
   state.start();
 }
@@ -73,11 +74,12 @@ class _Root extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    switch (AppScope.of(context).status) {
+    final state = AppScope.of(context);
+    switch (state.status) {
       case SessionStatus.starting:
         return const _Starting();
       case SessionStatus.signedOut:
-        return const SignInScreen();
+        return state.onboarded ? const SignInScreen() : const OnboardingScreen();
       case SessionStatus.signedIn:
         return const HomeScreen();
     }

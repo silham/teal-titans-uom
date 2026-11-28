@@ -593,5 +593,25 @@
       }
     }
   },
-  "resendFailed": "Could not send a new code. Try again."
+  "resendFailed": "Could not send a new code. Try again.",
+  "skip": "Skip",
+  "next": "Next",
+  "haveAccount": "I have an account",
+  "pageOf": "Page {page} of {count}",
+  "@pageOf": {
+    "placeholders": {
+      "page": {
+        "type": "int"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "onboardDecideTitle": "You decide who sees your record",
+  "onboardDecideBody": "A pharmacy or clinic has to ask first. You choose what to share, or decline.",
+  "onboardStopTitle": "Stop access at any time",
+  "onboardStopBody": "See who can view your record and until when, and stop it whenever you want. Your history shows what happened.",
+  "onboardCodesTitle": "Prescriptions as one-time codes",
+  "onboardCodesBody": "Show a code at the pharmacy instead of saying your NIC or carrying an e-prescription on paper. Each code works once."
 }

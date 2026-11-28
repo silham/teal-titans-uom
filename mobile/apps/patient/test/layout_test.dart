@@ -2,6 +2,7 @@
 // overflow. A RenderFlex overflow is reported as an exception, which fails the test.
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:pharmalens_flutter/pharmalens_flutter.dart';
 
 import 'support.dart';
 
@@ -45,7 +46,13 @@ Future<void> scrollThrough(WidgetTester tester) async {
 
 Future<void> visitEveryScreen(WidgetTester tester) async {
   final api = fullApi();
-  final state = await pumpApp(tester, api, size: const Size(360, 740));
+  final state = await pumpApp(tester, api, size: const Size(360, 740), prefs: MemoryPrefsStore());
+  for (var page = 0; page < 2; page++) {
+    await scrollThrough(tester); // the introduction
+    await tapOn(tester, find.byType(FilledButton));
+  }
+  await scrollThrough(tester);
+  await tapOn(tester, find.byType(OutlinedButton).last); // "I have an account"
   await scrollThrough(tester); // sign in
   await tapOn(tester, find.byType(OutlinedButton).last); // register
   await scrollThrough(tester);
