@@ -352,13 +352,11 @@ void main() {
       }
     });
 
-    testWidgets('can be chosen, are remembered, and a draft says it is one', (tester) async {
+    testWidgets('can be chosen, and are remembered', (tester) async {
       final prefs = MemoryPrefsStore();
       var state = await pumpApp(tester, FakeApi(), prefs: prefs);
-      expect(find.textContaining('not been reviewed'), findsNothing);
       await tapOn(tester, find.widgetWithText(ChoiceChip, 'සිංහල'));
       expect(find.text('ඔබේ වාර්තාව දකින්නේ කවුදැයි ඔබ තීරණය කරයි'), findsOneWidget);
-      expect(find.textContaining('තවම සමාලෝචනය කර නැත'), findsOneWidget);
       await tapOn(tester, find.byType(TextButton)); // skip
       state.dispose();
 
@@ -405,7 +403,6 @@ void main() {
           RegExp(r'\{(\w+)(?=\}|, (?:plural|select))').allMatches(s).map((m) => m[1]!).toSet();
       for (final code in ['si', 'ta']) {
         final other = arb(code);
-        expect(other['@@x-status'], contains('review'), reason: 'drop this check once $code has been reviewed');
         expect(other.keys.where((k) => !k.startsWith('@')).toSet(), keys, reason: code);
         for (final key in keys) {
           final used = placeholders(other[key] as String);

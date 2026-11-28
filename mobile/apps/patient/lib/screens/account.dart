@@ -21,7 +21,7 @@ class AccountScreen extends StatelessWidget {
         SectionCard(icon: Icons.translate, title: l.language, children: const [
           Padding(
             padding: EdgeInsets.symmetric(horizontal: Space.lg, vertical: Space.xs),
-            child: LanguagePicker(),
+            child: Align(alignment: AlignmentDirectional.centerStart, child: LanguagePicker()),
           ),
         ]),
         Card(
