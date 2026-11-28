@@ -700,6 +700,58 @@
         "title": "CaptureSessionRef",
         "type": "object"
       },
+      "Change": {
+        "properties": {
+          "action": {
+            "enum": [
+              "add",
+              "change",
+              "retire"
+            ],
+            "title": "Action",
+            "type": "string"
+          },
+          "body": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Body"
+          },
+          "kind": {
+            "enum": [
+              "drug",
+              "allergy_class",
+              "interaction"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "target_key": {
+            "anyOf": [
+              {
+                "maxLength": 60,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Key"
+          }
+        },
+        "required": [
+          "kind",
+          "action"
+        ],
+        "title": "Change",
+        "type": "object"
+      },
       "CodeBody": {
         "properties": {
           "code": {
@@ -961,6 +1013,53 @@
         "title": "ConsentRequestBody",
         "type": "object"
       },
+      "Decision": {
+        "properties": {
+          "action": {
+            "enum": [
+              "approve",
+              "reject",
+              "return"
+            ],
+            "title": "Action",
+            "type": "string"
+          },
+          "body": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Body"
+          },
+          "impact_acknowledged": {
+            "default": false,
+            "title": "Impact Acknowledged",
+            "type": "boolean"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "maxLength": 1000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          }
+        },
+        "required": [
+          "action"
+        ],
+        "title": "Decision",
+        "type": "object"
+      },
       "DecisionPayload": {
         "properties": {
           "action": {
@@ -1102,6 +1201,124 @@
           "platform"
         ],
         "title": "DeviceRegistration",
+        "type": "object"
+      },
+      "DirectAdd": {
+        "properties": {
+          "body": {
+            "additionalProperties": true,
+            "title": "Body",
+            "type": "object"
+          },
+          "flag_id": {
+            "anyOf": [
+              {
+                "maxLength": 60,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Flag Id"
+          },
+          "impact_acknowledged": {
+            "default": false,
+            "title": "Impact Acknowledged",
+            "type": "boolean"
+          },
+          "kind": {
+            "enum": [
+              "drug",
+              "allergy_class",
+              "interaction"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "reason": {
+            "maxLength": 500,
+            "minLength": 5,
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason",
+          "kind",
+          "body"
+        ],
+        "title": "DirectAdd",
+        "type": "object"
+      },
+      "DirectChange": {
+        "properties": {
+          "flag_id": {
+            "anyOf": [
+              {
+                "maxLength": 60,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Flag Id"
+          },
+          "impact_acknowledged": {
+            "default": false,
+            "title": "Impact Acknowledged",
+            "type": "boolean"
+          },
+          "reason": {
+            "maxLength": 500,
+            "minLength": 5,
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason"
+        ],
+        "title": "DirectChange",
+        "type": "object"
+      },
+      "DirectEdit": {
+        "properties": {
+          "body": {
+            "additionalProperties": true,
+            "title": "Body",
+            "type": "object"
+          },
+          "flag_id": {
+            "anyOf": [
+              {
+                "maxLength": 60,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Flag Id"
+          },
+          "impact_acknowledged": {
+            "default": false,
+            "title": "Impact Acknowledged",
+            "type": "boolean"
+          },
+          "reason": {
+            "maxLength": 500,
+            "minLength": 5,
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason",
+          "body"
+        ],
+        "title": "DirectEdit",
         "type": "object"
       },
       "DispensedItem": {
@@ -1665,6 +1882,84 @@
         "title": "NewEntry",
         "type": "object"
       },
+      "NewFlag": {
+        "properties": {
+          "category": {
+            "enum": [
+              "incorrect",
+              "incomplete",
+              "outdated",
+              "unsafe",
+              "duplicate",
+              "other"
+            ],
+            "title": "Category",
+            "type": "string"
+          },
+          "key": {
+            "anyOf": [
+              {
+                "maxLength": 60,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Key"
+          },
+          "kind": {
+            "anyOf": [
+              {
+                "enum": [
+                  "drug",
+                  "allergy_class",
+                  "interaction",
+                  "duplicate"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Kind"
+          },
+          "note": {
+            "maxLength": 1000,
+            "minLength": 5,
+            "title": "Note",
+            "type": "string"
+          },
+          "proposal_id": {
+            "anyOf": [
+              {
+                "maxLength": 60,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Proposal Id"
+          },
+          "target_type": {
+            "enum": [
+              "entry",
+              "proposal"
+            ],
+            "title": "Target Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "target_type",
+          "category",
+          "note"
+        ],
+        "title": "NewFlag",
+        "type": "object"
+      },
       "NewMember": {
         "properties": {
           "display_name": {
@@ -1710,6 +2005,73 @@
           "roles"
         ],
         "title": "NewMember",
+        "type": "object"
+      },
+      "NewProposal": {
+        "properties": {
+          "action": {
+            "enum": [
+              "add",
+              "change",
+              "retire"
+            ],
+            "title": "Action",
+            "type": "string"
+          },
+          "body": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Body"
+          },
+          "kind": {
+            "enum": [
+              "drug",
+              "allergy_class",
+              "interaction"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "rationale": {
+            "maxLength": 2000,
+            "minLength": 10,
+            "title": "Rationale",
+            "type": "string"
+          },
+          "references": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 5,
+            "title": "References",
+            "type": "array"
+          },
+          "target_key": {
+            "anyOf": [
+              {
+                "maxLength": 60,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Key"
+          }
+        },
+        "required": [
+          "kind",
+          "action",
+          "rationale"
+        ],
+        "title": "NewProposal",
         "type": "object"
       },
       "Ok": {
@@ -2493,6 +2855,30 @@
         "title": "RefreshRequest",
         "type": "object"
       },
+      "Resolution": {
+        "properties": {
+          "action": {
+            "enum": [
+              "dismiss",
+              "resolve"
+            ],
+            "title": "Action",
+            "type": "string"
+          },
+          "resolution": {
+            "maxLength": 500,
+            "minLength": 5,
+            "title": "Resolution",
+            "type": "string"
+          }
+        },
+        "required": [
+          "action",
+          "resolution"
+        ],
+        "title": "Resolution",
+        "type": "object"
+      },
       "Review": {
         "properties": {
           "action": {
@@ -3010,6 +3396,36 @@
         "title": "VitalsUpdate",
         "type": "object"
       },
+      "Vote": {
+        "properties": {
+          "comment": {
+            "anyOf": [
+              {
+                "maxLength": 1000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Comment"
+          },
+          "verdict": {
+            "enum": [
+              "agree",
+              "disagree",
+              "unsure"
+            ],
+            "title": "Verdict",
+            "type": "string"
+          }
+        },
+        "required": [
+          "verdict"
+        ],
+        "title": "Vote",
+        "type": "object"
+      },
       "pharmalens__api__routers__me__EndEntry": {
         "properties": {
           "entered_in_error": {
@@ -3046,7 +3462,7 @@
   "info": {
     "description": "Pharmacist-in-the-loop prescription safety assistant. Prototype; synthetic data only.",
     "title": "PharmaLens API",
-    "version": "0.6.0"
+    "version": "0.7.0"
   },
   "openapi": "3.1.0",
   "paths": {
@@ -3333,6 +3749,475 @@
         "summary": "Audit Log",
         "tags": [
           "admin"
+        ]
+      }
+    },
+    "/api/admin/kb/entries": {
+      "post": {
+        "description": "Add an entry directly; it is live in screening at once.",
+        "operationId": "add_entry_api_admin_kb_entries_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DirectAdd"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Add Entry Api Admin Kb Entries Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Add Entry",
+        "tags": [
+          "knowledge base"
+        ]
+      }
+    },
+    "/api/admin/kb/entries/{kind}/{key}": {
+      "put": {
+        "description": "Correct an entry (curated ones included), or restore a removed one.",
+        "operationId": "edit_entry_api_admin_kb_entries__kind___key__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "kind",
+            "required": true,
+            "schema": {
+              "enum": [
+                "drug",
+                "allergy_class",
+                "interaction"
+              ],
+              "title": "Kind",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "key",
+            "required": true,
+            "schema": {
+              "title": "Key",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DirectEdit"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Edit Entry Api Admin Kb Entries  Kind   Key  Put",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Edit Entry",
+        "tags": [
+          "knowledge base"
+        ]
+      }
+    },
+    "/api/admin/kb/entries/{kind}/{key}/retire": {
+      "post": {
+        "operationId": "retire_entry_api_admin_kb_entries__kind___key__retire_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "kind",
+            "required": true,
+            "schema": {
+              "enum": [
+                "drug",
+                "allergy_class",
+                "interaction"
+              ],
+              "title": "Kind",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "key",
+            "required": true,
+            "schema": {
+              "title": "Key",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DirectChange"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Retire Entry Api Admin Kb Entries  Kind   Key  Retire Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Retire Entry",
+        "tags": [
+          "knowledge base"
+        ]
+      }
+    },
+    "/api/admin/kb/flags": {
+      "get": {
+        "operationId": "admin_flags_api_admin_kb_flags_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "default": "open",
+              "enum": [
+                "open",
+                "dismissed",
+                "resolved"
+              ],
+              "title": "Status",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "additionalProperties": true,
+                    "type": "object"
+                  },
+                  "title": "Response Admin Flags Api Admin Kb Flags Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Admin Flags",
+        "tags": [
+          "knowledge base"
+        ]
+      }
+    },
+    "/api/admin/kb/flags/{flag_id}/resolve": {
+      "post": {
+        "operationId": "resolve_flag_api_admin_kb_flags__flag_id__resolve_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "flag_id",
+            "required": true,
+            "schema": {
+              "title": "Flag Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Resolution"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "title": "Response Resolve Flag Api Admin Kb Flags  Flag Id  Resolve Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Resolve Flag",
+        "tags": [
+          "knowledge base"
+        ]
+      }
+    },
+    "/api/admin/kb/preview": {
+      "post": {
+        "operationId": "admin_preview_api_admin_kb_preview_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Change"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Admin Preview Api Admin Kb Preview Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Admin Preview",
+        "tags": [
+          "knowledge base"
+        ]
+      }
+    },
+    "/api/admin/kb/problems": {
+      "get": {
+        "description": "Approved entries that screening is not using because they no longer fit the curated files.",
+        "operationId": "problems_api_admin_kb_problems_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "additionalProperties": true,
+                    "type": "object"
+                  },
+                  "title": "Response Problems Api Admin Kb Problems Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Problems",
+        "tags": [
+          "knowledge base"
+        ]
+      }
+    },
+    "/api/admin/kb/proposals": {
+      "get": {
+        "operationId": "admin_proposals_api_admin_kb_proposals_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "default": "open",
+              "enum": [
+                "open",
+                "decided",
+                "awaiting_admin",
+                "peer_review",
+                "peer_declined"
+              ],
+              "title": "Status",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "additionalProperties": true,
+                    "type": "object"
+                  },
+                  "title": "Response Admin Proposals Api Admin Kb Proposals Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Admin Proposals",
+        "tags": [
+          "knowledge base"
+        ]
+      }
+    },
+    "/api/admin/kb/proposals/{proposal_id}/decision": {
+      "post": {
+        "operationId": "decide_api_admin_kb_proposals__proposal_id__decision_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "proposal_id",
+            "required": true,
+            "schema": {
+              "title": "Proposal Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Decision"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Decide Api Admin Kb Proposals  Proposal Id  Decision Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Decide",
+        "tags": [
+          "knowledge base"
         ]
       }
     },
@@ -5027,6 +5912,559 @@
         "summary": "Cancel",
         "tags": [
           "e-prescriptions"
+        ]
+      }
+    },
+    "/api/kb/entries": {
+      "get": {
+        "operationId": "entries_api_kb_entries_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "kind",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "drug",
+                    "allergy_class",
+                    "interaction",
+                    "duplicate"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Kind"
+            }
+          },
+          {
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "default": "",
+              "maxLength": 80,
+              "title": "Q",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "origin",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "curated",
+                    "community",
+                    "admin",
+                    "retired"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Origin"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Entries Api Kb Entries Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Entries",
+        "tags": [
+          "knowledge base"
+        ]
+      }
+    },
+    "/api/kb/entries/{kind}/{key}": {
+      "get": {
+        "operationId": "entry_detail_api_kb_entries__kind___key__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "kind",
+            "required": true,
+            "schema": {
+              "enum": [
+                "drug",
+                "allergy_class",
+                "interaction",
+                "duplicate"
+              ],
+              "title": "Kind",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "key",
+            "required": true,
+            "schema": {
+              "title": "Key",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Entry Detail Api Kb Entries  Kind   Key  Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Entry Detail",
+        "tags": [
+          "knowledge base"
+        ]
+      }
+    },
+    "/api/kb/flag-targets": {
+      "get": {
+        "description": "Entries with open flags, so a finding that rests on one can say it is under review.",
+        "operationId": "flag_targets_api_kb_flag_targets_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "additionalProperties": true,
+                    "type": "object"
+                  },
+                  "title": "Response Flag Targets Api Kb Flag Targets Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Flag Targets",
+        "tags": [
+          "knowledge base"
+        ]
+      }
+    },
+    "/api/kb/flags": {
+      "get": {
+        "operationId": "my_flags_api_kb_flags_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "additionalProperties": true,
+                    "type": "object"
+                  },
+                  "title": "Response My Flags Api Kb Flags Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "My Flags",
+        "tags": [
+          "knowledge base"
+        ]
+      },
+      "post": {
+        "description": "Report a problem. A flag never changes screening: an administrator decides what to do about it.",
+        "operationId": "raise_flag_api_kb_flags_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewFlag"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "title": "Response Raise Flag Api Kb Flags Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Raise Flag",
+        "tags": [
+          "knowledge base"
+        ]
+      }
+    },
+    "/api/kb/options": {
+      "get": {
+        "description": "What the entry form offers: known ingredients and the duplicate groups a medicine can be placed in.",
+        "operationId": "options_api_kb_options_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Options Api Kb Options Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Options",
+        "tags": [
+          "knowledge base"
+        ]
+      }
+    },
+    "/api/kb/proposals": {
+      "get": {
+        "operationId": "proposals_api_kb_proposals_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "scope",
+            "required": false,
+            "schema": {
+              "default": "mine",
+              "enum": [
+                "mine",
+                "to_review",
+                "open"
+              ],
+              "title": "Scope",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "additionalProperties": true,
+                    "type": "object"
+                  },
+                  "title": "Response Proposals Api Kb Proposals Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Proposals",
+        "tags": [
+          "knowledge base"
+        ]
+      },
+      "post": {
+        "operationId": "submit_api_kb_proposals_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewProposal"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Submit Api Kb Proposals Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Submit",
+        "tags": [
+          "knowledge base"
+        ]
+      }
+    },
+    "/api/kb/proposals/preview": {
+      "post": {
+        "operationId": "preview_proposal_api_kb_proposals_preview_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Change"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Preview Proposal Api Kb Proposals Preview Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Preview Proposal",
+        "tags": [
+          "knowledge base"
+        ]
+      }
+    },
+    "/api/kb/proposals/{proposal_id}": {
+      "get": {
+        "operationId": "proposal_detail_api_kb_proposals__proposal_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "proposal_id",
+            "required": true,
+            "schema": {
+              "title": "Proposal Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Proposal Detail Api Kb Proposals  Proposal Id  Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Proposal Detail",
+        "tags": [
+          "knowledge base"
+        ]
+      }
+    },
+    "/api/kb/proposals/{proposal_id}/reviews": {
+      "post": {
+        "operationId": "cast_review_api_kb_proposals__proposal_id__reviews_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "proposal_id",
+            "required": true,
+            "schema": {
+              "title": "Proposal Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Vote"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "title": "Response Cast Review Api Kb Proposals  Proposal Id  Reviews Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Cast Review",
+        "tags": [
+          "knowledge base"
+        ]
+      }
+    },
+    "/api/kb/proposals/{proposal_id}/withdraw": {
+      "post": {
+        "operationId": "withdraw_api_kb_proposals__proposal_id__withdraw_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "proposal_id",
+            "required": true,
+            "schema": {
+              "title": "Proposal Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "title": "Response Withdraw Api Kb Proposals  Proposal Id  Withdraw Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Withdraw",
+        "tags": [
+          "knowledge base"
         ]
       }
     },

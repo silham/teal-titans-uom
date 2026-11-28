@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { createContext, useContext, useEffect, useState } from "react";
 import { api, postJson } from "@/lib/api";
 import { IconClose, IconLogout, IconMenu, NAV_ICON } from "@/components/icons";
+import { isClinician } from "@/lib/kb";
 import type { Meta, User } from "@/lib/types";
 
 const SessionContext = createContext<{ user: User; meta: Meta | null } | null>(null);
@@ -21,6 +22,7 @@ function linksFor(user: User): { href: string; label: string }[] {
   if (user.kind === "admin") {
     return [
       { href: "/admin", label: "Registrations" },
+      { href: "/admin/kb", label: "Knowledge base" },
       { href: "/admin/monitoring", label: "Monitoring" },
       { href: "/admin/accounts", label: "Accounts" },
       { href: "/admin/audit", label: "Audit log" },
@@ -34,6 +36,7 @@ function linksFor(user: User): { href: string; label: string }[] {
     ...(verified ? [{ href: "/records", label: "Patients" }] : []),
     ...(verified && !pharmacy && user.roles.includes("doctor") ? [{ href: "/erx", label: "Prescriptions" }] : []),
     ...(verified && pharmacy && (user.roles.includes("staff") || user.roles.includes("pharmacist")) ? [{ href: "/phones", label: "Phones" }] : []),
+    ...(isClinician(user) ? [{ href: "/kb", label: "Knowledge base" }] : []),
     ...(user.roles.includes("owner") ? [{ href: "/team", label: "Team" }] : []),
     ...(verified && pharmacy && user.roles.includes("pharmacist") ? [{ href: "/audit", label: "Audit log" }] : []),
   ];
@@ -127,7 +130,8 @@ export default function Shell({ children, area = "work" }: { children: React.Rea
           <nav className="side-nav" aria-label="Sections">
             {links.map((link) => {
               const Icon = NAV_ICON[link.label];
-              const active = pathname === link.href || (link.href !== "/" && pathname.startsWith(link.href + "/"));
+              // "/admin" is also the prefix of every other administrator page, so it is only active on itself.
+              const active = pathname === link.href || (!["/", "/admin"].includes(link.href) && pathname.startsWith(link.href + "/"));
               return (
                 <Link key={link.href} href={link.href} className={`side-link ${active ? "active" : ""}`}>
                   {Icon ? <Icon size={19} /> : null}<span>{link.label}</span>

@@ -191,3 +191,57 @@ export interface ErxOrigin {
   e_prescription_id: string; doctor_name: string; licence_number: string; clinic_name: string;
   issued_at: string; expires_at: string; state: ErxState; note: string | null;
 }
+
+// --- community knowledge base (docs/KNOWLEDGE.md) ----------------------------------
+export type KbKind = "drug" | "allergy_class" | "interaction";
+export type KbAnyKind = KbKind | "duplicate";
+export type KbAction = "add" | "change" | "retire";
+/** An entry's fields; which ones depend on the kind (see project/pharmalens/knowledge/models.py). */
+export type KbBody = Record<string, string | string[] | null | undefined>;
+export interface KbListEntry {
+  kind: KbAnyKind; key: string; title: string; subtitle: string; origin: "curated" | "community" | "admin";
+  retired: boolean; open_flags: number;
+}
+export interface KbOptions { ingredients: string[]; duplicate_groups: { rule_id: string; label: string }[] }
+export interface KbImpact {
+  available: boolean; cases_run: number; reason?: string;
+  changed_cases: { case_id: string; before: string; after: string; added: string[]; removed: string[] }[];
+}
+export interface KbPreview { ok: boolean; problems: string[]; warnings: string[]; impact: KbImpact | null }
+export interface KbFlag {
+  flag_id: string; target_type: "entry" | "proposal"; kind: KbAnyKind | null; key: string | null;
+  proposal_id: string | null; proposal_title: string | null; category: string; note: string;
+  status: "open" | "dismissed" | "resolved"; resolution: string | null; raised_at: string; mine: boolean;
+  automatic: boolean; raised_by_name?: string | null; organisation_name?: string | null; high_priority?: boolean;
+}
+export interface KbCheck {
+  status: "done" | "failed" | "off"; at: string; provider?: string; model?: string; error?: string;
+  verdict?: "supported" | "partly_supported" | "not_supported" | "insufficient_evidence" | null;
+  confidence?: number; summary?: string; concerns?: string[]; suggested_changes?: string[];
+  claims?: { claim: string; verdict: "supported" | "contradicted" | "not_found"; cited: boolean; source_ref: string | null; quote: string | null }[];
+  sources?: { ref: string; source: string; title: string; url: string; effective: string | null; text: string }[];
+  checks?: { check: string; result: "pass" | "fail" | "unknown"; detail: string }[];
+}
+export type KbStatus = "peer_review" | "awaiting_admin" | "peer_declined" | "approved" | "rejected" | "returned" | "withdrawn";
+export interface KbProposalSummary {
+  proposal_id: string; kind: KbKind; action: KbAction; target_key: string | null; title: string; status: KbStatus;
+  peer_outcome: "agreed" | "declined" | "incomplete" | "no_reviewers" | null; created_at: string;
+  decided_at: string | null; decision_reason: string | null; review_count: number; open_flags: number; mine: boolean;
+  invited?: boolean; proposer_name?: string; organisation_name?: string; agree_count?: number;
+  disagree_count?: number; ai_verdict?: string | null;
+}
+export interface KbProposal extends KbProposalSummary {
+  body: KbBody; rationale: string; references: string[]; current: KbBody | null; revealed: boolean;
+  warnings: string[]; ai_check: KbCheck | null; can_review: boolean; can_withdraw: boolean;
+  reviews: { verdict: "agree" | "disagree" | "unsure"; comment: string | null; created_at: string; reviewer_name: string; organisation_name: string; mine: boolean }[];
+  my_review: { verdict: string; comment: string | null } | null; flags: KbFlag[];
+  admin_edits?: Record<string, [unknown, unknown]> | null; preview?: KbPreview | null; impact_at_submission?: KbImpact | null;
+}
+export interface KbEntryDetail {
+  kind: KbAnyKind; key: string; title: string; origin: "curated" | "community" | "admin"; body: KbBody | null;
+  retired: boolean; editable: boolean; kb_version: string; flags: KbFlag[];
+  history: {
+    entry_id: string; op: "add" | "replace" | "retire"; body: KbBody; origin: string; proposal_id: string | null;
+    created_at: string; superseded_at: string | null; reason?: string; created_by_name?: string; ai_check?: KbCheck | null;
+  }[];
+}

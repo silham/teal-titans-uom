@@ -30,8 +30,12 @@ _JSON_COLUMNS = {"extraction", "context_requests", "medications", "trace", "deci
 
 # --- drugs ------------------------------------------------------------------------
 
+_DRUGS_LOCK_KEY = 6_104_881
+
 async def sync_drugs(db: Database, kb: KnowledgeBase) -> None:
     async with db.pool.connection() as conn, conn.transaction():
+        # Workers reload the knowledge base at about the same moment; one rewrites the mirror at a time.
+        await conn.execute("SELECT pg_advisory_xact_lock(%s)", (_DRUGS_LOCK_KEY,))
         await conn.execute("DELETE FROM drugs")
         for drug in kb.drugs.values():
             await conn.execute(

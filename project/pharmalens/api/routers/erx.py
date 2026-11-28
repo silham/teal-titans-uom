@@ -20,6 +20,7 @@ from pydantic import BaseModel, Field
 
 from ... import access, eprescribing, security
 from ...extraction.typed import MAX_LINES, TypedItem
+from ...kb.loader import KnowledgeBase
 from ...store import erx as erx_store
 from ...store import repo
 from ..auth import Principal, require_member
@@ -109,11 +110,11 @@ class Signing(Draft):
     acknowledgements: list[Acknowledgement] = Field(default_factory=list)
 
 
-async def _screen(request: Request, principal: Principal, draft: Draft):
+async def _screen(request: Request, principal: Principal, draft: Draft, kb: KnowledgeBase):
     state = app_state(request)
     await ensure_not_paused(request, principal)
     try:
-        return await eprescribing.screen_draft(state.db, state.kb, principal.actor, patient_id=draft.patient_id,
+        return await eprescribing.screen_draft(state.db, kb, principal.actor, patient_id=draft.patient_id,
                                                organisation_id=principal.organisation_id, items=draft.items)
     except access.AccessDenied as exc:  # the same answer whether or not the patient exists
         raise HTTPException(status.HTTP_404_NOT_FOUND, "No consultation consent on record for this patient.") from exc
@@ -124,9 +125,10 @@ async def check(draft: Draft, request: Request, principal: Principal = Depends(d
     """Check a draft: what must change before it can be signed, and what screening finds against the record as
     this clinic's consultation consent shows it. Nothing is stored."""
     _clinic(principal)
-    result, screened = await _screen(request, principal, draft)
+    kb = app_state(request).kb
+    result, screened = await _screen(request, principal, draft, kb)
     findings = screened.screening.findings
-    return {"problems": eprescribing.line_problems(draft.items, app_state(request).kb),
+    return {"problems": eprescribing.line_problems(draft.items, kb),
             "screening": screened.screening.model_dump(mode="json"),
             "needs_acknowledgement": [f.finding_id for f in eprescribing.needs_acknowledgement(findings)],
             "record_scope": result.scope}
@@ -137,13 +139,14 @@ async def sign(body: Signing, request: Request, principal: Principal = Depends(d
     """Sign and issue. The lines are checked and screened again here; what the page showed is not trusted."""
     _clinic(principal)
     state, settings = app_state(request), app_state(request).settings
-    problems = eprescribing.line_problems(body.items, state.kb)
+    kb = state.kb  # one version for the whole signing, even if the knowledge base is reloaded meanwhile
+    problems = eprescribing.line_problems(body.items, kb)
     if problems:
         raise HTTPException(422, {"message": "Some lines need changes before they can be signed.", "problems": problems})
     days = body.valid_days or settings.erx_valid_days
     if days > settings.erx_valid_days_max:
         raise HTTPException(422, f"An e-prescription can be valid for at most {settings.erx_valid_days_max} days.")
-    result, screened = await _screen(request, principal, body)
+    result, screened = await _screen(request, principal, body, kb)
     findings = screened.screening.findings
     given = {a.finding_id: a.reason for a in body.acknowledgements}
     ack_problems = eprescribing.acknowledgement_problems(findings, given)
@@ -159,7 +162,7 @@ async def sign(body: Signing, request: Request, principal: Principal = Depends(d
     erx_id = security.new_id("erx")
     issued = datetime.now(timezone.utc).replace(microsecond=0)
     expires = issued + timedelta(days=days)
-    lines = eprescribing.signed_lines(body.items, state.kb)
+    lines = eprescribing.signed_lines(body.items, kb)
     note = (body.note or "").strip() or None
     content = eprescribing.signed_content(
         e_prescription_id=erx_id, organisation_id=principal.organisation_id, doctor_id=principal.account_id,
@@ -173,10 +176,10 @@ async def sign(body: Signing, request: Request, principal: Principal = Depends(d
         doctor_name=principal.display_name, licence_number=licence["number"], patient_id=body.patient_id,
         consent_grant_id=result.grant_id, items=lines, note=note,
         screening=screened.screening.model_dump(mode="json"), acknowledgements=acknowledgements,
-        kb_version=state.kb.version, content_hash=digest, seal=eprescribing.seal(settings.erx_signing_key, digest),
+        kb_version=kb.version, content_hash=digest, seal=eprescribing.seal(settings.erx_signing_key, digest),
         issued_at=issued, expires_at=expires)
     await audit(request, principal, "erx.issued", patient_id=body.patient_id, consent_grant_id=result.grant_id,
-                entity=f"erx:{erx_id}", kb_version=state.kb.version,
+                entity=f"erx:{erx_id}", kb_version=kb.version,
                 after={"lines": len(lines), "outcome": screened.screening.outcome,
                        "alerts_acknowledged": len(acknowledgements), "valid_days": days})
     patient = await repo.get_patient_identity(state.db, body.patient_id)

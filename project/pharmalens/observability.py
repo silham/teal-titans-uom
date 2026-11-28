@@ -54,6 +54,8 @@ def configure_logging(settings: Settings) -> None:
     root = logging.getLogger()
     root.handlers = [h for h in root.handlers if h.get_name() != "pharmalens"] + [handler]
     root.setLevel(logging.INFO)
+    # httpx logs each request's full URL, which for openFDA can carry the API key.
+    logging.getLogger("httpx").setLevel(logging.WARNING)
 
 
 class RequestLogMiddleware(BaseHTTPMiddleware):

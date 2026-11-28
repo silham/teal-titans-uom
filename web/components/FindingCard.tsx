@@ -1,5 +1,6 @@
 import type { Finding } from "@/lib/types";
 import { SeverityBadge, severityKey } from "./Badges";
+import FindingFlags from "./FindingFlags";
 
 interface ImageInfo { src: string; width: number; height: number }
 
@@ -73,6 +74,7 @@ export default function FindingCard({ finding, image, overrideReasons }: {
         <strong>Source:</strong> {finding.sources.join("; ")} · <strong>Rule:</strong>{" "}
         <span className="mono">{finding.rule_refs.join(", ")}</span>
       </div>
+      <FindingFlags refs={finding.rule_refs} />
       {finding.resolution && (
         <div className="resolution">
           {RESOLUTION[finding.resolution]}

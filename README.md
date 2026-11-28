@@ -12,6 +12,7 @@ PharmaLens is a pharmacist-in-the-loop intelligence layer that identifies potent
 1. **Understand prescriptions** — extract medication details from an image or typed entry; humans confirm uncertain text.
 2. **Detect medication risks** — drug–drug interactions, drug–allergy conflicts, duplicate ingredients, and missing context.
 3. **Support safer dispensing** — prioritized alerts with cited evidence, uncertainty indicators, and an audit trail.
+4. **Grow the knowledge base** — doctors suggest medicines, allergy classes and interactions; peers review, an advisory AI check gathers evidence, and an administrator decides. Doctors and pharmacists flag problems.
 
 ## Tech stack
 
@@ -83,6 +84,7 @@ By default the prescription reader is an offline mock that recognises the bundle
 - [Data contracts](docs/DATA_CONTRACTS.md) — data shapes, how the rule files are read, open questions for the team
 - [Consent and records](docs/CONSENT.md) — who can see and change a patient's record, and what must be true before real data
 - [Operations](docs/OPERATIONS.md) — running hosted: workers, production checks, backups and restores, health checks, and what is still outside the code
+- [Knowledge base](docs/KNOWLEDGE.md) — suggesting, reviewing, flagging and curating entries, and how approved ones reach screening
 - [Monitoring](docs/MONITORING.md) — the misuse rules, access pauses, the admin review and what the AI triage sees
 - [Mobile apps](docs/MOBILE.md) — the patient and pharmacy scanner apps, running them, the API contract, and setting up push notifications
 - [Workflow](docs/Workflow.md) — the five-stage workflow and the agents behind it
