@@ -8,6 +8,7 @@ import 'package:pharmalens_flutter/pharmalens_flutter.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
+  registerFontLicences();
   final store = SecureTokenStore();
   late final AppState state;
   final client = PharmaLensClient(baseUrl: apiBaseUrl(), store: store, onSignedOut: () => state.signedOutByServer());

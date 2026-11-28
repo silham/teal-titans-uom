@@ -81,7 +81,7 @@ class _RequestCardState extends State<_RequestCard> {
     final r = widget.request;
     final text = Theme.of(context).textTheme;
     return Card(
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12), side: const BorderSide(color: brand, width: 1.5)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12), side: BorderSide(color: context.colors.brand, width: 1.5)),
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

@@ -12,6 +12,7 @@ void main() => runScanner(DeviceSources());
 /// Starts the app; the on-device test passes its own [ScanSources].
 void runScanner(ScanSources sources, {TokenStore? store}) {
   WidgetsFlutterBinding.ensureInitialized();
+  registerFontLicences();
   final tokens = store ?? SecureTokenStore();
   late final ScannerState state;
   final client = PharmaLensClient(baseUrl: apiBaseUrl(), store: tokens, onSignedOut: () => state.lost());
@@ -31,6 +32,7 @@ class ScannerApp extends StatelessWidget {
       child: MaterialApp(
         title: 'PharmaLens Scanner',
         theme: pharmaLensTheme(),
+        darkTheme: pharmaLensTheme(brightness: Brightness.dark),
         debugShowCheckedModeBanner: false,
         home: const _Root(),
       ),

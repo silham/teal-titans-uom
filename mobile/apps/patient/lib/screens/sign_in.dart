@@ -46,7 +46,7 @@ class _SignInScreenState extends State<SignInScreen> {
           Row(children: [
             Container(
               width: 40, height: 40,
-              decoration: BoxDecoration(color: brand, borderRadius: BorderRadius.circular(10)),
+              decoration: BoxDecoration(color: context.colors.brand, borderRadius: BorderRadius.circular(10)),
               child: const Icon(Icons.search, color: Colors.white),
             ),
             const SizedBox(width: 12),

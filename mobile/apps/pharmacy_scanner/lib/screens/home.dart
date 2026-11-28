@@ -134,7 +134,7 @@ class _HomeScreenState extends State<HomeScreen> {
           Card(
             child: ListTile(
               leading: Icon(state.waiting.isEmpty ? Icons.desktop_windows_outlined : Icons.desktop_windows,
-                  color: state.waiting.isEmpty ? null : brand),
+                  color: state.waiting.isEmpty ? null : context.colors.brand),
               title: Text(state.waiting.isEmpty ? 'Nothing waiting at the desk'
                   : photoWaiting != null ? 'Your screen is waiting for a prescription photo'
                   : codeWaiting?.purpose == 'e_prescription' ? 'Your screen is waiting for an e-prescription'
@@ -151,7 +151,8 @@ class _HomeScreenState extends State<HomeScreen> {
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               FilledButton.icon(
                 style: FilledButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: 18),
-                    backgroundColor: photoWaiting != null || codeWaiting == null ? brand : brand.withValues(alpha: 0.8)),
+                    backgroundColor: photoWaiting != null || codeWaiting == null
+                        ? context.colors.brand : context.colors.brand.withValues(alpha: 0.8)),
                 icon: const Icon(Icons.photo_camera_outlined),
                 onPressed: _busy ? null : () => _photo(fromLibrary: false),
                 label: const Text('Photograph a prescription'),

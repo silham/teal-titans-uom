@@ -115,9 +115,9 @@ class _RecordView extends StatelessWidget {
     if (listed == null) {
       empty = Container(
         width: double.infinity, padding: const EdgeInsets.all(10),
-        decoration: BoxDecoration(color: reviewSoft, borderRadius: BorderRadius.circular(8)),
+        decoration: BoxDecoration(color: context.colors.reviewSoft, borderRadius: BorderRadius.circular(8)),
         child: Text(section.kind == EntryKind.vital || section.kind == EntryKind.condition ? 'Nothing recorded yet'
-            : 'Not recorded yet. A pharmacy will ask you at the counter.', style: const TextStyle(color: reviewColour, fontWeight: FontWeight.w600)),
+            : 'Not recorded yet. A pharmacy will ask you at the counter.', style: TextStyle(color: context.colors.review, fontWeight: FontWeight.w600)),
       );
     } else {
       empty = const Text('None recorded');

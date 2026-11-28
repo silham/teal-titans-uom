@@ -27,3 +27,33 @@ class SecureTokenStore implements TokenStore {
     return id;
   }
 }
+
+/// Small settings that are not secrets, such as the chosen language.
+abstract class PrefsStore {
+  Future<String?> read(String key);
+  Future<void> write(String key, String value);
+}
+
+/// Kept in the phone's keychain / keystore, so no further storage plugin is needed.
+class SecurePrefsStore implements PrefsStore {
+  SecurePrefsStore([FlutterSecureStorage? storage]) : _storage = storage ?? const FlutterSecureStorage();
+  final FlutterSecureStorage _storage;
+  static const _prefix = 'pharmalens.pref.';
+
+  @override
+  Future<String?> read(String key) => _storage.read(key: '$_prefix$key');
+
+  @override
+  Future<void> write(String key, String value) => _storage.write(key: '$_prefix$key', value: value);
+}
+
+class MemoryPrefsStore implements PrefsStore {
+  MemoryPrefsStore([Map<String, String>? values]) : values = {...?values};
+  final Map<String, String> values;
+
+  @override
+  Future<String?> read(String key) async => values[key];
+
+  @override
+  Future<void> write(String key, String value) async => values[key] = value;
+}
