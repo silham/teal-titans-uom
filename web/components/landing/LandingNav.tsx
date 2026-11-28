@@ -1,4 +1,5 @@
 import Link from "next/link";
+import BrandMark from "../BrandMark";
 import { User } from "./icons";
 
 const LINKS = [
@@ -13,9 +14,7 @@ export default function LandingNav() {
     <nav className="lnav" aria-label="Main">
       <div className="lnav-inner">
         <Link href="/" className="brand">
-          <span className="brand-mark" aria-hidden>
-            <svg width="17" height="17" viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.2" fill="none" stroke="#fff" strokeWidth="1.8" /><path d="M10.2 10.2 14 14" stroke="#fff" strokeWidth="1.8" strokeLinecap="round" /></svg>
-          </span>
+          <BrandMark />
           PharmaLens
         </Link>
         <div className="lnav-links">

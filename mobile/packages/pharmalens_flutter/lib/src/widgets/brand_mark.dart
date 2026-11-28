@@ -1,47 +1,25 @@
 import 'package:flutter/material.dart';
 
-import '../tokens.dart';
-
-/// The PharmaLens magnifier on its teal tile (web: `.brand-mark`).
+/// The PharmaLens logo (assets/logo.png, made by scripts/make_brand_assets.py).
 class BrandMark extends StatelessWidget {
-  const BrandMark({super.key, this.size = 40, this.background, this.foreground = Colors.white});
+  const BrandMark({super.key, this.size = 40, this.tile = false});
   final double size;
 
-  /// The tile colour; the brand teal by default.
-  final Color? background;
-  final Color foreground;
+  /// Sit the logo on a white tile, so its colours stay clear on a coloured background.
+  final bool tile;
 
   @override
-  Widget build(BuildContext context) => ExcludeSemantics(
-        child: Container(
-          width: size, height: size,
-          decoration: BoxDecoration(
-            color: background ?? PharmaColors.light.brand,
-            borderRadius: BorderRadius.circular(size / 3),
-          ),
-          alignment: Alignment.center,
-          child: CustomPaint(size: Size.square(size * 0.58), painter: MagnifierPainter(foreground)),
-        ),
-      );
-}
-
-/// The web's 16×16 magnifier SVG: a circle and a handle.
-class MagnifierPainter extends CustomPainter {
-  const MagnifierPainter(this.colour);
-  final Color colour;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final s = size.width / 16;
-    final stroke = Paint()
-      ..color = colour
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.8 * s
-      ..strokeCap = StrokeCap.round;
-    canvas.drawCircle(Offset(7 * s, 7 * s), 4.2 * s, stroke);
-    canvas.drawLine(Offset(10.2 * s, 10.2 * s), Offset(14 * s, 14 * s), stroke);
+  Widget build(BuildContext context) {
+    final inner = tile ? size * 0.8 : size;
+    final logo = Image.asset('assets/logo.png',
+        package: 'pharmalens_flutter', width: inner, height: inner, filterQuality: FilterQuality.medium,
+        excludeFromSemantics: true);
+    if (!tile) return logo;
+    return Container(
+      width: size, height: size,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(size * 0.28)),
+      child: logo,
+    );
   }
-
-  @override
-  bool shouldRepaint(MagnifierPainter old) => old.colour != colour;
 }

@@ -105,22 +105,22 @@ flutter:
   # For details regarding fonts from package dependencies,
   # see https://flutter.dev/to/font-from-package
 
-# The app icon and launch screen, from tool/brand_assets.py (placeholders until real artwork exists).
+# The app icon and launch screen, from brand/ (see scripts/make_brand_assets.py).
 flutter_launcher_icons:
   android: true
   ios: true
   remove_alpha_ios: true
-  image_path: tool/brand/icon.png
-  adaptive_icon_background: "#0F766E"
-  adaptive_icon_foreground: tool/brand/icon_foreground.png
+  image_path: ../../../brand/app/icon.png
+  adaptive_icon_background: "#FFFFFF"
+  adaptive_icon_foreground: ../../../brand/app/icon_foreground.png
   adaptive_icon_foreground_inset: 0
 
 flutter_native_splash:
-  color: "#0F766E"
-  color_dark: "#0B5A54"
-  image: tool/brand/splash.png
+  color: "#EEF1F3"
+  color_dark: "#0E1417"
+  image: ../../../brand/app/splash.png
   android_12:
-    color: "#0F766E"
-    color_dark: "#0B5A54"
-    image: tool/brand/splash_android12.png
+    color: "#EEF1F3"
+    color_dark: "#0E1417"
+    image: ../../../brand/app/splash_android12.png
   web: false

@@ -120,7 +120,11 @@ class _HomeScreenState extends State<HomeScreen> {
     final codeWaiting = state.waitingFor('patient_code') ?? state.waitingFor('e_prescription');
     return Scaffold(
       appBar: AppBar(
-        title: const Text('PharmaLens Scanner'),
+        title: const Row(children: [
+          BrandMark(size: 30),
+          SizedBox(width: Space.sm),
+          Flexible(child: Text('PharmaLens Scanner')),
+        ]),
         actions: [IconButton(tooltip: 'Unpair this phone', icon: const Icon(Icons.link_off), onPressed: _unpair)],
       ),
       body: RefreshIndicator(

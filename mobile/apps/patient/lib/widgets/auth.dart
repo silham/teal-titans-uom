@@ -26,7 +26,7 @@ class BrandPanel extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(Space.xl, Space.lg, Space.xl, Space.xl),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Row(children: [
-                const BrandMark(size: 36, background: Color(0x33FFFFFF)),
+                const BrandMark(size: 40, tile: true),
                 const SizedBox(width: Space.md),
                 Flexible(child: Text(l.appTitle, style: text.titleLarge?.copyWith(color: Colors.white))),
               ]),
