@@ -40,7 +40,7 @@ Both code screens turn the screen to full brightness and keep it awake while ope
 - **Fonts:** Inter, Poppins and Noto Sans Sinhala and Tamil are bundled (SIL Open Font Licence, `licenses/`), so nothing is downloaded.
 - **Errors:** show `friendlyError` (the patient app's `errorText`), never an exception's text.
 - **Accessibility:** `test/layout_test.dart` walks every screen of the patient app in three languages, both themes and text scales 1.0, 1.5 and 2.0, and fails on any overflow. It does not check screen readers; try those on a device.
-- **App icon and launch screen:** drawn from the brand mark by `apps/patient/tool/brand_assets.py` (it explains how to regenerate). They are placeholders. The scanner app still has the default Flutter icon.
+- **Logo:** `brand/logo-original.png` is the source. `scripts/make_brand_assets.py` makes the web icons, the in-app logo (`BrandMark`) and both apps' icons and launch screens from it; its first lines explain how to regenerate them. Both apps use the same icon and are told apart by their names.
 
 ## Languages
 

@@ -23,6 +23,7 @@ dev_dependencies:
 # Inter, Poppins and Noto Sans are under the SIL Open Font Licence (licenses/).
 flutter:
   assets:
+    - assets/logo.png
     - licenses/
   fonts:
     - family: Inter

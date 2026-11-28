@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { createContext, useContext, useEffect, useState } from "react";
 import { api, postJson } from "@/lib/api";
+import BrandMark from "@/components/BrandMark";
 import { IconClose, IconLogout, IconMenu, NAV_ICON } from "@/components/icons";
 import { isClinician } from "@/lib/kb";
 import type { Meta, User } from "@/lib/types";
@@ -57,14 +58,6 @@ const ORG_NOTICE: Record<string, string> = {
   rejected: "Your organisation's registration was not approved. Contact PharmaLens support.",
   suspended: "Your organisation is suspended. Contact PharmaLens support.",
 };
-
-function BrandMark() {
-  return (
-    <span className="brand-mark" aria-hidden>
-      <svg width="17" height="17" viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.2" fill="none" stroke="#fff" strokeWidth="1.8" /><path d="M10.2 10.2 14 14" stroke="#fff" strokeWidth="1.8" strokeLinecap="round" /></svg>
-    </span>
-  );
-}
 
 export default function Shell({ children, area = "work" }: { children: React.ReactNode; area?: Area }) {
   const [user, setUser] = useState<User | null>(null);
