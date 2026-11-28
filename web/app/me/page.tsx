@@ -5,6 +5,8 @@ import { useCallback, useEffect, useState } from "react";
 import AddEntryForm from "@/components/AddEntryForm";
 import RecordEntries, { entryText, provenance } from "@/components/RecordEntries";
 import Shell from "@/components/Shell";
+import PageHead, { Stat } from "@/components/PageHead";
+import { IconAudit, IconRecord, IconRx } from "@/components/icons";
 import { ApiError, api, formatClock, formatTime, postJson } from "@/lib/api";
 import { ERX_STATE, erxLineText } from "@/lib/labels";
 import type { Dispense, Entry, EntryKind, ErxLine, ErxState, Patient } from "@/lib/types";
@@ -158,12 +160,15 @@ function MyRecord() {
   const past = profile?.entries.filter((e) => !e.current) ?? [];
   return (
     <div className="stack">
-      <div>
-        <h1>My health record</h1>
-        <p className="muted">
-          You decide which pharmacies and clinics can see your record, for how long, and you can stop access at any time.
-          {profile?.nic_masked && <> NIC {profile.nic_masked}.</>} The PharmaLens mobile app will replace this page.
-        </p>
+      <PageHead
+        icon={<IconRecord size={26} />}
+        title="My health record"
+        subtitle={`You decide which pharmacies and clinics can see your record, for how long, and you can stop access at any time.${profile?.nic_masked ? ` NIC ${profile.nic_masked}.` : ""} The PharmaLens mobile app will replace this page.`}
+      />
+      <div className="stat-row">
+        <Stat icon={<IconRecord size={18} />} value={grants.filter((g) => g.live).length} label="Can see your record" />
+        <Stat icon={<IconAudit size={18} />} value={pending.length} label="Pending requests" />
+        <Stat icon={<IconRx size={18} />} value={prescriptions.filter((p) => p.state === "issued").length} label="Active prescriptions" />
       </div>
       {error && <div className="notice error" role="alert">{error}</div>}
 

@@ -136,7 +136,7 @@ function PrescriptionView({ id }: { id: string }) {
     <div className="stack">
       <div className="spread">
         <div>
-          <p className="small" style={{ margin: 0 }}><Link href="/">← Queue</Link></p>
+          <p className="small" style={{ margin: 0 }}><Link href="/queue">← Queue</Link></p>
           <h1>Prescription <span className="mono">{id}</span></h1>
           <div className="row">
             <StatusPill status={status} />

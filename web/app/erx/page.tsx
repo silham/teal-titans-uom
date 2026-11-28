@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import Shell from "@/components/Shell";
+import PageHead, { Stat } from "@/components/PageHead";
+import { IconRx } from "@/components/icons";
 import { api, formatTime } from "@/lib/api";
 import { ERX_STATE, erxLineText } from "@/lib/labels";
 import type { ClinicErxRow } from "@/lib/types";
@@ -18,15 +20,16 @@ function Prescriptions() {
 
   return (
     <div className="stack">
-      <div className="spread">
-        <div>
-          <h1>Prescriptions</h1>
-          <p className="muted" style={{ margin: 0 }}>
-            E-prescriptions written at your clinic. The patient shows a one-time code from their app at any pharmacy that uses
-            PharmaLens; each can be filled once. What the pharmacist decides comes back here.
-          </p>
-        </div>
-        <Link className="button primary" href="/erx/new">Write a prescription</Link>
+      <PageHead
+        icon={<IconRx size={26} />}
+        title="Prescriptions"
+        subtitle="E-prescriptions written at your clinic. The patient shows a one-time code from their app at any pharmacy that uses PharmaLens; each can be filled once. What the pharmacist decides comes back here."
+        actions={<Link className="button primary" href="/erx/new"><IconRx size={17} /> Write a prescription</Link>}
+      />
+      <div className="stat-row">
+        <Stat icon={<IconRx size={18} />} value={rows === null ? "—" : rows.length} label="Written here" />
+        <Stat value={rows === null ? "—" : rows.filter((r) => r.state === "issued").length} label="Awaiting fill" />
+        <Stat value={rows === null ? "—" : rows.reduce((n, r) => n + r.unseen_outcomes, 0)} label="New decisions" />
       </div>
       {error && <div className="notice error" role="alert">{error}</div>}
 

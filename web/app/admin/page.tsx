@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Shell from "@/components/Shell";
+import PageHead from "@/components/PageHead";
+import { IconRegistrations } from "@/components/icons";
 import { ApiError, api, formatTime, postJson } from "@/lib/api";
 
 interface Member { account_id: string; email: string; display_name: string; roles: string[]; account_status: string }
@@ -53,10 +55,11 @@ function Registrations() {
 
   return (
     <div className="stack">
-      <div>
-        <h1>Administration</h1>
-        <p className="muted">Check pharmacy, clinic and professional registrations before they can ask for patient records. Every action here is recorded in the audit log.</p>
-      </div>
+      <PageHead
+        icon={<IconRegistrations size={26} />}
+        title="Administration"
+        subtitle="Check pharmacy, clinic and professional registrations before they can ask for patient records. Every action here is recorded in the audit log."
+      />
       {error && <div className="notice error" role="alert">{error}</div>}
       {notice && <div className="notice info" role="status">{notice}</div>}
 
