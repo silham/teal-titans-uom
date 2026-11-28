@@ -1,47 +1,60 @@
+/// Wording for what the API sends, in the patient's language. The English follows the web patient page
+/// (web/app/me/page.tsx, web/components/RecordEntries.tsx). Names, strengths and notes typed by people
+/// are shown as written and never translated.
+library;
+
+import 'package:intl/intl.dart';
 import 'package:pharmalens_api/pharmalens_api.dart';
 
-/// Wording shared with the web patient page (web/app/me/page.tsx, web/components/RecordEntries.tsx).
-const scopeLabel = {
-  'allergies': 'Allergies',
-  'active_medications': 'Current medicines',
-  'vitals': 'Weight, height and blood type',
-  'history': 'Medical history',
-  'past_prescriptions': 'Past prescriptions',
-};
+import 'l10n.dart';
 
-const actionLabel = {
-  'patient.read': 'Viewed your record',
-  'patient.read_refused': 'Tried to view your record without consent (refused)',
-  'patient.admin_opened': 'A PharmaLens administrator opened your record',
-  'consent.requested': 'Asked for access',
-  'consent.granted': 'Access given',
-  'consent.denied': 'Access declined',
-  'consent.revoked': 'Access stopped',
-  'consent.code_rejected': 'A wrong code was entered',
-  'consent.cancelled': 'Request withdrawn',
-  'record.entry_added': 'Added to your record',
-  'record.entry_ended': 'Removed an entry from your current record',
-  'dispense.recorded': 'Recorded the medicines it gave you',
-  'patient.allergies_recorded': 'Added allergies to your record',
-  'patient.medications_recorded': 'Added current medicines to your record',
-  'erx.issued': 'Wrote you a prescription',
-  'erx.redeemed': 'Opened your prescription with its code',
-  'erx.cancelled': 'Cancelled a prescription',
-};
+String scopeLabel(AppLocalizations l, String scope) => switch (scope) {
+      'allergies' => l.scopeAllergies,
+      'active_medications' => l.scopeActiveMedications,
+      'vitals' => l.scopeVitals,
+      'history' => l.scopeHistory,
+      'past_prescriptions' => l.scopePastPrescriptions,
+      _ => scope,
+    };
 
-String purposeLabel(String purpose) => purpose == 'dispense' ? 'checking a prescription' : 'a consultation';
+String actionLabel(AppLocalizations l, String action) => switch (action) {
+      'patient.read' => l.actionPatientRead,
+      'patient.read_refused' => l.actionPatientReadRefused,
+      'patient.admin_opened' => l.actionAdminOpened,
+      'consent.requested' => l.actionConsentRequested,
+      'consent.granted' => l.actionConsentGranted,
+      'consent.denied' => l.actionConsentDenied,
+      'consent.revoked' => l.actionConsentRevoked,
+      'consent.code_rejected' => l.actionCodeRejected,
+      'consent.cancelled' => l.actionConsentCancelled,
+      'record.entry_added' => l.actionEntryAdded,
+      'record.entry_ended' => l.actionEntryEnded,
+      'dispense.recorded' => l.actionDispenseRecorded,
+      'patient.allergies_recorded' => l.actionAllergiesRecorded,
+      'patient.medications_recorded' => l.actionMedicationsRecorded,
+      'erx.issued' => l.actionErxIssued,
+      'erx.redeemed' => l.actionErxRedeemed,
+      'erx.cancelled' => l.actionErxCancelled,
+      _ => l.actionOther,
+    };
 
-String hoursLabel(int hours) {
-  if (hours % 24 == 0) {
-    final days = hours ~/ 24;
-    return days == 1 ? '1 day' : '$days days';
-  }
-  return hours == 1 ? '1 hour' : '$hours hours';
-}
+String purposeText(AppLocalizations l, String purpose) =>
+    purpose == 'dispense' ? l.purposeDispense : l.purposeConsult;
 
-const _measure = {'weight_kg': ('Weight', ' kg'), 'height_cm': ('Height', ' cm'), 'blood_type': ('Blood type', '')};
+String purposeTitle(AppLocalizations l, String purpose) =>
+    purpose == 'dispense' ? l.purposeDispenseTitle : l.purposeConsultTitle;
 
-String entryText(OwnEntry entry) {
+String hoursLabel(AppLocalizations l, int hours) => hours % 24 == 0 ? l.days(hours ~/ 24) : l.hours(hours);
+
+/// "Female", "Male" or "Other"; null when the record does not say.
+String? sexLabel(AppLocalizations l, String? sex) => switch (sex) {
+      'F' => l.sexFemale,
+      'M' => l.sexMale,
+      'X' => l.sexOther,
+      _ => null,
+    };
+
+String entryText(AppLocalizations l, OwnEntry entry) {
   final b = entry.body;
   String? s(String key) => b[key] == null || '${b[key]}'.isEmpty ? null : '${b[key]}';
   switch (entry.kind) {
@@ -52,37 +65,62 @@ String entryText(OwnEntry entry) {
     case EntryKind.condition:
       return [s('name'), if (s('note') != null) '— ${s('note')}'].whereType<String>().join(' ');
     case EntryKind.vital:
-      final (label, unit) = _measure[s('measure')] ?? (s('measure') ?? 'Measurement', '');
-      return '$label: ${s('value')}$unit';
+      final value = s('value') ?? '';
+      return switch (s('measure')) {
+        'weight_kg' => l.measureWeightValue(value),
+        'height_cm' => l.measureHeightValue(value),
+        'blood_type' => l.measureBloodValue(value),
+        final other => l.measureOtherValue(other ?? l.measureOther, value),
+      };
     case EntryKind.noKnownAllergies:
-      return 'No known allergies';
+      return l.entryNoKnownAllergies;
     case EntryKind.noCurrentMedications:
-      return 'Takes no medicines';
+      return l.entryNoMedicines;
   }
 }
 
 /// Who added an entry, as its patient sees it.
-String provenance(OwnEntry entry) {
-  final org = entry.organisationName ?? 'a pharmacy or clinic';
+String provenance(AppLocalizations l, OwnEntry entry) {
+  final org = entry.organisationName ?? l.provSomeOrganisation;
   switch (entry.source) {
     case 'import':
-      return 'From your earlier record';
+      return l.provImport;
     case 'patient':
-      return 'Added by you';
+      return l.provYou;
     case 'doctor':
-      return 'Added by ${entry.authorName ?? 'a doctor'} at $org';
+      return l.provDoctor(entry.authorName ?? l.provSomeDoctor, org);
     default:
-      return entry.origin == 'dispensed' ? 'Dispensed by $org' : 'Added by $org from what you said there';
+      return entry.origin == 'dispensed' ? l.provDispensed(org) : l.provStated(org);
   }
 }
 
-const _months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+/// What became of an entry that is no longer current.
+String pastReason(AppLocalizations l, OwnEntry entry) {
+  if (entry.status == 'entered_in_error') return l.entryEnteredInError;
+  if (entry.status != 'ended') return l.entryCourseFinished;
+  return entry.endedByRole == null ? l.entryEnded : l.entryEndedBy(entry.endedByRole!);
+}
 
-String formatTime(DateTime t) {
+/// "1, TDS, when needed, for 5 days".
+String directions(AppLocalizations l, EPrescriptionLine line) => [
+      ?line.dose,
+      ?line.frequency,
+      if (line.asNeeded) l.directionAsNeeded,
+      if (line.duration != null) l.directionDuration(line.duration!),
+    ].join(', ');
+
+bool _sameDay(DateTime a, DateTime b) => a.year == b.year && a.month == b.month && a.day == b.day;
+
+/// "Today", "Nov 27" or "Nov 27, 2025", in the phone's time zone.
+String formatDay(AppLocalizations l, DateTime t) {
   final now = DateTime.now();
-  final hour = t.hour % 12 == 0 ? 12 : t.hour % 12;
-  final clock = '$hour:${t.minute.toString().padLeft(2, '0')} ${t.hour < 12 ? 'AM' : 'PM'}';
-  final day = '${_months[t.month - 1]} ${t.day}${t.year == now.year ? '' : ', ${t.year}'}';
-  if (t.year == now.year && t.month == now.month && t.day == now.day) return 'Today, $clock';
-  return '$day, $clock';
+  if (_sameDay(t, now)) return l.today;
+  return (t.year == now.year ? DateFormat.MMMd(l.localeName) : DateFormat.yMMMd(l.localeName)).format(t);
+}
+
+String formatClock(AppLocalizations l, DateTime t) => DateFormat.jm(l.localeName).format(t);
+
+String formatTime(AppLocalizations l, DateTime t) {
+  final clock = formatClock(l, t);
+  return _sameDay(t, DateTime.now()) ? l.timeToday(clock) : l.timeOn(formatDay(l, t), clock);
 }

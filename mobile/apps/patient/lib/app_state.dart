@@ -5,26 +5,55 @@ import 'package:flutter/widgets.dart';
 import 'package:pharmalens_api/pharmalens_api.dart';
 
 import 'push.dart';
+import 'screen_boost.dart';
 
 enum SessionStatus { starting, signedOut, signedIn }
 
+/// The tabs, in the order of the navigation bar.
+enum AppTab { home, prescriptions, record, access, account }
+
+/// A pharmacy or clinic account tried to sign in to the patient app.
+class NotPatientException implements Exception {}
+
 /// The signed-in patient, and the consent requests waiting for them.
 class AppState extends ChangeNotifier with WidgetsBindingObserver {
-  AppState({required this.client, required this.store, this.deviceId, this.push = const NoPush(), this.platform});
+  AppState({required this.client, required this.store, this.deviceId, this.push = const NoPush(), this.platform,
+      this.screen = const DeviceScreenBoost()});
 
   final PharmaLensClient client;
   final TokenStore store;
   final Future<String> Function()? deviceId; // this install's id, for push registration
   final PushService push;
   final String? platform; // "ios" or "android"; null in tests (no device registration)
+  final ScreenBoost screen;
 
   SessionStatus status = SessionStatus.starting;
   List<PendingRequest> pending = const [];
+
+  /// Why the last check for requests failed; null once one succeeds. While set, an empty [pending]
+  /// does not mean nobody is asking.
+  Object? pendingError;
+
+  /// True once requests have been checked successfully in this session.
+  bool pendingChecked = false;
+
+  AppTab tab = AppTab.home;
+  final _opened = <AppTab, int>{};
   Timer? _poll;
   String? _deviceId;
 
   /// Bumped whenever something changes the record or consent, so open screens reload.
   int revision = 0;
+
+  /// How many times a tab has been switched to, so it can look for changes made elsewhere.
+  int opened(AppTab which) => _opened[which] ?? 0;
+
+  void openTab(AppTab which) {
+    if (which == tab) return;
+    tab = which;
+    _opened[which] = opened(which) + 1;
+    notifyListeners();
+  }
 
   Future<void> start() async {
     WidgetsBinding.instance.addObserver(this);
@@ -39,10 +68,15 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
   }
 
   /// The API ended the session (a refused refresh): back to the sign-in screen.
-  void signedOutByServer() {
+  void signedOutByServer() => _toSignedOut();
+
+  void _toSignedOut() {
     _stopPolling();
     status = SessionStatus.signedOut;
     pending = const [];
+    pendingError = null;
+    pendingChecked = false;
+    tab = AppTab.home;
     notifyListeners();
   }
 
@@ -50,7 +84,7 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     final account = await client.signIn(email, password);
     if (account.kind != 'patient') {
       await client.signOut();
-      throw ApiException(403, 'This app is for patients. Pharmacies and clinics use PharmaLens on the web.');
+      throw NotPatientException();
     }
     status = SessionStatus.signedIn;
     notifyListeners();
@@ -65,9 +99,7 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
       } catch (_) {}
     }
     await client.signOut();
-    status = SessionStatus.signedOut;
-    pending = const [];
-    notifyListeners();
+    _toSignedOut();
   }
 
   Future<void> _afterSignIn() async {
@@ -89,13 +121,21 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     if (status != SessionStatus.signedIn) return;
     try {
       final latest = await client.pendingRequests();
-      final changed = latest.map((r) => r.requestId).join() != pending.map((r) => r.requestId).join();
+      if (status != SessionStatus.signedIn) return;
+      final changed = !pendingChecked || pendingError != null ||
+          latest.map((r) => r.requestId).join() != pending.map((r) => r.requestId).join();
       pending = latest;
+      pendingError = null;
+      pendingChecked = true;
       if (changed) notifyListeners();
     } on SignedOutException {
       signedOutByServer();
-    } catch (_) {
-      // Offline for a moment: try again on the next tick.
+    } catch (e) {
+      // Say so on screen, and try again on the next tick.
+      if (status != SessionStatus.signedIn) return;
+      final changed = pendingError == null;
+      pendingError = e;
+      if (changed) notifyListeners();
     }
   }
 
