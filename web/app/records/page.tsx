@@ -5,6 +5,8 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import ConsentLookup from "@/components/ConsentLookup";
 import Shell, { useSession } from "@/components/Shell";
+import PageHead, { Stat } from "@/components/PageHead";
+import { IconPatients } from "@/components/icons";
 import { api, formatTime } from "@/lib/api";
 import { SCOPE_LABEL } from "@/lib/labels";
 import type { ConsentRequest } from "@/lib/types";
@@ -32,12 +34,13 @@ function Patients() {
 
   return (
     <div className="stack">
-      <div>
-        <h1>Patients</h1>
-        <p className="muted">
-          Patients who have given {clinic ? "your clinic consent for consultation" : "your pharmacy consent"} that is still in force.
-          There is no way to search or browse other patients. Each time you open a record it is logged, and the patient can see it.
-        </p>
+      <PageHead
+        icon={<IconPatients size={26} />}
+        title="Patients"
+        subtitle={`Patients who have given ${clinic ? "your clinic consent for consultation" : "your pharmacy consent"} that is still in force. There is no way to search or browse other patients. Each time you open a record it is logged, and the patient can see it.`}
+      />
+      <div className="stat-row">
+        <Stat icon={<IconPatients size={18} />} value={rows === null ? "—" : rows.length} label="Consent in force" />
       </div>
       {error && <div className="notice error" role="alert">{error}</div>}
 

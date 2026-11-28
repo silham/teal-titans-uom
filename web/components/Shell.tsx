@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { createContext, useContext, useEffect, useState } from "react";
 import { api, postJson } from "@/lib/api";
+import { IconClose, IconLogout, IconMenu, NAV_ICON } from "@/components/icons";
 import type { Meta, User } from "@/lib/types";
 
 const SessionContext = createContext<{ user: User; meta: Meta | null } | null>(null);
@@ -29,7 +30,7 @@ function linksFor(user: User): { href: string; label: string }[] {
   const verified = user.organisation?.status === "verified";
   const pharmacy = user.organisation?.kind === "pharmacy";
   return [
-    ...(verified && pharmacy ? [{ href: "/", label: "Queue" }, { href: "/new", label: "New prescription" }] : []),
+    ...(verified && pharmacy ? [{ href: "/queue", label: "Queue" }, { href: "/new", label: "New prescription" }] : []),
     ...(verified ? [{ href: "/records", label: "Patients" }] : []),
     ...(verified && !pharmacy && user.roles.includes("doctor") ? [{ href: "/erx", label: "Prescriptions" }] : []),
     ...(verified && pharmacy && (user.roles.includes("staff") || user.roles.includes("pharmacist")) ? [{ href: "/phones", label: "Phones" }] : []),
@@ -42,11 +43,11 @@ function homeFor(user: User): string {
   if (user.kind === "admin") return "/admin";
   if (user.kind === "patient") return "/me";
   if (user.organisation?.status !== "verified") return "/team";
-  return user.organisation.kind === "clinic" ? "/records" : "/";
+  return user.organisation.kind === "clinic" ? "/records" : "/queue";
 }
 
 // Pages that only a pharmacy uses; a clinic is sent to its patients instead.
-const PHARMACY_ONLY = new Set(["/", "/new", "/audit", "/phones"]);
+const PHARMACY_ONLY = new Set(["/queue", "/new", "/audit", "/phones"]);
 
 const ORG_NOTICE: Record<string, string> = {
   pending: "Your organisation is waiting for a PharmaLens administrator to check its licence. You can add your team meanwhile; patient records stay closed until it is verified.",
@@ -54,22 +55,29 @@ const ORG_NOTICE: Record<string, string> = {
   suspended: "Your organisation is suspended. Contact PharmaLens support.",
 };
 
+function BrandMark() {
+  return (
+    <span className="brand-mark" aria-hidden>
+      <svg width="17" height="17" viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.2" fill="none" stroke="#fff" strokeWidth="1.8" /><path d="M10.2 10.2 14 14" stroke="#fff" strokeWidth="1.8" strokeLinecap="round" /></svg>
+    </span>
+  );
+}
+
 export default function Shell({ children, area = "work" }: { children: React.ReactNode; area?: Area }) {
   const [user, setUser] = useState<User | null>(null);
   const [meta, setMeta] = useState<Meta | null>(null);
+  const [menuOpen, setMenuOpen] = useState(false);
   const pathname = usePathname();
   const router = useRouter();
 
   useEffect(() => {
     api<User>("/auth/me").then((me) => {
-      // Each kind of account has its own part of the site.
       const expected: Area = me.kind === "admin" ? "admin" : me.kind === "patient" ? "patient" : "work";
       if (expected !== area) { router.replace(homeFor(me)); return; }
       if (me.organisation?.kind === "clinic" && (PHARMACY_ONLY.has(pathname) || pathname.startsWith("/rx/"))) {
         router.replace(homeFor(me));
         return;
       }
-      // E-prescriptions are written in a clinic; a pharmacy fills them from the new-prescription page.
       if (me.organisation?.kind === "pharmacy" && pathname.startsWith("/erx")) {
         router.replace(homeFor(me));
         return;
@@ -79,9 +87,11 @@ export default function Shell({ children, area = "work" }: { children: React.Rea
     api<Meta>("/meta").then(setMeta).catch(() => undefined);
   }, [router, area, pathname]);
 
+  useEffect(() => { setMenuOpen(false); }, [pathname]);
+
   async function switchOrganisation(organisationId: string) {
     await postJson("/auth/organisation", { organisation_id: organisationId }).catch(() => undefined);
-    window.location.href = "/";
+    window.location.href = "/queue";
   }
 
   async function signOut() {
@@ -107,46 +117,55 @@ export default function Shell({ children, area = "work" }: { children: React.Rea
       <div className="banner" role="note">
         Prototype with synthetic data only. Not for clinical use. A pharmacist makes every decision; the system never dispenses or substitutes.
       </div>
-      <header className="topbar">
-        <Link href={homeFor(user)} className="brand">
-          <span className="brand-mark" aria-hidden>
-            <svg width="16" height="16" viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.2" fill="none" stroke="#fff" strokeWidth="1.8" /><path d="M10.2 10.2 14 14" stroke="#fff" strokeWidth="1.8" strokeLinecap="round" /></svg>
-          </span>
-          PharmaLens
-        </Link>
-        <nav className="nav" aria-label="Main">
-          {links.map((link) => (
-            <Link key={link.href} href={link.href} className={pathname === link.href ? "active" : ""}>
-              {link.label}
-            </Link>
-          ))}
-        </nav>
-        <div className="who">
-          {meta && (
-            <span className="muted small meta" title="Version of the rule files used for screening">
-              Rules {meta.kb_version} · Reader: {meta.extractor}
-            </span>
-          )}
-          {user.organisations && user.organisations.length > 1 ? (
-            <select aria-label="Organisation" value={user.organisation?.organisation_id ?? ""} style={{ width: "auto" }}
-              onChange={(e) => switchOrganisation(e.target.value)}>
-              {user.organisations.map((o) => <option key={o.organisation_id} value={o.organisation_id}>{o.name}</option>)}
-            </select>
-          ) : user.organisation ? <span className="muted">{user.organisation.name}</span> : null}
-          <span>{user.display_name}</span>
-          <span className="role-chip">{user.role}</span>
-          <button className="ghost" onClick={signOut}>Sign out</button>
-        </div>
-      </header>
-      <main>
-        {orgNotice && <div className="notice warn" role="status" style={{ marginBottom: "1rem" }}>{orgNotice}</div>}
-        {!orgNotice && unlicensed && (
-          <div className="notice warn" role="status" style={{ marginBottom: "1rem" }}>
-            Your professional registration has not been verified yet. Until it is, you cannot ask for patient records or make dispensing decisions.
+      <div className="app">
+        {menuOpen && <div className="app-backdrop" onClick={() => setMenuOpen(false)} aria-hidden />}
+        <aside className={`sidebar ${menuOpen ? "open" : ""}`} aria-label="Main navigation">
+          <div className="sidebar-top">
+            <Link href={homeFor(user)} className="brand"><BrandMark /> PharmaLens</Link>
+            <button className="icon-btn side-close" aria-label="Close menu" onClick={() => setMenuOpen(false)}><IconClose size={18} /></button>
           </div>
-        )}
-        {children}
-      </main>
+          <nav className="side-nav" aria-label="Sections">
+            {links.map((link) => {
+              const Icon = NAV_ICON[link.label];
+              const active = pathname === link.href || (link.href !== "/" && pathname.startsWith(link.href + "/"));
+              return (
+                <Link key={link.href} href={link.href} className={`side-link ${active ? "active" : ""}`}>
+                  {Icon ? <Icon size={19} /> : null}<span>{link.label}</span>
+                </Link>
+              );
+            })}
+          </nav>
+          <div className="sidebar-foot">
+            {meta && <p className="muted small" title="Version of the rule files used for screening">Rules {meta.kb_version}<br />Reader: {meta.extractor}</p>}
+          </div>
+        </aside>
+
+        <div className="app-body">
+          <header className="app-topbar">
+            <button className="icon-btn hamburger" aria-label="Open menu" onClick={() => setMenuOpen(true)}><IconMenu size={20} /></button>
+            <div className="who">
+              {user.organisations && user.organisations.length > 1 ? (
+                <select aria-label="Organisation" value={user.organisation?.organisation_id ?? ""} style={{ width: "auto" }}
+                  onChange={(e) => switchOrganisation(e.target.value)}>
+                  {user.organisations.map((o) => <option key={o.organisation_id} value={o.organisation_id}>{o.name}</option>)}
+                </select>
+              ) : user.organisation ? <span className="muted hide-sm">{user.organisation.name}</span> : null}
+              <span className="user-name">{user.display_name}</span>
+              <span className="role-chip">{user.role}</span>
+              <button className="ghost signout" onClick={signOut}><IconLogout size={17} /><span className="hide-sm">Sign out</span></button>
+            </div>
+          </header>
+          <main>
+            {orgNotice && <div className="notice warn" role="status" style={{ marginBottom: "1rem" }}>{orgNotice}</div>}
+            {!orgNotice && unlicensed && (
+              <div className="notice warn" role="status" style={{ marginBottom: "1rem" }}>
+                Your professional registration has not been verified yet. Until it is, you cannot ask for patient records or make dispensing decisions.
+              </div>
+            )}
+            {children}
+          </main>
+        </div>
+      </div>
     </SessionContext.Provider>
   );
 }
