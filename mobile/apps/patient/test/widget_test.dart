@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -292,6 +293,82 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.widgetWithText(FilledButton, 'Sign in'), findsOneWidget);
       state.dispose();
+    });
+  });
+
+  group('languages', () {
+    testWidgets('follow the phone, and fall back to English', (tester) async {
+      addTearDown(tester.platformDispatcher.clearAllTestValues);
+      for (final (phone, expected) in [('ta', 'உள்நுழை'), ('si', 'පුරනය වන්න'), ('fr', 'Sign in')]) {
+        tester.platformDispatcher.localesTestValue = [Locale(phone)];
+        final state = await pumpApp(tester, FakeApi());
+        expect(find.widgetWithText(FilledButton, expected), findsOneWidget, reason: phone);
+        state.dispose();
+        await tester.pumpWidget(const SizedBox());
+      }
+    });
+
+    testWidgets('can be chosen, are remembered, and a draft says it is one', (tester) async {
+      final prefs = MemoryPrefsStore();
+      var state = await pumpApp(tester, FakeApi(), prefs: prefs);
+      expect(find.textContaining('not been reviewed'), findsNothing);
+      await tapOn(tester, find.widgetWithText(ChoiceChip, 'සිංහල'));
+      expect(find.text('ඔබේ වාර්තාව දකින්නේ කවුදැයි ඔබ තීරණය කරයි'), findsOneWidget);
+      expect(find.textContaining('තවම සමාලෝචනය කර නැත'), findsOneWidget);
+      await tapOn(tester, find.byType(TextButton)); // skip
+      state.dispose();
+
+      await tester.pumpWidget(const SizedBox());
+      state = await pumpApp(tester, FakeApi(), prefs: prefs);
+      expect(find.widgetWithText(FilledButton, 'පුරනය වන්න'), findsOneWidget);
+      await signIn(tester);
+      await tapOn(tester, find.descendant(of: find.byType(NavigationBar), matching: find.byIcon(Icons.person_outline)));
+      await tapOn(tester, find.widgetWithText(ChoiceChip, 'English'));
+      expect(find.text('Account'), findsWidgets);
+      expect(prefs.values['language'], 'en');
+      state.dispose();
+    });
+
+    testWidgets('dates and plurals are written in the chosen language', (tester) async {
+      final api = FakeApi()..pending = [request('cr_1', 'Demo Clinic')];
+      final state = await pumpApp(tester, api, prefs: MemoryPrefsStore({'onboarded': '1', 'language': 'ta'}));
+      await signIn(tester);
+      expect(find.textContaining('3 நாட்கள்'), findsOneWidget);
+      expect(find.textContaining('Nov'), findsNothing);
+      state.dispose();
+    });
+
+    testWidgets('summary cards sit side by side only when no word has to break', (tester) async {
+      addTearDown(tester.platformDispatcher.clearAllTestValues);
+      for (final (language, sideBySide) in [('en', true), ('ta', false)]) {
+        tester.platformDispatcher.localesTestValue = [Locale(language)];
+        final state = await pumpApp(tester, FakeApi());
+        await signIn(tester);
+        final cards = find.byType(StatCard);
+        expect(cards, findsNWidgets(3));
+        expect(tester.getTopLeft(cards.at(0)).dy == tester.getTopLeft(cards.at(1)).dy, sideBySide, reason: language);
+        state.dispose();
+        await tester.pumpWidget(const SizedBox());
+      }
+    });
+
+    test('every language has every string, with the same placeholders', () {
+      Map<String, dynamic> arb(String code) =>
+          jsonDecode(File('lib/l10n/app_$code.arb').readAsStringSync()) as Map<String, dynamic>;
+      final en = arb('en');
+      final keys = en.keys.where((k) => !k.startsWith('@')).toSet();
+      Set<String> placeholders(String s) =>
+          RegExp(r'\{(\w+)(?=\}|, (?:plural|select))').allMatches(s).map((m) => m[1]!).toSet();
+      for (final code in ['si', 'ta']) {
+        final other = arb(code);
+        expect(other['@@x-status'], contains('review'), reason: 'drop this check once $code has been reviewed');
+        expect(other.keys.where((k) => !k.startsWith('@')).toSet(), keys, reason: code);
+        for (final key in keys) {
+          final used = placeholders(other[key] as String);
+          final declared = ((en['@$key'] as Map?)?['placeholders'] as Map?)?.keys.cast<String>().toSet() ?? <String>{};
+          expect(used, containsAll(declared), reason: '$code: $key');
+        }
+      }
     });
   });
 

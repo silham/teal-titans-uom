@@ -613,5 +613,7 @@
   "onboardStopTitle": "Stop access at any time",
   "onboardStopBody": "See who can view your record and until when, and stop it whenever you want. Your history shows what happened.",
   "onboardCodesTitle": "Prescriptions as one-time codes",
-  "onboardCodesBody": "Show a code at the pharmacy instead of saying your NIC or carrying an e-prescription on paper. Each code works once."
+  "onboardCodesBody": "Show a code at the pharmacy instead of saying your NIC or carrying an e-prescription on paper. Each code works once.",
+  "language": "Language",
+  "translationInReview": "This translation is a draft that has not been reviewed yet. If in doubt, choose English."
 }

@@ -6,6 +6,7 @@ import '../app_state.dart';
 import '../l10n.dart';
 import '../version.dart';
 import '../widgets/feedback.dart';
+import '../widgets/language_picker.dart';
 
 class AccountScreen extends StatelessWidget {
   const AccountScreen({super.key});
@@ -17,6 +18,12 @@ class AccountScreen extends StatelessWidget {
       appBar: AppBar(title: Text(l.accountTitle)),
       body: ListView(padding: const EdgeInsets.symmetric(vertical: Space.sm), children: [
         const _ProfileCard(),
+        SectionCard(icon: Icons.translate, title: l.language, children: const [
+          Padding(
+            padding: EdgeInsets.symmetric(horizontal: Space.lg, vertical: Space.xs),
+            child: LanguagePicker(),
+          ),
+        ]),
         Card(
           child: ListTile(
             contentPadding: const EdgeInsets.symmetric(horizontal: Space.lg, vertical: Space.sm),

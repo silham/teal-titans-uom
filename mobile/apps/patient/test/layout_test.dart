@@ -56,7 +56,7 @@ Future<void> visitEveryScreen(WidgetTester tester) async {
   await scrollThrough(tester); // sign in
   await tapOn(tester, find.byType(OutlinedButton).last); // register
   await scrollThrough(tester);
-  await tester.pageBack();
+  await tester.tap(find.byType(BackButton)); // pageBack() looks for the English tooltip
   await tester.pumpAndSettle();
   await signIn(tester);
   await scrollThrough(tester); // home
@@ -79,14 +79,17 @@ Future<void> visitEveryScreen(WidgetTester tester) async {
 void main() {
   setUpAll(loadFonts);
 
-  for (final scale in [1.0, 1.5, 2.0]) {
-    for (final brightness in Brightness.values) {
-      testWidgets('every screen fits at text scale $scale, ${brightness.name}', (tester) async {
-        tester.platformDispatcher.textScaleFactorTestValue = scale;
-        tester.platformDispatcher.platformBrightnessTestValue = brightness;
-        addTearDown(tester.platformDispatcher.clearAllTestValues);
-        await visitEveryScreen(tester);
-      });
+  for (final language in ['en', 'si', 'ta']) {
+    for (final scale in [1.0, 1.5, 2.0]) {
+      for (final brightness in Brightness.values) {
+        testWidgets('every screen fits: $language, text scale $scale, ${brightness.name}', (tester) async {
+          tester.platformDispatcher.localesTestValue = [Locale(language)];
+          tester.platformDispatcher.textScaleFactorTestValue = scale;
+          tester.platformDispatcher.platformBrightnessTestValue = brightness;
+          addTearDown(tester.platformDispatcher.clearAllTestValues);
+          await visitEveryScreen(tester);
+        });
+      }
     }
   }
 }

@@ -3,6 +3,7 @@ import 'package:pharmalens_flutter/pharmalens_flutter.dart';
 
 import '../app_state.dart';
 import '../l10n.dart';
+import '../widgets/language_picker.dart';
 import 'register.dart';
 
 /// Three pages on a first run, explaining what the patient controls. It can be skipped.
@@ -69,7 +70,10 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
             child: PageView(
               controller: _pages,
               onPageChanged: (page) => setState(() => _page = page),
-              children: [for (final (icon, title, body) in pages) _Page(icon: icon, title: title, body: body)],
+              children: [
+                for (final (i, (icon, title, body)) in pages.indexed)
+                  _Page(icon: icon, title: title, body: body, footer: i == 0 ? const LanguagePicker(centred: true) : null),
+              ],
             ),
           ),
           Semantics(
@@ -105,9 +109,10 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
 }
 
 class _Page extends StatelessWidget {
-  const _Page({required this.icon, required this.title, required this.body});
+  const _Page({required this.icon, required this.title, required this.body, this.footer});
   final IconData icon;
   final String title, body;
+  final Widget? footer;
 
   @override
   Widget build(BuildContext context) {
@@ -145,6 +150,7 @@ class _Page extends StatelessWidget {
             Semantics(header: true, child: Text(title, style: text.headlineMedium, textAlign: TextAlign.center)),
             const SizedBox(height: Space.md),
             Text(body, style: text.bodyLarge?.copyWith(color: c.muted), textAlign: TextAlign.center),
+            if (footer != null) ...[const SizedBox(height: Space.xl), footer!],
           ]),
         ),
       ),

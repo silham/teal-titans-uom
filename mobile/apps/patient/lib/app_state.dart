@@ -30,6 +30,9 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
   final ScreenBoost screen;
   final PrefsStore prefs;
 
+  /// The language the patient chose; null follows the phone's.
+  Locale? locale;
+
   /// False only on a first run, until the patient has been through (or skipped) the introduction.
   bool onboarded = true;
 
@@ -64,6 +67,8 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
   Future<void> start() async {
     WidgetsBinding.instance.addObserver(this);
     onboarded = await _readPref(_onboardedKey) != null;
+    final language = await _readPref(_languageKey);
+    if (language != null) locale = Locale(language);
     try {
       status = await client.restore() ? SessionStatus.signedIn : SessionStatus.signedOut;
     } catch (_) {
@@ -77,6 +82,13 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
   }
 
   static const _onboardedKey = 'onboarded';
+  static const _languageKey = 'language';
+
+  Future<void> chooseLanguage(String code) async {
+    locale = Locale(code);
+    notifyListeners();
+    await _writePref(_languageKey, code);
+  }
 
   // Settings are a convenience: a phone that cannot read or write them still works.
   Future<String?> _readPref(String key) async {

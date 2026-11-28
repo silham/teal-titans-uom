@@ -55,15 +55,18 @@ class _PatientAppState extends State<PatientApp> {
   Widget build(BuildContext context) {
     return AppScope(
       state: widget.state,
-      child: MaterialApp(
-        navigatorKey: _navigator,
-        onGenerateTitle: (context) => context.l10n.appTitle,
-        theme: pharmaLensTheme(),
-        darkTheme: pharmaLensTheme(brightness: Brightness.dark),
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        debugShowCheckedModeBanner: false,
-        home: const _Root(),
+      child: Builder(
+        builder: (context) => MaterialApp(
+          navigatorKey: _navigator,
+          onGenerateTitle: (context) => context.l10n.appTitle,
+          theme: pharmaLensTheme(),
+          darkTheme: pharmaLensTheme(brightness: Brightness.dark),
+          locale: AppScope.of(context).locale,
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          debugShowCheckedModeBanner: false,
+          home: const _Root(),
+        ),
       ),
     );
   }

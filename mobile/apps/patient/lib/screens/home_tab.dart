@@ -144,21 +144,7 @@ class _HomeTabState extends State<HomeTab> {
             ),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: Space.lg),
-              child: largeText(context)
-                  ? Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                      for (final (icon, value, label, onTap) in stats) ...[
-                        StatCard(icon: icon, value: value, label: label, onTap: onTap, horizontal: true),
-                        const SizedBox(height: Space.sm),
-                      ],
-                    ])
-                  : IntrinsicHeight(
-                      child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                        for (final (i, (icon, value, label, onTap)) in stats.indexed) ...[
-                          if (i > 0) const SizedBox(width: Space.sm),
-                          Expanded(child: StatCard(icon: icon, value: value, label: label, onTap: onTap)),
-                        ],
-                      ]),
-                    ),
+              child: _Stats(stats),
             ),
             if (_failed && !offline)
               Padding(
@@ -177,6 +163,48 @@ class _HomeTabState extends State<HomeTab> {
       ),
     );
   }
+}
+
+typedef _Stat = (IconData icon, int? value, String label, VoidCallback? onTap);
+
+/// The summary numbers side by side, or as rows when large text or a long word would not fit a column.
+class _Stats extends StatelessWidget {
+  const _Stats(this.stats);
+  final List<_Stat> stats;
+
+  /// True when no label would have to break inside a word in a column this wide.
+  bool _wordsFit(BuildContext context, double width) => stats.every((stat) {
+        final painter = TextPainter(
+          text: TextSpan(text: stat.$3, style: Theme.of(context).textTheme.bodySmall),
+          textDirection: Directionality.of(context),
+          textScaler: MediaQuery.textScalerOf(context),
+        )..layout();
+        final longestWord = painter.minIntrinsicWidth;
+        painter.dispose();
+        return longestWord <= width;
+      });
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(builder: (context, box) {
+        // Each column less the gaps between cards, the card's padding and its border.
+        final column = (box.maxWidth - (stats.length - 1) * Space.sm) / stats.length - 2 * Space.md - 2;
+        if (largeText(context) || !_wordsFit(context, column)) {
+          return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            for (final (i, (icon, value, label, onTap)) in stats.indexed) ...[
+              if (i > 0) const SizedBox(height: Space.sm),
+              StatCard(icon: icon, value: value, label: label, onTap: onTap, horizontal: true),
+            ],
+          ]);
+        }
+        return IntrinsicHeight(
+          child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            for (final (i, (icon, value, label, onTap)) in stats.indexed) ...[
+              if (i > 0) const SizedBox(width: Space.sm),
+              Expanded(child: StatCard(icon: icon, value: value, label: label, onTap: onTap)),
+            ],
+          ]),
+        );
+      });
 }
 
 /// A new request fades and slides in, so its arrival is noticed.

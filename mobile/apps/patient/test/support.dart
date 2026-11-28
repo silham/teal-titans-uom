@@ -166,7 +166,7 @@ Future<void> tapOn(WidgetTester tester, Finder finder) async {
 Future<void> signIn(WidgetTester tester) async {
   await tester.enterText(find.byKey(const Key('email')), 'r@example.test');
   await tester.enterText(find.byKey(const Key('password')), 'a-long-password');
-  await tapOn(tester, find.widgetWithText(FilledButton, 'Sign in'));
+  await tapOn(tester, find.byType(FilledButton)); // the only one there, whatever the language
 }
 
 /// Switch tabs with the navigation bar.
