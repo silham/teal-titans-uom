@@ -33,7 +33,7 @@ def resolve_allergy(allergy: Allergy, kb: KnowledgeBase) -> tuple[str, str] | No
     if allergy.allergy_class and allergy.allergy_class in kb.allergy_classes:
         return "class", allergy.allergy_class
     key = norm(allergy.substance)
-    class_key = _CLASS_ALIASES.get(key, key.replace(" ", "_"))
+    class_key = _CLASS_ALIASES.get(key) or kb.allergy_aliases.get(key) or key.replace(" ", "_")
     if class_key in kb.allergy_classes:
         return "class", class_key
 

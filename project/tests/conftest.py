@@ -132,4 +132,7 @@ def settings(test_database_url, tmp_path):
         email_provider="console",
         consent_code_failures_per_nic_day=50,
         monitor_interval_minutes=0,  # tests run the checks themselves
+        kb_job_interval_minutes=0,
+        kb_evidence_fetch=False,  # no outbound calls from tests
+        kb_verifier_provider="mock",
     )

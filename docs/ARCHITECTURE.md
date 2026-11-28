@@ -30,7 +30,8 @@ Patient record reads and writes go through one gate, pharmalens/access.py (conse
 | Consent gate | `project/pharmalens/access.py` | The only code that reads or writes a patient record (entries in `store/record.py`). Checks the grant, keeps to its scope, audits every read and change, keeps dispensing records. See [CONSENT.md](CONSENT.md). |
 | Workflow | `project/pharmalens/graph/` | LangGraph, one thread per prescription, checkpointed in Postgres. |
 | Rules engine | `project/pharmalens/rules/` | Pure functions. No database, no model. |
-| Knowledge base | `project/pharmalens/kb/` | Loads and cross-checks the CSVs in `data/`; refuses to start on inconsistent data. |
+| Knowledge base | `project/pharmalens/kb/` | Loads and cross-checks the CSVs in `data/`; refuses to start on inconsistent data. Approved entries are layered over the files. |
+| Community knowledge base | `project/pharmalens/knowledge/` | Doctor suggestions, peer review, evidence from RxNorm and openFDA with an advisory AI check, flags, administrator curation, live reload across workers. See [KNOWLEDGE.md](KNOWLEDGE.md). |
 | Extraction | `project/pharmalens/extraction/` | Provider interface, offline mock, Claude, OpenAI and Gemini adapters, review triggers. |
 | Storage | `project/pharmalens/store/`, `project/db/migrations/` | psycopg 3, plain SQL, no ORM. Numbered migrations applied at start-up under an advisory lock. |
 | Monitoring | `project/pharmalens/monitoring/` | Fixed rules over audit metadata raise alerts and, at hard thresholds, pause a member's access to patient records; an advisory AI step ranks open alerts from counts only. See [MONITORING.md](MONITORING.md). |
@@ -137,4 +138,4 @@ Hosted: `docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d -
 - **Prototype authentication.** Two seeded demo accounts and a signed cookie. Enough to show role separation and attribute audit entries.
 - **Provisional clinical values.** Severities for allergy and duplicate rules, the aspirin cut-off and the derived rules live in `data/rules/engine_policy.csv` and await sign-off. See [DATA_CONTRACTS.md](DATA_CONTRACTS.md) §6.
 - **Fixtures, not the gold set.** Patients, test cases and prescription images under `data/fixtures/` are engineering placeholders.
-- **Out of scope:** age, pregnancy and renal contraindications; an informational severity tier; OCR hybrid; live openFDA lookups (evidence is the `source` text in the rule files); POS integration.
+- **Out of scope:** age, pregnancy and renal contraindications; an informational severity tier; OCR hybrid; openFDA lookups during screening (findings cite the entry's `source` text; openFDA is read only as evidence for suggested entries); POS integration.

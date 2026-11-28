@@ -71,7 +71,7 @@ At start-up, each synthetic patient gets a made-up 12-digit NIC derived from its
 | `sources[]` | Copied from the rule's `source` column |
 | `evidence[]` | The rule, the prescription line (with `raw_text` and `bbox`) and the patient record entry |
 | `uncertainty[]` | What could not be established |
-| `kb_version` | Hash of the reference files used |
+| `kb_version` | Hash of the reference files used, together with the approved knowledge-base entries if there are any |
 
 **Outcome** is derived from the findings and never read from rule text: `alert` if any finding is an alert, else `requires_review` if there is any finding, else `no_alert`.
 
@@ -123,6 +123,8 @@ Two more engine rules:
 - Duplicate rules count medication lines, so two brands of the same catalogue product (Brufen + Nurofen) are a duplicate.
 
 `data/abbreviations.json` is the machine-readable form of [abbreviations.md](research/abbreviations.md). A test fails if a token in the markdown is missing from the JSON.
+
+**Approved entries** (migration 010, [KNOWLEDGE.md](KNOWLEDGE.md)) are layered over these files and never written to them. Each row of `kb_entries` adds, replaces or retires one medicine, allergy class or interaction by key; its `body` has the shape of the models in `project/pharmalens/knowledge/models.py`, and the same loader checks apply. An allergy class entry carries its own severities, which become provisional policy rows `ALGC-<class>-T` and `-X`. A finding resting on an entry cites it in `sources[]`.
 
 ## 7. Open questions for the team
 

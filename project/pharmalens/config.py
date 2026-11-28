@@ -101,6 +101,17 @@ class Settings(BaseSettings):
     monitor_night_end: int = 6
     monitor_timezone: str = "Asia/Colombo"
 
+    # Community knowledge base (phase 7). The AI check is advisory: mock (offline, default), anthropic, openai or
+    # off. It uses the ANTHROPIC_* / OPENAI_* settings below and receives entries and public sources only.
+    kb_verifier_provider: str = "mock"
+    kb_evidence_fetch: bool = True     # look up RxNorm and openFDA (ingredient names are sent to them)
+    openfda_api_key: str = Field("", repr=False)  # optional; raises openFDA's request limits
+    kb_review_quorum: int = 3          # votes that can close a peer review
+    kb_reviewers_invited: int = 5      # doctors emailed about each suggestion
+    kb_review_days: int = 14           # then it goes to the administrator as it is
+    kb_job_interval_minutes: int = 10  # upkeep (review time-outs, missed AI checks); 0 turns it off
+    kb_poll_seconds: int = 60          # how often a worker checks for knowledge-base changes it missed
+
     extractor_provider: str = "mock"
     anthropic_api_key: str = Field("", repr=False)
     anthropic_model: str = ""

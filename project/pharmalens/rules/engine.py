@@ -36,4 +36,16 @@ def screen(
         *check_missing_context(meds, patient, unrecognised, kb, lines),
     ]
     findings = order_findings(merge_findings(findings))
+    _cite_added_products(findings, meds, kb)
     return ScreeningResult(findings=findings, outcome=derive_outcome(findings), kb_version=kb.version)
+
+
+def _cite_added_products(findings: list[Finding], meds: list[ReconciledMedication], kb: KnowledgeBase) -> None:
+    """A medicine identified through an approved entry (not the curated catalogue) says so in the finding."""
+    added = {m.item_id: kb.drugs[m.catalogue_id] for m in meds
+             if m.catalogue_id in kb.drugs and kb.drugs[m.catalogue_id].entry_id}
+    for finding in findings:
+        for item_id in finding.item_ids:
+            drug = added.get(item_id)
+            if drug and drug.source not in finding.sources:
+                finding.sources.append(drug.source)

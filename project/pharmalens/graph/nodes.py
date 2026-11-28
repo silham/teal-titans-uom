@@ -82,7 +82,7 @@ def _step(agent: str, tool: str, summary: str) -> dict[str, Any]:
 
 
 def build_nodes(rt: Runtime) -> dict[str, Any]:
-    db, kb = rt.db, rt.kb
+    db = rt.db  # rt.kb is read when a node runs: an approved knowledge-base entry replaces it
 
     async def organisation_of(state: RxState) -> str:
         if state.get("organisation_id"):
@@ -131,7 +131,7 @@ def build_nodes(rt: Runtime) -> dict[str, Any]:
         await repo.audit(
             db,
             AuditEvent(actor_id=actor["id"], actor_role=actor["role"], action=action,
-                       prescription_id=state["prescription_id"], kb_version=kb.version,
+                       prescription_id=state["prescription_id"], kb_version=rt.kb.version,
                        organisation_id=actor.get("organisation_id") or state.get("organisation_id"),
                        patient_id=state.get("patient_id"), **extra),
         )
@@ -150,6 +150,7 @@ def build_nodes(rt: Runtime) -> dict[str, Any]:
 
     # --- 1 Capture: Prescription Understanding -------------------------------------
     async def extract(state: RxState) -> dict[str, Any]:
+        kb = rt.kb
         pid = state["prescription_id"]
         trace: list[dict[str, Any]] = []
         if state["entry_mode"] == "typed":
@@ -190,6 +191,7 @@ def build_nodes(rt: Runtime) -> dict[str, Any]:
 
     # --- 2 Reconcile (first pass): Medication Identity ----------------------------
     async def reconcile_prelim(state: RxState) -> dict[str, Any]:
+        kb = rt.kb
         extraction = ExtractionOutput.model_validate(state["extraction"])
         meds, _ = reconcile_all(extraction, access.unknown_context(state.get("patient_id")), kb)
         await repo.set_reconciled(
@@ -373,6 +375,7 @@ def build_nodes(rt: Runtime) -> dict[str, Any]:
 
     # --- 2 Reconcile (final): Medication Identity -----------------------------------
     async def reconcile(state: RxState) -> dict[str, Any]:
+        kb = rt.kb
         pid = state["prescription_id"]
         extraction = ExtractionOutput.model_validate(state["extraction"])
         patient = await patient_of(state)
@@ -409,6 +412,7 @@ def build_nodes(rt: Runtime) -> dict[str, Any]:
 
     # --- 4 Screen: Clinical Evidence ---------------------------------------------
     async def screen(state: RxState) -> dict[str, Any]:
+        kb = rt.kb
         pid = state["prescription_id"]
         extraction = ExtractionOutput.model_validate(state["extraction"])
         patient = await patient_of(state)

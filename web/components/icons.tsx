@@ -22,6 +22,7 @@ export const IconRecord = (p: P) => <Svg {...p}><path d="M3 12h3l2 5 4-12 2 7h7"
 export const IconRegistrations = (p: P) => <Svg {...p}><path d="M9 11.5 11 13.5 15 9.5" /><circle cx="12" cy="12" r="9" /></Svg>;
 export const IconMonitoring = (p: P) => <Svg {...p}><path d="M3 12h4l2-6 3 12 2.5-8 1.5 4H21" /></Svg>;
 export const IconAccounts = (p: P) => <Svg {...p}><circle cx="9" cy="8" r="3.2" /><path d="M3.5 20a5.5 5.5 0 0 1 11 0" /><path d="M18 8v6M15 11h6" /></Svg>;
+export const IconKnowledge = (p: P) => <Svg {...p}><path d="M4 5a2 2 0 0 1 2-2h13v15H6a2 2 0 0 0-2 2V5Z" /><path d="M4 20a2 2 0 0 0 2 1h13v-3" /><path d="M11.5 7v6M8.5 10h6" /></Svg>;
 export const IconMenu = (p: P) => <Svg {...p}><path d="M4 6h16M4 12h16M4 18h16" /></Svg>;
 export const IconClose = (p: P) => <Svg {...p}><path d="m6 6 12 12M18 6 6 18" /></Svg>;
 export const IconLogout = (p: P) => <Svg {...p}><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3" /><path d="M10 17 5 12l5-5" /><path d="M5 12h12" /></Svg>;
@@ -41,5 +42,6 @@ export const NAV_ICON: Record<string, (p: P) => React.ReactElement> = {
   "My record": IconRecord,
   "Registrations": IconRegistrations,
   "Monitoring": IconMonitoring,
+  "Knowledge base": IconKnowledge,
   "Accounts": IconAccounts,
 };

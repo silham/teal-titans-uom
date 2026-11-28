@@ -15,7 +15,11 @@ from ..events import EventBus
 from ..graph.build import build_graph
 from ..graph.nodes import Runtime
 from ..graph.runner import GraphRunner
-from ..kb.loader import load_kb
+from ..kb.loader import KnowledgeBase, build_kb, read_base
+from ..knowledge import review as kb_review
+from ..knowledge.reload import KbWatcher
+from ..knowledge.sources import DatabaseCache, SourceClient
+from ..knowledge.verify import VerificationService
 from ..monitoring.engine import run_forever as run_monitoring
 from ..observability import RequestLogMiddleware, configure_logging
 from ..notify import Notifier, get_email_sender, get_push_sender
@@ -23,7 +27,8 @@ from ..store import repo
 from ..store.db import Database
 from ..store.locks import RunLocks, SetupLock
 from ..store.seed import seed
-from .routers import admin, auth, consent, erx, me, monitoring, organisations, prescriptions, records, scanner, scanning
+from .routers import (admin, auth, consent, erx, knowledge, me, monitoring, organisations, prescriptions, records,
+                      scanner, scanning)
 
 log = logging.getLogger("pharmalens")
 
@@ -56,7 +61,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         if problems:
             raise RuntimeError(f"Refusing to start in {settings.pharmalens_env}:\n - " + "\n - ".join(problems))
         configure_logging(settings)
-        kb = load_kb(settings.data_dir)  # fails fast on inconsistent reference data
+        base = read_base(settings.data_dir)
+        build_kb(base)  # fails fast on inconsistent reference data
         db = Database(settings.database_url, settings.db_pool_max)
         await db.open()
         applied = await db.migrate()  # under its own lock: workers starting together apply each migration once
@@ -65,24 +71,38 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         notifier = Notifier(get_email_sender(settings), get_push_sender(settings))
 
         checkpointer = AsyncPostgresSaver(db.pool)  # type: ignore[arg-type]
+        runtime: Runtime | None = None
+
+        def use_kb(kb: KnowledgeBase) -> None:
+            app.state.kb = kb
+            if runtime is not None:
+                runtime.kb = kb
+
+        # The curated files plus the approved entries, rebuilt whenever an administrator changes them.
+        watcher = KbWatcher(settings.database_url, db, base, use_kb, settings.kb_poll_seconds)
+        await watcher.start()
         async with SetupLock(settings.database_url):  # seed and checkpointer tables: one worker at a time
-            await seed(db, kb, settings)
+            await seed(db, app.state.kb, settings)
             await checkpointer.setup()
-        runtime = Runtime(db=db, kb=kb, settings=settings, notifier=notifier)
+        runtime = Runtime(db=db, kb=app.state.kb, settings=settings, notifier=notifier)
         bus = EventBus(settings.database_url, db)
         await bus.start()
         locks = RunLocks(settings.database_url)
         runner = GraphRunner(build_graph(runtime, checkpointer), runtime, bus, locks)
 
-        app.state.settings, app.state.kb, app.state.db, app.state.runner = settings, kb, db, runner
-        app.state.notifier, app.state.bus = notifier, bus
+        app.state.settings, app.state.db, app.state.runner = settings, db, runner
+        app.state.notifier, app.state.bus, app.state.knowledge = notifier, bus, watcher
+        verification = VerificationService(db, settings, SourceClient(settings, DatabaseCache(db)), watcher)
+        app.state.verification = verification
         app.state.ready = True
 
         await _recover_runs(app, 10)
         background = [asyncio.create_task(_recovery_loop(app))]
         if settings.monitor_interval_minutes > 0:
             background.append(asyncio.create_task(run_monitoring(db, settings, notifier)))
-        log.info("PharmaLens ready: knowledge base %s, extractor %s, environment %s", kb.version,
+        if settings.kb_job_interval_minutes > 0:
+            background.append(asyncio.create_task(kb_review.run_forever(db, settings, notifier, verification)))
+        log.info("PharmaLens ready: knowledge base %s, extractor %s, environment %s", app.state.kb.version,
                  settings.extractor_provider, settings.environment)
         try:
             yield
@@ -92,6 +112,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 task.cancel()
             await asyncio.gather(*background, return_exceptions=True)
             await runner.shutdown()
+            await verification.close()
+            await watcher.stop()
             await bus.stop()
             await locks.close()
             await notifier.drain()
@@ -100,12 +122,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app = FastAPI(
         title="PharmaLens API",
         description="Pharmacist-in-the-loop prescription safety assistant. Prototype; synthetic data only.",
-        version="0.6.0",
+        version="0.7.0",
         lifespan=lifespan,
     )
     app.state.ready = False
     app.add_middleware(RequestLogMiddleware)
-    for module in (auth, prescriptions, consent, organisations, admin, monitoring, me, records, scanning, scanner, erx):
+    for module in (auth, prescriptions, consent, organisations, admin, monitoring, me, records, scanning, scanner, erx,
+                   knowledge):
         app.include_router(module.router)
     app.include_router(observability.router)
 

@@ -1,5 +1,17 @@
 """Knowledge base: curated reference data loaded from data/*.csv."""
 
-from .loader import KnowledgeBase, KnowledgeBaseError, get_kb, load_kb, norm
+from .loader import (
+    BaseRows,
+    KnowledgeBase,
+    KnowledgeBaseError,
+    OverlayEntry,
+    build_kb,
+    build_tolerant,
+    get_kb,
+    load_kb,
+    norm,
+    read_base,
+)
 
-__all__ = ["KnowledgeBase", "KnowledgeBaseError", "get_kb", "load_kb", "norm"]
+__all__ = ["BaseRows", "KnowledgeBase", "KnowledgeBaseError", "OverlayEntry", "build_kb", "build_tolerant",
+           "get_kb", "load_kb", "norm", "read_base"]

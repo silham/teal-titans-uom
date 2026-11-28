@@ -25,7 +25,7 @@ from ..datasets import (
     patients_file,
     test_cases_file,
 )
-from ..kb.loader import load_kb
+from ..kb.loader import KnowledgeBase, load_kb
 from ..pipeline import run_screening
 from .metrics import ScreeningScore, score_case
 
@@ -40,8 +40,9 @@ SCREENING_TARGETS = {
 }
 
 
-def run_screening_eval(data_dir: Path) -> dict[str, Any]:
-    kb = load_kb(data_dir)
+def run_screening_eval(data_dir: Path, kb: KnowledgeBase | None = None) -> dict[str, Any]:
+    """Score the screening cases against `kb`, or the curated knowledge base."""
+    kb = kb or load_kb(data_dir)
     patients = load_patients(data_dir)
     labels = load_labels(data_dir)
     cases = load_test_cases(data_dir)
