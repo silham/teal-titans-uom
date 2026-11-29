@@ -10,9 +10,9 @@ import { KB_KIND } from "@/lib/kb";
 import type { KbListEntry } from "@/lib/types";
 
 /** Search the live knowledge base. `base` is where an entry opens. */
-export default function KbBrowser({ base }: { base: string }) {
+export default function KbBrowser({ base, initialOrigin = "" }: { base: string; initialOrigin?: string }) {
   const [kind, setKind] = useState("");
-  const [origin, setOrigin] = useState("");
+  const [origin, setOrigin] = useState(initialOrigin);
   const [q, setQ] = useState("");
   const [data, setData] = useState<{ kb_version: string; entries: KbListEntry[] } | null>(null);
   const [error, setError] = useState<string | null>(null);

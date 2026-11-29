@@ -12,17 +12,47 @@ import { SkeletonCard, SkeletonTableRows } from "@/components/Skeleton";
 import { IconKnowledge, IconUpload } from "@/components/icons";
 import { ApiError, api, formatTime, postJson } from "@/lib/api";
 import { AI_VERDICT, KB_ACTION, KB_KIND } from "@/lib/kb";
-import type { KbFlag, KbProposalSummary } from "@/lib/types";
+import type { KbFlag, KbImport, KbProposalSummary } from "@/lib/types";
 
 interface Problem { entry_id: string; problem: string; kind: string; key: string }
 const TABS = [
   ["awaiting_admin", "To decide"], ["peer_declined", "Declined by reviewers"], ["peer_review", "In peer review"],
-  ["flags", "Flags"], ["entries", "Entries"], ["decided", "Decided"], ["problems", "Left out"],
+  ["flags", "Flags"], ["entries", "Entries"], ["decided", "Decided"], ["imports", "Imports"], ["problems", "Left out"],
 ] as const;
 type Tab = (typeof TABS)[number][0];
 
+function Imports() {
+  const [rows, setRows] = useState<KbImport[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  useEffect(() => { api<KbImport[]>("/admin/kb/imports").then(setRows).catch((err) => setError(err.message)); }, []);
+  if (error) return <div className="notice error" role="alert">{error}</div>;
+  return (
+    <div className="card flush table-scroll">
+      <table>
+        <thead><tr><th>Import</th><th>Files</th><th>Changes</th><th>Rules version</th></tr></thead>
+        <tbody>
+          {rows === null && <SkeletonTableRows cols={4} rows={3} />}
+          {rows?.length === 0 && (
+            <EmptyRow cols={4} icon={<IconUpload size={22} />} title="Nothing imported yet" hint="Load many entries at once from CSV files."
+              action={<Link className="button" href="/admin/kb/import">Import CSV</Link>} />
+          )}
+          {rows?.map((r) => (
+            <tr key={r.import_id}>
+              <td>{r.reason}<div className="muted small">{[r.created_by_name, formatTime(r.created_at)].filter(Boolean).join(" · ")} · <span className="mono">{r.import_id}</span></div></td>
+              <td className="small">{r.files.map((f) => <div key={f.kind}>{f.name} ({f.rows})</div>)}</td>
+              <td className="small">{r.counts.add} added · {r.counts.replace} replaced · {r.counts.unchanged} unchanged</td>
+              <td className="mono small">{r.kb_version_after}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
 function AdminKnowledge() {
-  const wanted = useSearchParams().get("tab");
+  const params = useSearchParams();
+  const wanted = params.get("tab");
   const [tab, setTab] = useState<Tab>(() => TABS.find(([value]) => value === wanted)?.[0] ?? "awaiting_admin");
   const [rows, setRows] = useState<KbProposalSummary[] | null>(null);
   const [flags, setFlags] = useState<KbFlag[] | null>(null);
@@ -36,7 +66,7 @@ function AdminKnowledge() {
   useEffect(loadCounts, [loadCounts]);
   useEffect(() => {
     setRows(null);
-    if (tab === "flags" || tab === "entries" || tab === "problems") return;
+    if (tab === "flags" || tab === "entries" || tab === "problems" || tab === "imports") return;
     api<KbProposalSummary[]>(`/admin/kb/proposals?status=${tab}`).then(setRows).catch((err) => setError(err.message));
   }, [tab]);
 
@@ -68,7 +98,7 @@ function AdminKnowledge() {
         ))}
       </div>
       {error && <div className="notice error" role="alert">{error}</div>}
-      {tab === "entries" ? <KbBrowser base="/admin/kb/entries" /> : tab === "flags" ? (
+      {tab === "entries" ? <KbBrowser base="/admin/kb/entries" initialOrigin={params.get("origin") ?? ""} /> : tab === "imports" ? <Imports /> : tab === "flags" ? (
         flags === null ? <SkeletonCard /> : <div className="card">
           {flags.length === 0 && <EmptyState title="No open flags" />}
           <ul className="erx-lines">

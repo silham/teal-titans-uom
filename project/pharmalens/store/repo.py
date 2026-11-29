@@ -326,17 +326,26 @@ async def resolve_finding(
 
 # --- audit ------------------------------------------------------------------------
 
-async def audit(db: Database, event: AuditEvent) -> None:
-    await db.execute(
-        """INSERT INTO audit_log (actor_id, actor_role, action, prescription_id, entity, before, after,
+_INSERT_AUDIT = """INSERT INTO audit_log (actor_id, actor_role, action, prescription_id, entity, before, after,
                                   reason_code, note, kb_version, organisation_id, patient_id, consent_grant_id)
-           VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)""",
-        (event.actor_id, event.actor_role, event.action, event.prescription_id, event.entity,
+           VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)"""
+
+
+def _audit_values(event: AuditEvent) -> tuple:
+    return (event.actor_id, event.actor_role, event.action, event.prescription_id, event.entity,
          Jsonb(event.before) if event.before is not None else None,
          Jsonb(event.after) if event.after is not None else None,
          event.reason_code, event.note, event.kb_version,
-         event.organisation_id, event.patient_id, event.consent_grant_id),
-    )
+         event.organisation_id, event.patient_id, event.consent_grant_id)
+
+
+async def audit(db: Database, event: AuditEvent) -> None:
+    await db.execute(_INSERT_AUDIT, _audit_values(event))
+
+
+async def audit_in(conn, event: AuditEvent) -> None:
+    """Record an event inside the caller's transaction, so it is written only if the change is."""
+    await conn.execute(_INSERT_AUDIT, _audit_values(event))
 
 
 async def list_audit(

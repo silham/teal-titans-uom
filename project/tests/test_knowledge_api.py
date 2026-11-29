@@ -333,3 +333,96 @@ async def test_two_approvals_at_once_cannot_both_add_the_same_rule(settings):
                   "impact_acknowledged": True}
         replies = await asyncio.gather(*[admin.post("/api/admin/kb/entries", json=change) for _ in range(3)])
         assert sorted(r.status_code for r in replies) == [201, 422, 422], [r.text for r in replies]
+
+
+# --- bulk import ----------------------------------------------------------------------------
+
+DRUG_CSV = ("brand_names,active_ingredients,strength,form,drug_class,source\n"
+            "Newdol,Newdrug,10 mg,tablet,Test class,Synthetic test reference\n")
+RULE_CSV = ("drug_a,drug_b,severity,mechanism_effect,recommended_action,source\n"
+            "Newdrug,Metformin,major,Synthetic test mechanism,Monitor closely,Synthetic test reference\n")
+
+
+def csv_files(**files: str) -> dict:
+    return {kind: (f"{kind}.csv", text.encode(), "text/csv") for kind, text in files.items()}
+
+
+async def test_an_import_is_previewed_then_applied_as_one_revision(settings):
+    async with running(settings) as s:
+        admin = await s.login("admin", "admin-pw-123")
+        files = csv_files(drugs=DRUG_CSV, interactions=RULE_CSV)
+        doctor = await s.login("doctor", "doctor-pw-123")
+        for client in (doctor, s.pharmacist):
+            assert (await client.post("/api/admin/kb/import/preview", files=files)).status_code == 403
+            assert (await client.post("/api/admin/kb/import", files=files, data={
+                "reason": "Trying it", "kb_version": "x"})).status_code == 403
+        assert (await admin.post("/api/admin/kb/import/preview")).status_code == 422
+        template = await admin.get("/api/admin/kb/import/templates/interaction.csv")
+        assert template.status_code == 200 and "attachment" in template.headers["content-disposition"]
+
+        before = await version(s)
+        revision = (await s.app.state.db.fetch_one("SELECT revision FROM kb_revision"))["revision"]
+        preview = await ok(admin.post("/api/admin/kb/import/preview", files=files))
+        assert preview["ok"] and preview["counts"] == {"add": 2, "replace": 0, "unchanged": 0}
+        assert preview["kb_version"] == before == await version(s)  # a preview writes nothing
+
+        form = {"reason": "First catalogue import", "kb_version": preview["kb_version"], "impact_acknowledged": "true"}
+        applied = await ok(admin.post("/api/admin/kb/import", files=files, data=form), 201)
+        assert await version(s) == applied["kb_version"] != before
+        assert (await s.app.state.db.fetch_one("SELECT revision FROM kb_revision"))["revision"] == revision + 1
+        entry = await ok(admin.get("/api/kb/entries/interaction/CI001"))
+        assert entry["origin"] == "admin" and applied["import_id"] in entry["history"][0]["reason"]
+        assert "CI001" in await screened_refs(s, [("Newdol", "10 mg"), ("Glucophage", "500 mg")])
+
+        [listed] = await ok(admin.get("/api/admin/kb/imports"))
+        assert listed["import_id"] == applied["import_id"] and listed["counts"]["add"] == 2
+        log = (await admin.get("/api/admin/audit", params={"action": "kb."})).json()
+        assert sum(e["action"] == "kb.entry.added" for e in log) == 2
+        assert sum(e["action"] == "kb.import.applied" for e in log) == 1
+
+        # The same files again: the preview shows nothing to do, and applying it is refused.
+        again = await ok(admin.post("/api/admin/kb/import/preview", files=files))
+        assert again["counts"] == {"add": 0, "replace": 0, "unchanged": 2}
+        nothing = await admin.post("/api/admin/kb/import", files=files,
+                                   data={**form, "kb_version": again["kb_version"]})
+        assert nothing.status_code == 422
+
+
+async def test_an_import_is_all_or_nothing_and_not_applied_to_a_changed_knowledge_base(settings):
+    async with running(settings) as s:
+        admin = await s.login("admin", "admin-pw-123")
+        before = await version(s)
+        bad = csv_files(drugs=DRUG_CSV, interactions=RULE_CSV.replace("Metformin", "Nosuchdrug"))
+        preview = await ok(admin.post("/api/admin/kb/import/preview", files=bad))
+        assert not preview["ok"] and preview["errors"][0]["line"] == 2
+        refused = await admin.post("/api/admin/kb/import", files=bad,
+                                   data={"reason": "Should fail", "kb_version": before})
+        assert refused.status_code == 422 and refused.json()["detail"]["problems"]
+        assert await version(s) == before
+
+        files = csv_files(drugs=DRUG_CSV)
+        preview = await ok(admin.post("/api/admin/kb/import/preview", files=files))
+        await ok(admin.post("/api/admin/kb/entries", json={
+            "kind": "drug", "reason": "Added meanwhile",
+            "body": {**NEW_DRUG, "brand_names": ["Elsewhere"], "active_ingredients": "Elsedrug"}}), 201)
+        stale = await admin.post("/api/admin/kb/import", files=files,
+                                 data={"reason": "Old preview", "kb_version": preview["kb_version"]})
+        assert stale.status_code == 409 and "changed" in stale.text
+        assert await ok(admin.get("/api/admin/kb/imports")) == []
+
+
+async def test_an_import_that_changes_screening_must_be_acknowledged(settings):
+    async with running(settings) as s:
+        admin = await s.login("admin", "admin-pw-123")
+        rows = s.app.state.knowledge.snapshot.kb.interactions
+        text = "rule_id,drug_a,drug_b,severity,mechanism_effect,recommended_action,source\n" + "".join(
+            f"{r.rule_id},{r.side_a.label},{r.side_b.label},moderate,Synthetic change,Monitor closely,Synthetic test\n"
+            for r in rows)
+        files = csv_files(interactions=text)
+        preview = await ok(admin.post("/api/admin/kb/import/preview", files=files))
+        assert preview["impact"]["changed_cases"]
+        form = {"reason": "Downgrade everything", "kb_version": preview["kb_version"]}
+        refused = await admin.post("/api/admin/kb/import", files=files, data=form)
+        assert refused.status_code == 409 and refused.json()["detail"]["impact"]["changed_cases"]
+        assert await version(s) == preview["kb_version"]
+        await ok(admin.post("/api/admin/kb/import", files=files, data={**form, "impact_acknowledged": "true"}), 201)

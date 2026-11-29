@@ -68,7 +68,7 @@ function UserMenu({ user, meta, onSwitch, onSignOut }: {
     return () => { document.removeEventListener("mousedown", outside); document.removeEventListener("keydown", escape); };
   }, [open]);
 
-  const initials = user.display_name.split(/\s+/).slice(0, 2).map((w) => w.charAt(0).toUpperCase()).join("");
+  const initials = user.display_name.split(/\s+/).filter((w) => /^\p{L}/u.test(w)).slice(0, 2).map((w) => w.charAt(0).toUpperCase()).join("");
   return (
     <div className="user-menu" ref={box}>
       <button type="button" className="user-button" aria-expanded={open} aria-haspopup="true" onClick={() => setOpen(!open)}>
