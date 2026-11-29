@@ -1,6 +1,6 @@
 # PharmaLens mobile apps
 
-**Status:** phases 3 and 3b of the commercial plan, plus a redesign of the patient app. Both apps run on iOS (tested on the simulator); Android is set up but has not been built. Synthetic data only.
+**Status:** phases 3 and 3b of the commercial plan, plus a redesign of the patient app. Both apps run on iOS (tested on the simulator); Android release builds start on the emulator; the apps' features have not been tested on Android. Synthetic data only.
 
 ```
 mobile/
@@ -100,6 +100,26 @@ flutter run --dart-define=API_BASE_URL=https://api.example.lk/   # any other API
 ```
 
 Plain HTTP is allowed only to local addresses: `NSAllowsLocalNetworking` on iOS, and debug builds only on Android. Production must use HTTPS.
+
+## Android releases
+
+[release-apk.yml](../.github/workflows/release-apk.yml) builds both apps and publishes them under the repository's **Releases** as `android-build-N`, with `SHA256SUMS.txt`. It runs when a change under `mobile/` (or to the workflow) reaches `main`, and can be started by hand under **Actions > Release APKs > Run workflow**. A run on another branch keeps the APKs as run artifacts and publishes no release.
+
+- **Server:** the apps are built for `https://pharmalens.silham.dev/`. To change it, set the repository variable `API_BASE_URL` (HTTPS, ending in `/`) and run the workflow again.
+- **Version:** the version name comes from each app's `pubspec.yaml`. The build number is the workflow's run number, so each release installs over the one before. Renaming the workflow file restarts that number, and phones refuse a lower one.
+- **Flutter:** the workflow pins the version in `FLUTTER_VERSION`.
+- **Tests:** the app's tests and the shared packages' tests must pass before an APK is built. The API tests run separately, in `ci.yml`, and do not hold back a release.
+- **Who can download:** whoever can see the repository.
+
+### Signing key (set up once)
+
+Android installs an update only if it is signed with the same key as the installed app.
+
+1. Run `scripts/make_android_keystore.sh`. It writes the key outside the repository, to `~/pharmalens-signing`.
+2. Add the two repository secrets it names, `ANDROID_KEYSTORE_BASE64` and `ANDROID_KEYSTORE_PASSWORD`, under **Settings > Secrets and variables > Actions**.
+3. Back up that folder. If the key is lost, everyone has to uninstall and reinstall.
+
+Without the secrets the workflow fails and publishes nothing. A local `flutter build apk --release` uses the debug key unless `ANDROID_KEYSTORE_PATH` and `ANDROID_KEYSTORE_PASSWORD` are set.
 
 ## Sessions
 
