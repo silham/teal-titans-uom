@@ -3,7 +3,7 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: "PharmaLens — Prescription safety, before dispensing",
-  description: "Pharmacist-in-the-loop prescription safety assistant (prototype, synthetic data only)",
+  description: "Prescription safety review for pharmacies and clinics, with the pharmacist making every decision.",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

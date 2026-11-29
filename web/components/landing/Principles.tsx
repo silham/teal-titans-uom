@@ -1,7 +1,7 @@
 import SectionHeading from "./SectionHeading";
 
 const PRINCIPLES = [
-  { text: "Synthetic data only. The prototype runs on made-up patients and prescriptions — never real clinical records.", who: "Safety first", role: "Scope boundary" },
+  { text: "Patients decide who can see their record. Pharmacies and clinics ask first, and access can be stopped at any time.", who: "Your consent, your record", role: "Privacy" },
   { text: "A pharmacist makes every decision. The system never dispenses, substitutes or approves a medicine on its own.", who: "Human-in-the-loop", role: "Core principle" },
   { text: "Every alert is linked to its source. Findings cite the rule and reference they came from, with uncertainty shown.", who: "Evidence-linked", role: "Transparency" },
   { text: "Everything is auditable. Reads, confirmations and decisions are recorded in an append-only trail.", who: "Full audit trail", role: "Accountability" },

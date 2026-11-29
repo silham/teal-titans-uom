@@ -110,9 +110,6 @@ export default function Shell({ children, area = "work" }: { children: React.Rea
 
   return (
     <SessionContext.Provider value={{ user, meta }}>
-      <div className="banner" role="note">
-        Prototype with synthetic data only. Not for clinical use. A pharmacist makes every decision; the system never dispenses or substitutes.
-      </div>
       <div className="app">
         {menuOpen && <div className="app-backdrop" onClick={() => setMenuOpen(false)} aria-hidden />}
         <aside className={`sidebar ${menuOpen ? "open" : ""}`} aria-label="Main navigation">

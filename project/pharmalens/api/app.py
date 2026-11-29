@@ -121,7 +121,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     app = FastAPI(
         title="PharmaLens API",
-        description="Pharmacist-in-the-loop prescription safety assistant. Prototype; synthetic data only.",
+        description="Pharmacist-in-the-loop prescription safety assistant.",
         version="0.7.0",
         lifespan=lifespan,
     )

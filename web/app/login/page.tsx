@@ -2,8 +2,8 @@
 
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Suspense, useState } from "react";
-import { ApiError, postJson } from "@/lib/api";
+import { Suspense, useEffect, useState } from "react";
+import { api, ApiError, postJson } from "@/lib/api";
 import BrandMark from "@/components/BrandMark";
 import { IconCheck } from "@/components/icons";
 import type { User } from "@/lib/types";
@@ -32,9 +32,9 @@ const COPY = {
   },
   default: {
     title: "Sign in",
-    blurb: "Prescription safety review for pharmacies and clinics. Prototype with synthetic data only.",
+    blurb: "Prescription safety review for pharmacies and clinics.",
     brandTitle: "Prescription safety, before dispensing.",
-    points: ["Pharmacist-in-the-loop by design", "Evidence-linked alerts", "Synthetic data only"],
+    points: ["Pharmacist-in-the-loop by design", "Evidence-linked alerts", "A full, auditable review trail"],
   },
 };
 
@@ -58,6 +58,11 @@ function LoginForm() {
   const [code, setCode] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [demoAccounts, setDemoAccounts] = useState(false);
+
+  useEffect(() => {
+    api<{ demo_accounts: boolean }>("/auth/config").then((c) => setDemoAccounts(c.demo_accounts)).catch(() => undefined);
+  }, []);
 
   async function run(action: () => Promise<void>) {
     setBusy(true);
@@ -103,7 +108,6 @@ function LoginForm() {
             ))}
           </ul>
         </div>
-        <p className="small" style={{ color: "rgba(255,255,255,0.7)", margin: 0 }}>Prototype with synthetic data only. Not for clinical use.</p>
       </aside>
 
       <div className="auth-form-wrap">
@@ -145,11 +149,13 @@ function LoginForm() {
                 <Link href="/register">Register a pharmacy or clinic</Link> · <Link href="/invite">Set up an invited account</Link>
               </p>
             )}
-            <p className="muted small">
-              Demo accounts (synthetic) sign in with a short name instead of an email: <span className="mono">staff</span>,{" "}
-              <span className="mono">pharmacist</span>, <span className="mono">doctor</span>, <span className="mono">admin</span> and{" "}
-              <span className="mono">patient</span>. Passwords are set in the deployment&apos;s environment. Codes sent by email appear in the API log during development.
-            </p>
+            {demoAccounts && (
+              <p className="muted small">
+                Demo accounts sign in with a short name instead of an email: <span className="mono">staff</span>,{" "}
+                <span className="mono">pharmacist</span>, <span className="mono">doctor</span>, <span className="mono">admin</span> and{" "}
+                <span className="mono">patient</span>. Passwords are set in the deployment&apos;s environment. Codes sent by email appear in the API log during development.
+              </p>
+            )}
           </form>
         )}
       </div>

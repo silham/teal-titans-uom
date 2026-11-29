@@ -93,6 +93,12 @@ async def _session_reply(request: Request, response: Response, account: dict, or
     return principal.public()
 
 
+@router.get("/config")
+async def sign_in_config(request: Request) -> dict[str, bool]:
+    """What the sign-in page needs before anyone is signed in."""
+    return {"demo_accounts": app_state(request).settings.seed_demo}
+
+
 @router.post("/login")
 async def login(body: LoginRequest, request: Request, response: Response) -> dict[str, Any]:
     state = app_state(request)

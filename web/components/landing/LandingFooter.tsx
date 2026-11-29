@@ -30,7 +30,7 @@ export default function LandingFooter() {
           </div>
         </div>
         <p className="lfoot-note">
-          Prototype with synthetic data only. Not for clinical use. A pharmacist makes every decision; the system never dispenses or substitutes.
+          A pharmacist makes every decision; the system never dispenses or substitutes.
         </p>
       </div>
     </footer>

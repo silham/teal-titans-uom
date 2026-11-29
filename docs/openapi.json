@@ -3460,7 +3460,7 @@
     }
   },
   "info": {
-    "description": "Pharmacist-in-the-loop prescription safety assistant. Prototype; synthetic data only.",
+    "description": "Pharmacist-in-the-loop prescription safety assistant.",
     "title": "PharmaLens API",
     "version": "0.7.0"
   },
@@ -4879,6 +4879,32 @@
           }
         },
         "summary": "Accept Invite",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/auth/config": {
+      "get": {
+        "description": "What the sign-in page needs before anyone is signed in.",
+        "operationId": "sign_in_config_api_auth_config_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "boolean"
+                  },
+                  "title": "Response Sign In Config Api Auth Config Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Sign In Config",
         "tags": [
           "auth"
         ]
