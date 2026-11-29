@@ -5,17 +5,13 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
 import { api, ApiError, postJson } from "@/lib/api";
 import BrandMark from "@/components/BrandMark";
+import { clearSession } from "@/components/Shell";
+import { SkeletonCard } from "@/components/Skeleton";
 import { IconCheck } from "@/components/icons";
+import { homeFor } from "@/lib/nav";
 import type { User } from "@/lib/types";
 
 type LoginReply = User | { mfa_required: true; challenge_id: string };
-
-function home(user: User): string {
-  if (user.kind === "admin") return "/admin";
-  if (user.kind === "patient") return "/me";
-  if (user.organisation?.status !== "verified") return "/team";
-  return user.organisation.kind === "clinic" ? "/records" : "/queue";
-}
 
 const COPY = {
   patient: {
@@ -80,7 +76,8 @@ function LoginForm() {
     run(async () => {
       const reply = await postJson<LoginReply>("/auth/login", { identifier, password });
       if ("mfa_required" in reply) { setChallenge(reply.challenge_id); setBusy(false); return; }
-      router.replace(home(reply));
+      clearSession();
+      router.replace(homeFor(reply));
     });
   }
 
@@ -88,7 +85,8 @@ function LoginForm() {
     event.preventDefault();
     run(async () => {
       const user = await postJson<User>("/auth/mfa", { challenge_id: challenge, code });
-      router.replace(home(user));
+      clearSession();
+      router.replace(homeFor(user));
     });
   }
 
@@ -165,7 +163,7 @@ function LoginForm() {
 
 export default function LoginPage() {
   return (
-    <Suspense fallback={<div className="login-wrap"><p className="muted row"><span className="spinner" aria-hidden /> Loading…</p></div>}>
+    <Suspense fallback={<div className="login-wrap" aria-busy="true"><div className="login-card"><SkeletonCard lines={5} /></div></div>}>
       <LoginForm />
     </Suspense>
   );

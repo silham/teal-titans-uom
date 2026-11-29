@@ -8,6 +8,8 @@ import Shell, { useSession } from "@/components/Shell";
 import { ApiError, api, formatTime, postForm, postJson } from "@/lib/api";
 import { erxLineText } from "@/lib/labels";
 import type { ConsentRequest, PharmacyErx, Scan } from "@/lib/types";
+import PageHead from "@/components/PageHead";
+import { IconNewRx } from "@/components/icons";
 
 interface TypedLine { drug_name: string; strength: string; form: string; dose: string; frequency: string; duration: string }
 const EMPTY: TypedLine = { drug_name: "", strength: "", form: "", dose: "", frequency: "", duration: "" };
@@ -306,10 +308,8 @@ function NewPrescription() {
 
   return (
     <div className="stack">
-      <div>
-        <h1>New prescription</h1>
-        <p className="muted">Identify the patient, then upload a photo of the prescription, type it in, or open the e-prescription the patient shows you.</p>
-      </div>
+      <PageHead icon={<IconNewRx size={26} />} title="New prescription"
+        subtitle="Identify the patient, then upload a photo of the prescription, type it in, or open the e-prescription the patient shows you." />
       {error && <div className="notice error" role="alert">{error}</div>}
 
       <PatientStep choice={choice} onChoice={setChoice} initial={startedRequest} />

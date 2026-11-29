@@ -5,9 +5,12 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import FindingCard from "@/components/FindingCard";
 import Shell from "@/components/Shell";
+import { Skeleton } from "@/components/Skeleton";
 import { ApiError, api, postJson } from "@/lib/api";
 import { SCOPE_LABEL } from "@/lib/labels";
 import type { ClinicErx, Finding } from "@/lib/types";
+import PageHead from "@/components/PageHead";
+import { IconRx } from "@/components/icons";
 
 interface Consented { patient_id: string; name: string; grant_id: string; scope: string[]; expires_at: string }
 interface Drug { catalogue_id: string; brand_names: string[]; active_ingredients: string; strength: string; form: string }
@@ -143,11 +146,8 @@ function WritePrescription() {
     <div className="stack">
       <div>
         <p className="small" style={{ margin: 0 }}><Link href="/erx">← Prescriptions</Link></p>
-        <h1>Write a prescription</h1>
-        <p className="muted" style={{ margin: 0 }}>
-          It is checked against the patient&apos;s record as your consultation consent shows it, then signed with your verified registration.
-          The patient shows it at a pharmacy with a one-time code from their app.
-        </p>
+        <PageHead icon={<IconRx size={26} />} title="Write a prescription"
+          subtitle="It is checked against the patient's record as your consultation consent shows it, then signed with your verified registration. The patient shows it at a pharmacy with a one-time code from their app." />
       </div>
       {error && (
         <div className="notice error" role="alert">
@@ -158,7 +158,7 @@ function WritePrescription() {
 
       <section className="card stack" aria-labelledby="patient-title">
         <h2 id="patient-title" style={{ margin: 0 }}>Patient</h2>
-        {patients === null ? <p className="muted">Loading…</p> : patients.length === 0 ? (
+        {patients === null ? <div style={{ maxWidth: 420 }} aria-busy="true"><span className="sr-only">Loading…</span><Skeleton height={38} /></div> : patients.length === 0 ? (
           <p className="muted" style={{ margin: 0 }}>
             No patient has given your clinic consultation consent that is still in force. Ask for it under <Link href="/records">Patients</Link>.
           </p>

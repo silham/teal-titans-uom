@@ -7,6 +7,8 @@ import RecordEntries, { entryText, provenance } from "@/components/RecordEntries
 import Shell from "@/components/Shell";
 import PageHead, { Stat } from "@/components/PageHead";
 import { IconAudit, IconRecord, IconRx } from "@/components/icons";
+import { EmptyRow } from "@/components/EmptyState";
+import { SkeletonCard, SkeletonStatGrid, SkeletonTableRows } from "@/components/Skeleton";
 import { ApiError, api, formatClock, formatTime, postJson } from "@/lib/api";
 import { ERX_STATE, erxLineText } from "@/lib/labels";
 import type { Dispense, Entry, EntryKind, ErxLine, ErxState, Patient } from "@/lib/types";
@@ -107,8 +109,8 @@ const OWN_KINDS: EntryKind[] = ["allergy", "medication", "condition", "vital", "
 function MyRecord() {
   const [profile, setProfile] = useState<{ record: Patient; entries: Entry[]; dispensed: Dispense[]; nic_masked: string | null } | null>(null);
   const [pending, setPending] = useState<Pending[]>([]);
-  const [grants, setGrants] = useState<Grant[]>([]);
-  const [log, setLog] = useState<AccessEntry[]>([]);
+  const [grants, setGrants] = useState<Grant[] | null>(null);
+  const [log, setLog] = useState<AccessEntry[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [choices, setChoices] = useState<Record<string, string[]>>({});
   const [prescriptions, setPrescriptions] = useState<MyErx[]>([]);
@@ -165,11 +167,13 @@ function MyRecord() {
         title="My health record"
         subtitle={`You decide which pharmacies and clinics can see your record, for how long, and you can stop access at any time.${profile?.nic_masked ? ` NIC ${profile.nic_masked}.` : ""} The PharmaLens mobile app will replace this page.`}
       />
-      <div className="stat-row">
-        <Stat icon={<IconRecord size={18} />} value={grants.filter((g) => g.live).length} label="Can see your record" />
-        <Stat icon={<IconAudit size={18} />} value={pending.length} label="Pending requests" />
-        <Stat icon={<IconRx size={18} />} value={prescriptions.filter((p) => p.state === "issued").length} label="Active prescriptions" />
-      </div>
+      {!profile && !error ? <SkeletonStatGrid n={3} /> : (
+        <div className="stat-row">
+          <Stat icon={<IconRecord size={18} />} value={grants?.filter((g) => g.live).length ?? "—"} label="Can see your record" />
+          <Stat icon={<IconAudit size={18} />} value={pending.length} label="Pending requests" />
+          <Stat icon={<IconRx size={18} />} value={prescriptions.filter((p) => p.state === "issued").length} label="Active prescriptions" />
+        </div>
+      )}
       {error && <div className="notice error" role="alert">{error}</div>}
 
       {pending.map((p) => {
@@ -203,6 +207,8 @@ function MyRecord() {
       })}
 
       <MyPrescriptions prescriptions={prescriptions} onChanged={load} />
+
+      {!profile && !error && <SkeletonCard lines={6} />}
 
       {record && profile && (
         <section className="card stack">
@@ -239,7 +245,7 @@ function MyRecord() {
       {profile && profile.dispensed.length > 0 && (
         <section className="card flush" aria-labelledby="dispensed-title">
           <div className="card-head"><h2 id="dispensed-title" style={{ margin: 0 }}>Medicines dispensed to you</h2></div>
-          <table>
+          <div className="table-scroll"><table>
             <thead><tr><th>When</th><th>Pharmacy</th><th>Medicines</th></tr></thead>
             <tbody>
               {profile.dispensed.map((d) => (
@@ -250,17 +256,18 @@ function MyRecord() {
                 </tr>
               ))}
             </tbody>
-          </table>
+          </table></div>
         </section>
       )}
 
       <section className="card flush" aria-labelledby="grants-title">
         <div className="card-head"><h2 id="grants-title" style={{ margin: 0 }}>Who can see your record</h2></div>
-        <table>
+        <div className="table-scroll"><table>
           <thead><tr><th>Pharmacy or clinic</th><th>What</th><th>Until</th><th aria-label="Actions" /></tr></thead>
           <tbody>
-            {grants.length === 0 && <tr><td colSpan={4} className="muted">Nobody yet.</td></tr>}
-            {grants.map((g) => (
+            {grants === null && !error && <SkeletonTableRows cols={4} rows={2} />}
+            {grants?.length === 0 && <EmptyRow cols={4} title="Nobody can see your record yet" />}
+            {grants?.map((g) => (
               <tr key={g.grant_id}>
                 <td><span className={`status-dot ${g.live ? "on" : ""}`} aria-hidden />{g.organisation_name}<div className="muted small">{g.purpose === "dispense" ? "Dispensing" : "Consultation"}</div></td>
                 <td className="small">{g.scope.map((s) => SCOPE[s] ?? s).join(", ")}</td>
@@ -269,16 +276,17 @@ function MyRecord() {
               </tr>
             ))}
           </tbody>
-        </table>
+        </table></div>
       </section>
 
       <section className="card flush" aria-labelledby="log-title">
         <div className="card-head"><h2 id="log-title" style={{ margin: 0 }}>Access history</h2></div>
-        <table>
+        <div className="table-scroll"><table>
           <thead><tr><th>When</th><th>Who</th><th>What happened</th></tr></thead>
           <tbody>
-            {log.length === 0 && <tr><td colSpan={3} className="muted">Nothing yet.</td></tr>}
-            {log.map((e, i) => (
+            {log === null && !error && <SkeletonTableRows cols={3} rows={3} />}
+            {log?.length === 0 && <EmptyRow cols={3} title="No access recorded yet" />}
+            {log?.map((e, i) => (
               <tr key={i}>
                 <td className="small" style={{ whiteSpace: "nowrap" }}>{formatTime(e.at)}</td>
                 <td>{e.organisation_name ?? (e.actor_role === "admin" ? "PharmaLens" : "—")}<div className="muted small">{e.actor_name ?? ""}</div></td>
@@ -286,7 +294,7 @@ function MyRecord() {
               </tr>
             ))}
           </tbody>
-        </table>
+        </table></div>
       </section>
     </div>
   );

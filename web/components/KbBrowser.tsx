@@ -2,7 +2,9 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { EmptyRow } from "@/components/EmptyState";
 import { OriginPill } from "@/components/KbBits";
+import { SkeletonTableRows } from "@/components/Skeleton";
 import { api } from "@/lib/api";
 import { KB_KIND } from "@/lib/kb";
 import type { KbListEntry } from "@/lib/types";
@@ -54,8 +56,8 @@ export default function KbBrowser({ base }: { base: string }) {
         <table>
           <thead><tr><th>Entry</th><th>Type</th><th>From</th><th>Flags</th></tr></thead>
           <tbody>
-            {data === null && !error && <tr><td colSpan={4} className="muted">Loading…</td></tr>}
-            {data?.entries.length === 0 && <tr><td colSpan={4} className="muted">Nothing matches.</td></tr>}
+            {data === null && !error && <SkeletonTableRows cols={4} />}
+            {data?.entries.length === 0 && <EmptyRow cols={4} title="Nothing matches" hint="Try another name or ingredient, or change the filters." />}
             {data?.entries.map((e) => (
               <tr key={`${e.kind}:${e.key}`}>
                 <td>

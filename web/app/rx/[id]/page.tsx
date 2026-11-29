@@ -9,6 +9,9 @@ import ConfirmationForm from "@/components/ConfirmationForm";
 import DecisionPanel from "@/components/DecisionPanel";
 import FindingCard from "@/components/FindingCard";
 import { provenance } from "@/components/RecordEntries";
+import PageHead from "@/components/PageHead";
+import { PageSkeleton } from "@/components/Skeleton";
+import { IconRx } from "@/components/icons";
 import { api, formatClock, formatTime } from "@/lib/api";
 import type { AuditRow, Detail, Entry, ExtractedItem, Finding, Item, Patient } from "@/lib/types";
 
@@ -120,7 +123,7 @@ function PrescriptionView({ id }: { id: string }) {
   }, [id, load]);
 
   if (error && !detail) return <div className="notice error" role="alert">{error}</div>;
-  if (!detail) return <p className="muted row"><span className="spinner" aria-hidden /> Loading…</p>;
+  if (!detail) return <PageSkeleton detail />;
 
   const { prescription, patient, items, findings } = detail;
   const status = prescription.status;
@@ -134,10 +137,9 @@ function PrescriptionView({ id }: { id: string }) {
 
   return (
     <div className="stack">
-      <div className="spread">
-        <div>
-          <p className="small" style={{ margin: 0 }}><Link href="/queue">← Queue</Link></p>
-          <h1>Prescription <span className="mono">{id}</span></h1>
+      <div>
+        <p className="small" style={{ margin: 0 }}><Link href="/queue">← Queue</Link></p>
+        <PageHead icon={<IconRx size={26} />} title={<>Prescription <span className="mono">{id}</span></>} subtitle={
           <div className="row">
             <StatusPill status={status} />
             {showFindings && <OutcomeBadge outcome={prescription.outcome} rank={Math.max(0, ...findings.filter((f) => f.disposition === "alert").map((f) => (f.severity === "contraindicated" ? 3 : f.severity === "major" ? 2 : 1)))} />}
@@ -145,7 +147,7 @@ function PrescriptionView({ id }: { id: string }) {
               {prescription.entry_mode === "image" ? `Read from image (${prescription.extractor})` : detail.e_prescription ? "From an e-prescription" : "Typed entry"} by {prescription.created_by}, {formatTime(prescription.created_at)}
             </span>
           </div>
-        </div>
+        } />
       </div>
 
       {detail.e_prescription && (

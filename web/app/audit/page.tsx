@@ -3,6 +3,10 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import Shell from "@/components/Shell";
+import { EmptyRow } from "@/components/EmptyState";
+import PageHead from "@/components/PageHead";
+import { SkeletonTableRows } from "@/components/Skeleton";
+import { IconAudit } from "@/components/icons";
 import { api, formatTime } from "@/lib/api";
 import type { AuditRow } from "@/lib/types";
 
@@ -16,16 +20,15 @@ function AuditLog() {
 
   return (
     <div className="stack">
-      <div>
-        <h1>Audit log</h1>
-        <p className="muted">The most recent 300 recorded actions, newest first. Entries cannot be edited or deleted.</p>
-      </div>
+      <PageHead icon={<IconAudit size={26} />} title="Audit log"
+        subtitle="The most recent 300 recorded actions, newest first. Entries cannot be edited or deleted." />
       {error && <div className="notice error" role="alert">{error}</div>}
-      <div className="card flush">
+      <div className="card flush table-scroll">
         <table>
           <thead><tr><th>When</th><th>Who</th><th>Action</th><th>Prescription</th><th>Details</th></tr></thead>
           <tbody>
-            {rows === null && !error && <tr><td colSpan={5} className="muted">Loading…</td></tr>}
+            {rows === null && !error && <SkeletonTableRows cols={5} rows={8} />}
+            {rows?.length === 0 && <EmptyRow cols={5} title="Nothing recorded yet" />}
             {rows?.map((row) => (
               <tr key={row.id}>
                 <td className="small" style={{ whiteSpace: "nowrap" }}>{formatTime(row.at)}</td>

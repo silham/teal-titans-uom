@@ -8,6 +8,8 @@ import Shell from "@/components/Shell";
 import { api } from "@/lib/api";
 import { KB_KIND, emptyBody } from "@/lib/kb";
 import type { KbKind, KbOptions } from "@/lib/types";
+import PageHead from "@/components/PageHead";
+import { IconKnowledge, IconUpload } from "@/components/icons";
 
 function NewEntry() {
   const router = useRouter();
@@ -19,8 +21,9 @@ function NewEntry() {
     <div className="stack">
       <div>
         <p className="small" style={{ margin: 0 }}><Link href="/admin/kb">← Knowledge base</Link></p>
-        <h1>Add an entry</h1>
-        <p className="muted">This goes into screening as soon as you save it, without peer review. The AI check runs afterwards and flags it if the sources do not support it.</p>
+        <PageHead icon={<IconKnowledge size={26} />} title="Add an entry"
+          subtitle="This goes into screening as soon as you save it, without peer review. The AI check runs afterwards and flags it if the sources do not support it."
+          actions={<Link className="button" href="/admin/kb/import"><IconUpload size={17} /> Import many from CSV</Link>} />
       </div>
       <section className="card stack">
         <div>

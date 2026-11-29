@@ -7134,6 +7134,32 @@
         ]
       }
     },
+    "/api/nav/counts": {
+      "get": {
+        "description": "Only the keys that apply to the caller are present.",
+        "operationId": "counts_api_nav_counts_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "integer"
+                  },
+                  "title": "Response Counts Api Nav Counts Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Counts",
+        "tags": [
+          "navigation"
+        ]
+      }
+    },
     "/api/organisations/current": {
       "get": {
         "operationId": "current_api_organisations_current_get",

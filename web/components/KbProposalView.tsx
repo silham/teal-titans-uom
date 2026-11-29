@@ -6,9 +6,12 @@ import FlagButton from "@/components/FlagButton";
 import KbEntryForm from "@/components/KbEntryForm";
 import KbEvidence from "@/components/KbEvidence";
 import { EntryFields, FlagText, PreviewView, ProposalStatus } from "@/components/KbBits";
+import { PageSkeleton } from "@/components/Skeleton";
 import { ApiError, api, formatTime, postJson } from "@/lib/api";
 import { KB_ACTION, KB_KIND, PEER_OUTCOME } from "@/lib/kb";
 import type { KbBody, KbFlag, KbOptions, KbPreview, KbProposal } from "@/lib/types";
+import PageHead from "@/components/PageHead";
+import { IconKnowledge } from "@/components/icons";
 
 const VERDICT = { agree: ["ok", "Agrees"], disagree: ["major", "Disagrees"], unsure: ["review", "Unsure"] } as const;
 const OPEN = ["peer_review", "awaiting_admin", "peer_declined"];
@@ -154,7 +157,7 @@ export default function KbProposalView({ id, admin, doctor }: { id: string; admi
     return (
       <div className="stack">
         <p className="small"><Link href={back}>← Back</Link></p>
-        {error ? <div className="notice error" role="alert">{error}</div> : <p className="muted row"><span className="spinner" aria-hidden /> Loading…</p>}
+        {error ? <div className="notice error" role="alert">{error}</div> : <PageSkeleton />}
       </div>
     );
   }
@@ -163,17 +166,18 @@ export default function KbProposalView({ id, admin, doctor }: { id: string; admi
     <div className="stack">
       <div>
         <p className="small" style={{ margin: 0 }}><Link href={back}>← Back</Link></p>
-        <h1>{proposal.title}</h1>
-        <div className="row">
-          <ProposalStatus status={proposal.status} />
-          <span className="pill neutral">{KB_ACTION[proposal.action]} · {KB_KIND[proposal.kind]}</span>
-          {proposal.target_key && <span className="mono small">{proposal.target_key}</span>}
-          <span className="muted small">
-            {formatTime(proposal.created_at)}
-            {proposal.proposer_name && ` · ${proposal.proposer_name}, ${proposal.organisation_name}`}
-            {proposal.peer_outcome && ` · ${PEER_OUTCOME[proposal.peer_outcome]}`}
-          </span>
-        </div>
+        <PageHead icon={<IconKnowledge size={26} />} title={proposal.title} subtitle={
+          <div className="row">
+            <ProposalStatus status={proposal.status} />
+            <span className="pill neutral">{KB_ACTION[proposal.action]} · {KB_KIND[proposal.kind]}</span>
+            {proposal.target_key && <span className="mono small">{proposal.target_key}</span>}
+            <span className="muted small">
+              {formatTime(proposal.created_at)}
+              {proposal.proposer_name && ` · ${proposal.proposer_name}, ${proposal.organisation_name}`}
+              {proposal.peer_outcome && ` · ${PEER_OUTCOME[proposal.peer_outcome]}`}
+            </span>
+          </div>
+        } />
       </div>
       {error && <div className="notice error" role="alert">{error}</div>}
       {notice && <div className="notice info" role="status">{notice}</div>}

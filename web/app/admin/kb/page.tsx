@@ -1,12 +1,15 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { Suspense, useCallback, useEffect, useState } from "react";
 import KbBrowser from "@/components/KbBrowser";
 import { FlagText, ProposalStatus } from "@/components/KbBits";
 import PageHead from "@/components/PageHead";
 import Shell from "@/components/Shell";
-import { IconKnowledge } from "@/components/icons";
+import { EmptyRow, EmptyState } from "@/components/EmptyState";
+import { SkeletonCard, SkeletonTableRows } from "@/components/Skeleton";
+import { IconKnowledge, IconUpload } from "@/components/icons";
 import { ApiError, api, formatTime, postJson } from "@/lib/api";
 import { AI_VERDICT, KB_ACTION, KB_KIND } from "@/lib/kb";
 import type { KbFlag, KbProposalSummary } from "@/lib/types";
@@ -19,10 +22,11 @@ const TABS = [
 type Tab = (typeof TABS)[number][0];
 
 function AdminKnowledge() {
-  const [tab, setTab] = useState<Tab>("awaiting_admin");
+  const wanted = useSearchParams().get("tab");
+  const [tab, setTab] = useState<Tab>(() => TABS.find(([value]) => value === wanted)?.[0] ?? "awaiting_admin");
   const [rows, setRows] = useState<KbProposalSummary[] | null>(null);
-  const [flags, setFlags] = useState<KbFlag[]>([]);
-  const [problems, setProblems] = useState<Problem[]>([]);
+  const [flags, setFlags] = useState<KbFlag[] | null>(null);
+  const [problems, setProblems] = useState<Problem[] | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const loadCounts = useCallback(() => {
@@ -47,12 +51,15 @@ function AdminKnowledge() {
     }
   }
 
-  const count: Partial<Record<Tab, number>> = { flags: flags.length, problems: problems.length };
+  const count: Partial<Record<Tab, number>> = { flags: flags?.length, problems: problems?.length };
   return (
     <div className="stack">
       <PageHead icon={<IconKnowledge size={26} />} title="Knowledge base"
         subtitle="Decide on suggestions, answer flags and keep the entries screening uses. Approved changes take effect at once."
-        actions={<Link className="button primary" href="/admin/kb/new">Add an entry</Link>} />
+        actions={<>
+          <Link className="button" href="/admin/kb/import"><IconUpload size={17} /> Import CSV</Link>
+          <Link className="button primary" href="/admin/kb/new">Add an entry</Link>
+        </>} />
       <div className="tabs" role="tablist">
         {TABS.map(([value, label]) => (
           <button key={value} type="button" role="tab" aria-selected={tab === value} className={tab === value ? "active" : ""} onClick={() => setTab(value)}>
@@ -62,8 +69,8 @@ function AdminKnowledge() {
       </div>
       {error && <div className="notice error" role="alert">{error}</div>}
       {tab === "entries" ? <KbBrowser base="/admin/kb/entries" /> : tab === "flags" ? (
-        <div className="card">
-          {flags.length === 0 && <p className="muted">No open flags.</p>}
+        flags === null ? <SkeletonCard /> : <div className="card">
+          {flags.length === 0 && <EmptyState title="No open flags" />}
           <ul className="erx-lines">
             {flags.map((f) => (
               <li key={f.flag_id}>
@@ -80,7 +87,7 @@ function AdminKnowledge() {
           </ul>
         </div>
       ) : tab === "problems" ? (
-        <div className="card">
+        problems === null ? <SkeletonCard /> : <div className="card">
           <p className="muted">Approved entries that no longer fit the curated files. Screening is not using them: correct or remove each one.</p>
           {problems.length === 0 && <p>None.</p>}
           <ul className="erx-lines">
@@ -94,8 +101,8 @@ function AdminKnowledge() {
           <table>
             <thead><tr><th>Suggestion</th><th>From</th><th>Reviews</th><th>AI check</th><th>Status</th></tr></thead>
             <tbody>
-              {rows === null && !error && <tr><td colSpan={5} className="muted">Loading…</td></tr>}
-              {rows?.length === 0 && <tr><td colSpan={5} className="muted">Nothing here.</td></tr>}
+              {rows === null && !error && <SkeletonTableRows cols={5} />}
+              {rows?.length === 0 && <EmptyRow cols={5} title="Nothing waiting here" />}
               {rows?.map((p) => (
                 <tr key={p.proposal_id}>
                   <td>
@@ -117,5 +124,5 @@ function AdminKnowledge() {
 }
 
 export default function Page() {
-  return <Shell area="admin"><AdminKnowledge /></Shell>;
+  return <Shell area="admin"><Suspense><AdminKnowledge /></Suspense></Shell>;
 }

@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useState } from "react";
 import Shell from "@/components/Shell";
 import PageHead from "@/components/PageHead";
+import { EmptyRow } from "@/components/EmptyState";
+import { SkeletonStatGrid, SkeletonTableRows } from "@/components/Skeleton";
 import { IconRegistrations } from "@/components/icons";
 import { ApiError, api, formatTime, postJson } from "@/lib/api";
 
@@ -29,14 +31,14 @@ const STATS: [string, string][] = [
 function Registrations() {
   const [overview, setOverview] = useState<Record<string, number> | null>(null);
   const [pending, setPending] = useState<{ organisations: PendingOrg[]; licences: PendingLicence[] } | null>(null);
-  const [orgs, setOrgs] = useState<Org[]>([]);
+  const [orgs, setOrgs] = useState<Org[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
   const load = useCallback(() => {
     api<Record<string, number>>("/admin/overview").then(setOverview).catch((err) => setError(err.message));
     api<typeof pending>("/admin/registrations").then(setPending).catch((err) => setError(err.message));
-    api<Org[]>("/admin/organisations").then(setOrgs).catch(() => undefined);
+    api<Org[]>("/admin/organisations").then(setOrgs).catch((err) => setError(err.message));
   }, []);
   useEffect(load, [load]);
 
@@ -63,7 +65,7 @@ function Registrations() {
       {error && <div className="notice error" role="alert">{error}</div>}
       {notice && <div className="notice info" role="status">{notice}</div>}
 
-      {overview && (
+      {!overview ? (!error && <SkeletonStatGrid n={STATS.length} className="stat-grid" />) : (
         <div className="stat-grid">
           {STATS.map(([key, label]) => (
             <div className="stat" key={key}><div className="value">{overview[key] ?? 0}</div><div className="label">{label}</div></div>
@@ -73,10 +75,11 @@ function Registrations() {
 
       <section className="card flush" aria-labelledby="orgs-title">
         <div className="card-head"><h2 id="orgs-title" style={{ margin: 0 }}>Organisations waiting for review</h2></div>
-        <table>
+        <div className="table-scroll"><table>
           <thead><tr><th>Organisation</th><th>Licence</th><th>Owner</th><th>Registered</th><th aria-label="Actions" /></tr></thead>
           <tbody>
-            {pending?.organisations.length === 0 && <tr><td colSpan={5} className="muted">Nothing waiting.</td></tr>}
+            {pending === null && !error && <SkeletonTableRows cols={5} rows={2} />}
+            {pending?.organisations.length === 0 && <EmptyRow cols={5} title="No organisations waiting" />}
             {pending?.organisations.map((o) => (
               <tr key={o.organisation_id}>
                 <td>{o.name}<div className="muted small">{o.kind}{o.address ? ` · ${o.address}` : ""}</div></td>
@@ -90,15 +93,16 @@ function Registrations() {
               </tr>
             ))}
           </tbody>
-        </table>
+        </table></div>
       </section>
 
       <section className="card flush" aria-labelledby="lic-title">
         <div className="card-head"><h2 id="lic-title" style={{ margin: 0 }}>Professional registrations waiting for review</h2></div>
-        <table>
+        <div className="table-scroll"><table>
           <thead><tr><th>Person</th><th>Registration</th><th>Document</th><th>Submitted</th><th aria-label="Actions" /></tr></thead>
           <tbody>
-            {pending?.licences.length === 0 && <tr><td colSpan={5} className="muted">Nothing waiting.</td></tr>}
+            {pending === null && !error && <SkeletonTableRows cols={5} rows={2} />}
+            {pending?.licences.length === 0 && <EmptyRow cols={5} title="No registrations waiting" />}
             {pending?.licences.map((l) => (
               <tr key={l.licence_id}>
                 <td>{l.display_name}<div className="muted small">{l.email}</div></td>
@@ -112,15 +116,17 @@ function Registrations() {
               </tr>
             ))}
           </tbody>
-        </table>
+        </table></div>
       </section>
 
       <section className="card flush" aria-labelledby="all-title">
         <div className="card-head"><h2 id="all-title" style={{ margin: 0 }}>All organisations</h2></div>
-        <table>
+        <div className="table-scroll"><table>
           <thead><tr><th>Organisation</th><th>Status</th><th>Members</th><th aria-label="Actions" /></tr></thead>
           <tbody>
-            {orgs.map((o) => (
+            {orgs === null && !error && <SkeletonTableRows cols={4} rows={3} />}
+            {orgs?.length === 0 && <EmptyRow cols={4} title="No organisations registered yet" />}
+            {orgs?.map((o) => (
               <tr key={o.organisation_id}>
                 <td>{o.name}<div className="muted small">{o.kind} · <span className="mono">{o.licence_number}</span></div></td>
                 <td>{o.status}{o.status_reason && <div className="muted small">{o.status_reason}</div>}</td>
@@ -132,7 +138,7 @@ function Registrations() {
               </tr>
             ))}
           </tbody>
-        </table>
+        </table></div>
       </section>
     </div>
   );

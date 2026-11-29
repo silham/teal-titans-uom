@@ -2,7 +2,11 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
+import { EmptyRow, EmptyState } from "@/components/EmptyState";
+import PageHead from "@/components/PageHead";
 import Shell from "@/components/Shell";
+import { SkeletonCard, SkeletonTableRows } from "@/components/Skeleton";
+import { IconMonitoring } from "@/components/icons";
 import { ApiError, api, formatTime, postJson } from "@/lib/api";
 
 type Severity = "low" | "medium" | "high";
@@ -139,7 +143,7 @@ function AlertCard({ alert, rule, onDone }: { alert: Alert; rule?: Rule; onDone:
 function Monitoring() {
   const [filter, setFilter] = useState<(typeof FILTERS)[number][0]>("open");
   const [alerts, setAlerts] = useState<Alert[] | null>(null);
-  const [pauses, setPauses] = useState<Pause[]>([]);
+  const [pauses, setPauses] = useState<Pause[] | null>(null);
   const [rules, setRules] = useState<{ rules: Rule[]; triage_provider: string } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -175,13 +179,9 @@ function Monitoring() {
 
   return (
     <div className="stack">
-      <div className="spread">
-        <div>
-          <h1>Monitoring</h1>
-          <p className="muted">Fixed rules check the audit log for patterns of misuse every few minutes. At hard thresholds they pause a member&apos;s access to patient records until an administrator reviews it; the member can still screen prescriptions without a record. Every review is recorded in the audit log.</p>
-        </div>
-        <button className="primary" onClick={runNow} disabled={running}>{running ? "Running…" : "Run checks now"}</button>
-      </div>
+      <PageHead icon={<IconMonitoring size={26} />} title="Monitoring"
+        subtitle="Fixed rules check the audit log for patterns of misuse every few minutes. At hard thresholds they pause a member's access to patient records until an administrator reviews it; the member can still screen prescriptions without a record. Every review is recorded in the audit log."
+        actions={<button className="primary" onClick={runNow} disabled={running}>{running ? "Running…" : "Run checks now"}</button>} />
       {error && <div className="notice error" role="alert">{error}</div>}
       {notice && <div className="notice info" role="status">{notice}</div>}
 
@@ -190,8 +190,9 @@ function Monitoring() {
         <div className="table-scroll"><table>
           <thead><tr><th>Member</th><th>Organisation</th><th>Why</th><th>Since</th><th aria-label="Actions" /></tr></thead>
           <tbody>
-            {pauses.length === 0 && <tr><td colSpan={5} className="muted">Nobody is paused.</td></tr>}
-            {pauses.map((p) => (
+            {pauses === null && !error && <SkeletonTableRows cols={5} rows={2} />}
+            {pauses?.length === 0 && <EmptyRow cols={5} title="Nobody is paused" />}
+            {pauses?.map((p) => (
               <tr key={p.pause_id}>
                 <td>{p.account_name}<div className="muted small">{p.account_email}</div></td>
                 <td>{p.organisation_name}</td>
@@ -212,8 +213,8 @@ function Monitoring() {
               onClick={() => { setAlerts(null); setFilter(key); }}>{label}</button>
           ))}
         </div>
-        {alerts === null && <p className="muted">Loading…</p>}
-        {alerts?.length === 0 && <p className="muted">No alerts here.</p>}
+        {alerts === null && !error && <><SkeletonCard /><SkeletonCard /></>}
+        {alerts?.length === 0 && <div className="card"><EmptyState icon={<IconMonitoring size={22} />} title="No alerts here" /></div>}
         {alerts?.map((a) => (
           <AlertCard key={a.alert_id} alert={a} rule={ruleOf(a.rule)} onDone={(m) => { setNotice(m); load(); }} />
         ))}

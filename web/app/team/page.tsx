@@ -2,6 +2,9 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Shell, { useSession } from "@/components/Shell";
+import PageHead from "@/components/PageHead";
+import { SkeletonCard, SkeletonTableRows } from "@/components/Skeleton";
+import { IconTeam } from "@/components/icons";
 import { ApiError, api, formatTime, postForm, postJson } from "@/lib/api";
 
 interface Licence { licence_id?: string; kind: string; number: string; status: string; status_reason?: string | null }
@@ -83,18 +86,16 @@ function Team() {
   }
   return (
     <div className="stack">
-      <div>
-        <h1>{current?.organisation.name ?? user.organisation?.name}</h1>
-        {current && (
-          <p className="muted">
-            {current.organisation.kind === "pharmacy" ? "Pharmacy" : "Clinic"} · licence {current.organisation.licence_number} ·{" "}
-            <strong>{STATUS_TEXT[current.organisation.status]}</strong>
-            {current.organisation.status_reason && <> ({current.organisation.status_reason})</>}
-          </p>
-        )}
-      </div>
+      <PageHead icon={<IconTeam size={26} />} title={current?.organisation.name ?? user.organisation?.name ?? "Your organisation"}
+        subtitle={current ? [
+          current.organisation.kind === "pharmacy" ? "Pharmacy" : "Clinic",
+          `licence ${current.organisation.licence_number}`,
+          STATUS_TEXT[current.organisation.status] + (current.organisation.status_reason ? ` (${current.organisation.status_reason})` : ""),
+        ].join(" · ") : undefined} />
       {error && <div className="notice error" role="alert">{error}</div>}
       {notice && <div className="notice info" role="status">{notice}</div>}
+
+      {!current && !error && <SkeletonCard />}
 
       {current && (current.my_licences.length > 0 || needsRegistration) && (
         <section className="card stack">
@@ -124,10 +125,10 @@ function Team() {
         <>
           <section className="card flush" aria-labelledby="members-title">
             <div className="card-head"><h2 id="members-title" style={{ margin: 0 }}>Team</h2></div>
-            <table>
+            <div className="table-scroll"><table>
               <thead><tr><th>Name</th><th>Roles</th><th>Registration</th><th>Status</th><th aria-label="Actions" /></tr></thead>
               <tbody>
-                {members === null && <tr><td colSpan={5} className="muted">Loading…</td></tr>}
+                {members === null && <SkeletonTableRows cols={5} rows={3} />}
                 {members?.map((m) => (
                   <tr key={m.account_id}>
                     <td>{m.display_name}<div className="muted small">{m.email}</div></td>
@@ -138,7 +139,7 @@ function Team() {
                   </tr>
                 ))}
               </tbody>
-            </table>
+            </table></div>
           </section>
 
           <form className="card stack" onSubmit={add}>

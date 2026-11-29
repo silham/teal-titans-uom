@@ -5,6 +5,8 @@ import { useEffect, useState } from "react";
 import Shell from "@/components/Shell";
 import PageHead, { Stat } from "@/components/PageHead";
 import { IconRx } from "@/components/icons";
+import { EmptyRow } from "@/components/EmptyState";
+import { SkeletonStatGrid, SkeletonTableRows } from "@/components/Skeleton";
 import { api, formatTime } from "@/lib/api";
 import { ERX_STATE, erxLineText } from "@/lib/labels";
 import type { ClinicErxRow } from "@/lib/types";
@@ -26,11 +28,13 @@ function Prescriptions() {
         subtitle="E-prescriptions written at your clinic. The patient shows a one-time code from their app at any pharmacy that uses PharmaLens; each can be filled once. What the pharmacist decides comes back here."
         actions={<Link className="button primary" href="/erx/new"><IconRx size={17} /> Write a prescription</Link>}
       />
-      <div className="stat-row">
-        <Stat icon={<IconRx size={18} />} value={rows === null ? "—" : rows.length} label="Written here" />
-        <Stat value={rows === null ? "—" : rows.filter((r) => r.state === "issued").length} label="Awaiting fill" />
-        <Stat value={rows === null ? "—" : rows.reduce((n, r) => n + r.unseen_outcomes, 0)} label="New decisions" />
-      </div>
+      {rows === null ? <SkeletonStatGrid n={3} /> : (
+        <div className="stat-row">
+          <Stat icon={<IconRx size={18} />} value={rows.length} label="Written here" />
+          <Stat value={rows.filter((r) => r.state === "issued").length} label="Awaiting fill" />
+          <Stat value={rows.reduce((n, r) => n + r.unseen_outcomes, 0)} label="New decisions" />
+        </div>
+      )}
       {error && <div className="notice error" role="alert">{error}</div>}
 
       <section className="card flush" aria-labelledby="erx-title">
@@ -38,8 +42,8 @@ function Prescriptions() {
         <table>
           <thead><tr><th>Patient</th><th>Medicines</th><th>Written</th><th>Status</th><th aria-label="Open" /></tr></thead>
           <tbody>
-            {rows === null && <tr><td colSpan={5} className="muted">Loading…</td></tr>}
-            {rows?.length === 0 && <tr><td colSpan={5} className="muted">No e-prescriptions yet. Open a patient who has given your clinic consent, then write one.</td></tr>}
+            {rows === null && <SkeletonTableRows cols={5} />}
+            {rows?.length === 0 && <EmptyRow cols={5} icon={<IconRx size={22} />} title="No e-prescriptions yet" hint="Open a patient who has given your clinic consent, then write one." />}
             {rows?.map((r) => (
               <tr key={r.e_prescription_id}>
                 <td>{r.patient_name}<div className="muted small">by {r.doctor_name}</div></td>

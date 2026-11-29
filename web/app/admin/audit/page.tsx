@@ -2,6 +2,10 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Shell from "@/components/Shell";
+import { EmptyRow } from "@/components/EmptyState";
+import PageHead from "@/components/PageHead";
+import { SkeletonTableRows } from "@/components/Skeleton";
+import { IconAudit } from "@/components/icons";
 import { api, formatTime } from "@/lib/api";
 import type { AuditRow } from "@/lib/types";
 
@@ -25,10 +29,8 @@ function PlatformAudit() {
 
   return (
     <div className="stack">
-      <div>
-        <h1>Platform audit log</h1>
-        <p className="muted">Every recorded action across all organisations, newest first. Entries cannot be edited or deleted, including by administrators.</p>
-      </div>
+      <PageHead icon={<IconAudit size={26} />} title="Platform audit log"
+        subtitle="Every recorded action across all organisations, newest first. Entries cannot be edited or deleted, including by administrators." />
       {error && <div className="notice error" role="alert">{error}</div>}
       <div className="form-grid" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(12rem, 1fr))" }}>
         {FIELDS.map((f) => (
@@ -39,12 +41,12 @@ function PlatformAudit() {
           </div>
         ))}
       </div>
-      <div className="card flush">
+      <div className="card flush table-scroll">
         <table>
           <thead><tr><th>When</th><th>Who</th><th>Action</th><th>Organisation / patient</th><th>Details</th></tr></thead>
           <tbody>
-            {rows === null && !error && <tr><td colSpan={5} className="muted">Loading…</td></tr>}
-            {rows?.length === 0 && <tr><td colSpan={5} className="muted">No matching entries.</td></tr>}
+            {rows === null && !error && <SkeletonTableRows cols={5} rows={8} />}
+            {rows?.length === 0 && <EmptyRow cols={5} title="No matching entries" hint="Change or clear the filters above." />}
             {rows?.map((row) => (
               <tr key={row.id}>
                 <td className="small" style={{ whiteSpace: "nowrap" }}>{formatTime(row.at)}</td>
