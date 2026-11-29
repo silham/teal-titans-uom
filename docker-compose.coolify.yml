@@ -1,0 +1,97 @@
+# PharmaLens on Coolify: production, no demo data. Coolify's proxy does HTTPS.
+# Give the domain to the `router` service only; nothing publishes a host port.
+
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: pharmalens
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
+      POSTGRES_DB: pharmalens
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U pharmalens -d pharmalens"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  api:
+    build:
+      context: .
+      dockerfile: project/Dockerfile
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      PHARMALENS_ENV: production
+      SEED_DEMO: "false"
+      ADMIN_MFA: "true"
+      COOKIE_SECURE: "true"
+      LOG_FORMAT: json
+      # Coolify's proxy, then the router.
+      TRUSTED_PROXY_HOPS: ${TRUSTED_PROXY_HOPS:-2}
+      WEB_CONCURRENCY: ${WEB_CONCURRENCY:-2}
+      # The password goes into a URL: use letters and digits only.
+      DATABASE_URL: postgresql://pharmalens:${POSTGRES_PASSWORD:?}@db:5432/pharmalens
+      SESSION_SECRET: ${SESSION_SECRET:?}
+      NIC_HASH_KEY: ${NIC_HASH_KEY:?}
+      DATA_ENCRYPTION_KEY: ${DATA_ENCRYPTION_KEY:?}
+      ERX_SIGNING_KEY: ${ERX_SIGNING_KEY:?}
+      EMAIL_PROVIDER: smtp
+      EMAIL_FROM: ${EMAIL_FROM:?}
+      SMTP_HOST: ${SMTP_HOST:?}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USERNAME: ${SMTP_USERNAME:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      EXTRACTOR_PROVIDER: ${EXTRACTOR_PROVIDER:-mock}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      ANTHROPIC_MODEL: ${ANTHROPIC_MODEL:-}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      OPENAI_MODEL: ${OPENAI_MODEL:-}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_MODEL: ${GEMINI_MODEL:-}
+      EXTRACTION_DAILY_CAP: ${EXTRACTION_DAILY_CAP:-50}
+      MONITOR_INTERVAL_MINUTES: ${MONITOR_INTERVAL_MINUTES:-10}
+      MONITOR_TRIAGE_PROVIDER: ${MONITOR_TRIAGE_PROVIDER:-mock}
+      KB_VERIFIER_PROVIDER: ${KB_VERIFIER_PROVIDER:-mock}
+      KB_EVIDENCE_FETCH: ${KB_EVIDENCE_FETCH:-true}
+      OPENFDA_API_KEY: ${OPENFDA_API_KEY:-}
+      KB_REVIEW_QUORUM: ${KB_REVIEW_QUORUM:-3}
+      KB_REVIEWERS_INVITED: ${KB_REVIEWERS_INVITED:-5}
+      KB_REVIEW_DAYS: ${KB_REVIEW_DAYS:-14}
+      DISPENSED_MEDICINE_DAYS: ${DISPENSED_MEDICINE_DAYS:-30}
+      PUSH_PROVIDER: ${PUSH_PROVIDER:-none}
+      METRICS_TOKEN: ${METRICS_TOKEN:-}
+      DB_POOL_MAX: ${DB_POOL_MAX:-10}
+    volumes:
+      - uploads:/app/uploads
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/readyz')"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  web:
+    build:
+      context: ./web
+      args:
+        API_INTERNAL_URL: http://api:8000
+    restart: unless-stopped
+    depends_on:
+      api:
+        condition: service_healthy
+
+  router:
+    build:
+      context: ./deploy/coolify
+    restart: unless-stopped
+    depends_on:
+      - web
+      - api
+
+volumes:
+  pgdata:
+  uploads:

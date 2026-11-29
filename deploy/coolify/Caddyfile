@@ -1,0 +1,37 @@
+# Internal router behind Coolify's proxy, which handles HTTPS.
+{
+	auto_https off
+	admin off
+	servers {
+		# Keep the caller address Coolify's proxy reports (see TRUSTED_PROXY_HOPS).
+		trusted_proxies static private_ranges
+	}
+}
+
+:80 {
+	encode gzip
+
+	# API and progress stream go straight to FastAPI (no buffering of server-sent events).
+	@api path /api/* /healthz
+	handle @api {
+		reverse_proxy api:8000 {
+			flush_interval -1
+		}
+	}
+
+	handle {
+		reverse_proxy web:3000
+	}
+
+	request_body {
+		max_size 13MB
+	}
+
+	header {
+		Strict-Transport-Security "max-age=15552000"
+		X-Content-Type-Options nosniff
+		X-Frame-Options DENY
+		Referrer-Policy same-origin
+		X-Robots-Tag "noindex, nofollow"
+	}
+}
