@@ -59,6 +59,18 @@
     {"prescription_id": "rx_f025", "image": "rx_f025.png", "image_type": "printed", "prescriber": "Dr. S. Rajapaksa", "date": "2026-11-26",
      "items": [{"line_no": 1, "drug_name": "Zithromax", "strength": "500 mg", "form": "tablet", "dose": "1", "frequency": "OD", "duration": "3 days"}]},
     {"prescription_id": "rx_f026", "image": "rx_f026.png", "image_type": "printed", "prescriber": "Dr. S. Rajapaksa", "date": "2026-11-26",
-     "items": [{"line_no": 1, "drug_name": "Tramal", "strength": "50 mg", "form": "capsule", "dose": "1", "frequency": "TDS", "duration": "3 days"}]}
+     "items": [{"line_no": 1, "drug_name": "Tramal", "strength": "50 mg", "form": "capsule", "dose": "1", "frequency": "TDS", "duration": "3 days"}]},
+    {"prescription_id": "rx_f027", "image": "rx_f027.png", "image_type": "printed", "prescriber": "Dr. S. Rajapaksa", "date": "2026-11-28",
+     "items": [{"line_no": 1, "drug_name": "Marevan", "strength": "5 mg", "form": "tablet", "dose": "1", "frequency": "OD", "duration": "30 days"}]},
+    {"prescription_id": "rx_f028", "image": "rx_f028.png", "image_type": "printed", "prescriber": "Dr. S. Rajapaksa", "date": "2026-11-28",
+     "items": [{"line_no": 1, "drug_name": "Brufen", "strength": "400 mg", "form": "tablet", "dose": "1", "frequency": "TDS", "duration": "5 days"}]},
+    {"prescription_id": "rx_f029", "image": "rx_f029.png", "image_type": "printed", "prescriber": "Dr. S. Rajapaksa", "date": "2026-11-28",
+     "items": [{"line_no": 1, "drug_name": "Codeine Phosphate", "strength": "30 mg", "form": "tablet", "dose": "1", "frequency": "TDS", "duration": "3 days"}]},
+    {"prescription_id": "rx_f030", "image": "rx_f030.png", "image_type": "printed", "prescriber": "Dr. S. Rajapaksa", "date": "2026-11-28",
+     "items": [{"line_no": 1, "drug_name": "Brufen", "strength": "400 mg", "form": "tablet", "dose": "2", "frequency": "QDS", "duration": "5 days"}]},
+    {"prescription_id": "rx_f031", "image": "rx_f031.png", "image_type": "printed", "prescriber": "Dr. S. Rajapaksa", "date": "2026-11-28",
+     "items": [{"line_no": 1, "drug_name": "Brufen", "strength": "400 mg", "form": "tablet", "dose": "1", "frequency": "TDS", "duration": "3 days"}]},
+    {"prescription_id": "rx_f032", "image": "rx_f032.png", "image_type": "printed", "prescriber": "Dr. S. Rajapaksa", "date": "2026-11-28",
+     "items": [{"line_no": 1, "drug_name": "Marevan", "strength": "5 mg", "form": "tablet", "dose": "1", "frequency": "OD", "duration": "60 days"}]}
   ]
 }

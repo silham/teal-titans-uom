@@ -5,33 +5,18 @@ from __future__ import annotations
 from ..contracts.finding import Finding
 from ..contracts.medication import ReconciledMedication
 from ..kb.loader import DuplicateRule, KnowledgeBase, norm
-from .common import Lines, add_unique, describe, keys, line_evidence, rule_evidence, screening_pairs, subjects_of
-
-
-def _component_mg(med: ReconciledMedication, ingredient_key: str):
-    for component in med.strength_components:
-        if component.ingredient and norm(component.ingredient) == ingredient_key:
-            return component
-    return None
-
-
-def daily_mg(med: ReconciledMedication, ingredient_key: str) -> float | None:
-    """Daily amount of one ingredient from strength x dose x frequency; None if unknown."""
-    component = _component_mg(med, ingredient_key)
-    directions = med.directions
-    if component is None or component.amount_mg is None:
-        return None
-    if directions.dose_amount is None or directions.per_day is None:
-        return None
-    if component.per_unit == "ml":
-        if directions.dose_unit != "ml" or not component.per_amount:
-            return None
-        per_dose = component.amount_mg * directions.dose_amount / component.per_amount
-    else:
-        if directions.dose_unit == "ml":
-            return None
-        per_dose = component.amount_mg * directions.dose_amount
-    return per_dose * directions.per_day
+from .common import (
+    Lines,
+    add_unique,
+    component_for,
+    daily_mg,
+    describe,
+    keys,
+    line_evidence,
+    rule_evidence,
+    screening_pairs,
+    subjects_of,
+)
 
 
 def _qualifies(rule: DuplicateRule, med: ReconciledMedication, kb: KnowledgeBase) -> tuple[bool, str | None]:
@@ -43,7 +28,7 @@ def _qualifies(rule: DuplicateRule, med: ReconciledMedication, kb: KnowledgeBase
         ingredient_key = norm(ingredient)
         if rule_id != rule.rule_id or ingredient_key not in keys(med):
             continue
-        component = _component_mg(med, ingredient_key)
+        component = component_for(med, ingredient_key)
         if med.strength_source != "prescribed" or component is None or component.amount_mg is None:
             return True, (
                 f"Strength of {ingredient} was not stated; counted as a duplicate "

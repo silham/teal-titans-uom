@@ -1,0 +1,38 @@
+limit_id,ingredient,form,max_single_mg,max_daily_mg,min_age,source,status
+DL001,Paracetamol,,1000,4000,12,openFDA label: acetaminophen (Dosage; Warnings - 4 g/day maximum),provisional
+DL002,Ibuprofen,,800,2400,12,openFDA label: ibuprofen (Dosage - 3200 mg/day label maximum; 2400 mg/day used as a conservative ceiling),provisional
+DL003,Diclofenac,,,150,12,openFDA label: diclofenac (Dosage - 150 mg/day),provisional
+DL004,Aspirin,,1000,4000,12,openFDA label: aspirin (Dosage - analgesic 4 g/day),provisional
+DL005,Tramadol,,100,400,12,openFDA label: tramadol (Dosage - 400 mg/day),provisional
+DL006,Codeine,,60,240,12,"openFDA label: codeine (Dosage - 60 mg per dose, 360 mg/day label; 240 mg/day used as a conservative ceiling)",provisional
+DL007,Amoxicillin,,1000,3000,12,openFDA label: amoxicillin (Dosage); BNF,provisional
+DL008,Flucloxacillin,,1000,4000,12,BNF: flucloxacillin (oral dose),provisional
+DL009,Cephalexin,,1000,4000,12,openFDA label: cephalexin (Dosage - 4 g/day),provisional
+DL010,Ciprofloxacin,,750,1500,12,openFDA label: ciprofloxacin (Dosage),provisional
+DL011,Clarithromycin,,500,1000,12,openFDA label: clarithromycin (Dosage),provisional
+DL012,Doxycycline,,200,200,12,openFDA label: doxycycline (Dosage),provisional
+DL013,Nitrofurantoin,,,400,12,openFDA label: nitrofurantoin (Dosage - 400 mg/day),provisional
+DL014,Fluconazole,,400,400,12,openFDA label: fluconazole (Dosage - up to 400 mg daily),provisional
+DL015,Metronidazole,,1000,4000,12,openFDA label: metronidazole (Dosage - 4 g/day maximum),provisional
+DL016,Metformin,,1000,2550,12,openFDA label: metformin (Dosage - 2550 mg/day immediate-release maximum),provisional
+DL017,Gliclazide,,160,320,12,BNF: gliclazide (maximum 320 mg daily),provisional
+DL018,Glibenclamide,,15,20,12,openFDA label: glyburide (Dosage - 20 mg/day),provisional
+DL019,Atorvastatin,,80,80,12,openFDA label: atorvastatin (Dosage - 80 mg/day),provisional
+DL020,Simvastatin,,80,80,12,"openFDA label: simvastatin (Dosage - 80 mg/day, restricted)",provisional
+DL021,Amlodipine,,10,10,12,openFDA label: amlodipine (Dosage - 10 mg/day),provisional
+DL022,Losartan,,100,100,12,openFDA label: losartan (Dosage - 100 mg/day),provisional
+DL023,Enalapril,,40,40,12,openFDA label: enalapril (Dosage - 40 mg/day),provisional
+DL024,Lisinopril,,80,80,12,openFDA label: lisinopril (Dosage - 80 mg/day),provisional
+DL025,Hydrochlorothiazide,,,100,12,openFDA label: hydrochlorothiazide (Dosage - 100 mg/day for oedema),provisional
+DL026,Furosemide,,,600,12,openFDA label: furosemide (Dosage - 600 mg/day),provisional
+DL027,Spironolactone,,,400,12,openFDA label: spironolactone (Dosage - 400 mg/day),provisional
+DL028,Atenolol,,100,200,12,openFDA label: atenolol (Dosage - 200 mg/day),provisional
+DL029,Metoprolol,,200,400,12,BNF: metoprolol (maximum 400 mg daily),provisional
+DL030,Omeprazole,,40,80,12,openFDA label: omeprazole (Dosage),provisional
+DL031,Ranitidine,,300,600,12,openFDA label: ranitidine (Dosage - 600 mg/day),provisional
+DL032,Cetirizine,,10,10,12,openFDA label: cetirizine (Dosage - 10 mg/day),provisional
+DL033,Chlorpheniramine,,,24,12,openFDA label: chlorpheniramine (Dosage - 24 mg/24 h),provisional
+DL034,Allopurinol,,300,900,12,BNF: allopurinol (maximum 900 mg daily; doses above 300 mg divided),provisional
+DL035,Theophylline,,400,900,12,openFDA label: theophylline (Dosage - 900 mg/day without serum levels),provisional
+DL036,Levothyroxine,,,0.3,12,BNF: levothyroxine (usual maximum 300 micrograms daily),provisional
+DL037,Salbutamol,inhaler,0.2,1.2,12,openFDA label: albuterol (Dosage - up to 12 inhalations/day),provisional

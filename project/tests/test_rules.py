@@ -9,7 +9,8 @@ import pytest
 
 from conftest import DATA_DIR, brand_of
 from pharmalens.contracts.finding import SEVERITY_RANK
-from pharmalens.kb import load_kb
+from pharmalens.kb import load_kb, norm
+from pharmalens.kb.strength import parse_strength
 
 _KB = load_kb(Path(DATA_DIR))
 
@@ -322,3 +323,200 @@ def test_screening_is_deterministic(screen_rx):
     lines, kwargs = ["Brufen", "Voltaren", "Klacid"], {"active": ["Warfarin", "Simvastatin"]}
     first = screen_rx(lines, **kwargs).model_dump()
     assert all(screen_rx(lines, **kwargs).model_dump() == first for _ in range(3))
+
+
+# --- condition contraindications -----------------------------------------------------
+
+def _ci_cases():
+    return [pytest.param(rule, side, id=f"{rule.rule_id}-{side.label}")
+            for rule in _KB.contraindications for side in rule.sides]
+
+
+def _patient_with(rule):
+    """The patient details that put someone in the rule's condition class."""
+    condition_class = _KB.condition_classes[rule.condition_class]
+    if condition_class.age_below is not None:
+        return {"conditions": [], "age": condition_class.age_below - 1}
+    return {"conditions": [condition_class.label]}
+
+
+@pytest.mark.parametrize("rule, side", _ci_cases())
+def test_contraindication_rule_fires(kb, screen_rx, rule, side):
+    result = screen_rx([brand_of(kb, side.label)], **_patient_with(rule))
+    finding = by_ref(result, rule.rule_id)
+    assert finding.type == "contraindication" and finding.types == ["contraindication"]
+    assert finding.disposition == rule.disposition and finding.severity == rule.severity
+    assert rule.source in finding.sources
+    assert any(e.kind == "patient_record" for e in finding.evidence)
+    assert finding.subjects == [side.label]
+
+
+def test_a_condition_the_patient_does_not_have_stays_silent(screen_rx):
+    result = screen_rx(["Marevan"], conditions=["Asthma"])
+    assert not any(f.type == "contraindication" for f in result.findings)
+
+
+def test_age_classes_apply_only_below_their_age(screen_rx):
+    assert by_ref(screen_rx(["Codeine Phosphate"], age=11), "CD025").severity == "contraindicated"
+    assert "CD025" not in refs(screen_rx(["Codeine Phosphate"], age=12))
+    assert "CD026" in refs(screen_rx(["Aspirin"], age=15))
+    assert "CD026" not in refs(screen_rx(["Aspirin"], age=16))
+
+
+def test_condition_spellings_and_notes_resolve_to_the_class(screen_rx):
+    for spelling in ("Kidney disease", "CKD", "chronic renal failure", "Chronic kidney disease"):
+        assert "CD013" in refs(screen_rx(["Brufen"], conditions=[spelling])), spelling
+
+
+def test_current_medicines_are_not_checked_against_conditions(screen_rx):
+    result = screen_rx(["Panadol"], active=["Warfarin"], conditions=["Pregnancy"])
+    assert not any(f.type == "contraindication" for f in result.findings)
+
+
+def test_one_drug_in_one_class_gives_one_finding(screen_rx):
+    result = screen_rx(["Brufen"], conditions=["Pregnancy", "pregnant"])
+    assert [f.rule_refs for f in result.findings if f.type == "contraindication"] == [["CD006"]]
+
+
+def test_a_requires_review_rule_does_not_raise_an_alert(screen_rx):
+    result = screen_rx(["Panadol"], conditions=["Cirrhosis"])
+    finding = by_ref(result, "CD018")
+    assert finding.disposition == "requires_review" and finding.severity is None
+    assert result.outcome == "requires_review"
+
+
+def test_serious_rule_with_conditions_unavailable_requires_review(screen_rx):
+    result = screen_rx(["Marevan"], conditions=None)
+    finding = by_ref(result, "MC005")
+    assert finding.disposition == "requires_review" and "pregnancy" in finding.what
+    assert result.outcome == "requires_review"
+
+
+def test_conditions_unavailable_is_silent_for_a_medicine_without_a_serious_rule(screen_rx):
+    result = screen_rx(["Amoxil"], conditions=None)
+    assert "MC005" not in refs(result) and result.outcome == "no_alert"
+    # A paracetamol rule exists, but only as "requires review": not worth asking every walk-in about.
+    assert "MC005" not in refs(screen_rx(["Panadol"], conditions=None))
+
+
+def test_age_unavailable_is_asked_about_for_an_age_banded_medicine(screen_rx):
+    result = screen_rx(["Codeine Phosphate"], age=None)
+    finding = by_ref(result, "MC005")
+    assert "age" in finding.what and finding.disposition == "requires_review"
+
+
+def test_unrecognised_condition_requires_review_when_a_serious_rule_exists(screen_rx):
+    assert "MC006" in refs(screen_rx(["Marevan"], conditions=["Hay fever"]))
+    assert "MC006" not in refs(screen_rx(["Amoxil"], conditions=["Hay fever"]))
+
+
+def test_conditions_are_screened_beside_the_other_findings(screen_rx):
+    result = screen_rx(["Brufen", "Marevan"], conditions=["Peptic ulcer"])
+    assert {"I001", "CD010"} <= refs(result)
+    assert [f.type for f in result.findings][0] == "contraindication"  # major + contraindication outranks the rest
+
+
+# --- dose limits ---------------------------------------------------------------------
+
+def _single_product(kb, limit):
+    for drug in kb.drugs.values():
+        if drug.ingredients == (limit.ingredient,) and norm(drug.form) in ("tablet", "capsule"):
+            return drug
+    return None
+
+
+def _tablet_mg(drug):
+    return parse_strength(drug.strength)[0].amount_mg
+
+
+def _dose_cases(attribute):
+    cases = []
+    for limit in _KB.dose_limits:
+        drug = _single_product(_KB, limit)
+        if drug is not None and getattr(limit, attribute) is not None:
+            cases.append(pytest.param(limit, drug, id=limit.limit_id))
+    return cases
+
+
+@pytest.mark.parametrize("limit, drug", _dose_cases("max_daily_mg"))
+def test_daily_limit_fires_above_the_maximum_and_not_at_it(screen_rx, limit, drug):
+    mg = _tablet_mg(drug)
+    over = int(limit.max_daily_mg // mg) + 1
+    finding = by_ref(screen_rx([(drug.brand_names[0], drug.strength, str(over), "OD")]), "DOSE02")
+    assert finding.type == "dose" and finding.disposition == "alert" and finding.severity == "major"
+    assert limit.limit_id in finding.rule_refs and limit.source in finding.sources
+    at_most = int(limit.max_daily_mg // mg)
+    if at_most >= 1:
+        result = screen_rx([(drug.brand_names[0], drug.strength, str(at_most), "OD")])
+        assert not [f for f in result.findings if "DOSE02" in f.rule_refs]
+
+
+@pytest.mark.parametrize("limit, drug", _dose_cases("max_single_mg"))
+def test_single_dose_limit_fires_above_the_maximum(screen_rx, limit, drug):
+    mg = _tablet_mg(drug)
+    over = int(limit.max_single_mg // mg) + 1
+    result = screen_rx([(drug.brand_names[0], drug.strength, str(over), "OD")])
+    assert "DOSE01" in refs(result)
+    assert limit.limit_id in by_ref(result, "DOSE01").rule_refs
+
+
+def test_high_ibuprofen_dosing_is_flagged_and_ordinary_dosing_is_not(screen_rx):
+    assert "DOSE02" in refs(screen_rx([("Brufen", "400 mg", "2", "QDS")]))  # 3200 mg/day
+    result = screen_rx([("Brufen", "400 mg", "1", "TDS")])  # 1200 mg/day
+    assert not [f for f in result.findings if f.type == "dose"] and result.outcome == "no_alert"
+
+
+def test_the_daily_total_counts_current_medicines(screen_rx):
+    result = screen_rx([("Brufen", "400 mg", "2", "TDS")], active=[("Ibuprofen", "400 mg", "1", "BD")])
+    finding = by_ref(result, "DOSE02")
+    assert "3200 mg/day" in finding.what and len(finding.subjects) == 1  # both are Ibuprofen
+    assert len(finding.item_ids) == 2
+
+
+def test_unknown_amounts_in_other_medicines_are_noted_when_the_total_is_already_over(screen_rx):
+    result = screen_rx([("Brufen", "400 mg", "2", "QDS")], active=["Ibuprofen"])
+    finding = by_ref(result, "DOSE02")
+    assert any("true total may be higher" in note for note in finding.uncertainty)
+
+
+def test_directions_that_cannot_be_turned_into_a_dose_require_review(screen_rx):
+    result = screen_rx([("Brufen", "400 mg", "2", "PRN")])
+    finding = by_ref(result, "DOSE900")
+    assert finding.disposition == "requires_review" and result.outcome == "requires_review"
+
+
+def test_a_line_with_no_directions_is_left_to_the_confirmation_step(screen_rx):
+    assert not [f for f in screen_rx(["Brufen"]).findings if f.type == "dose"]
+
+
+def test_a_child_gets_a_review_instead_of_an_adult_limit(screen_rx):
+    result = screen_rx([("Brufen", "400 mg", "2", "QDS")], age=8)
+    assert "DOSE901" in refs(result) and "DOSE02" not in refs(result)
+    assert by_ref(result, "DOSE901").disposition == "requires_review"
+
+
+def test_a_childrens_product_with_no_age_recorded_requires_review(screen_rx):
+    result = screen_rx([("Panadol Syrup", "120 mg/5 ml", "10 ml", "QDS")], age=None)
+    assert "DOSE901" in refs(result)
+
+
+def test_an_alert_with_no_age_says_the_adult_limit_was_used(screen_rx):
+    result = screen_rx([("Brufen", "400 mg", "2", "QDS")], age=None)
+    finding = by_ref(result, "DOSE02")
+    assert any("Age is not recorded" in note for note in finding.uncertainty)
+
+
+def test_combined_paracetamol_stays_with_the_duplicate_rule(screen_rx):
+    result = screen_rx([("Panadeine", "8 mg/500 mg", "2", "QDS")], active=[("Paracetamol", "500 mg", "2", "QDS")])
+    assert "DUP001" in refs(result)
+    assert not [f for f in result.findings if f.type == "dose" and "DL001" in f.rule_refs]
+
+
+def test_a_single_paracetamol_line_is_dose_checked(screen_rx):
+    assert "DOSE02" in refs(screen_rx([("Panadol", "500 mg", "3", "QDS")]))  # 6 g/day
+    assert not [f for f in screen_rx([("Panadol", "500 mg", "2", "QDS")]).findings if f.type == "dose"]
+
+
+def test_inhaler_puffs_are_totalled(screen_rx):
+    assert "DOSE02" in refs(screen_rx([("Ventolin", "100 mcg/dose", "4", "QDS")]))  # 16 puffs = 1.6 mg
+    assert "DOSE02" not in refs(screen_rx([("Ventolin", "100 mcg/dose", "2", "QDS")]))  # 8 puffs = 0.8 mg

@@ -60,6 +60,60 @@ def test_loader_rejects_a_duplicate_rule_without_a_policy(data_dir, tmp_path):
         load_kb(target)
 
 
+# --- condition, contraindication and dose-limit files ---------------------------------
+
+def test_new_rule_files_load(kb):
+    assert len(kb.condition_classes) == 13 and len(kb.contraindications) == 26 and len(kb.dose_limits) == 37
+    assert kb.condition_aliases["kidney disease"] == "chronic_kidney_disease"
+    assert {"CD001", "DL001"} <= kb.rule_ids()
+
+
+def _rewrite(data_dir, tmp_path, name, old, new):
+    target = _copy_data(data_dir, tmp_path)
+    path = target / "rules" / name
+    text = path.read_text()
+    assert old in text
+    path.write_text(text.replace(old, new, 1))
+    return target
+
+
+@pytest.mark.parametrize(
+    "name, old, new, message",
+    [
+        ("contraindications.csv", "CD001,pregnancy,Warfarin", "CD001,pregnancy,Notadrug", "Notadrug"),
+        ("contraindications.csv", "CD001,pregnancy,", "CD001,not_a_class,", "unknown condition class"),
+        ("contraindications.csv", "CD001,pregnancy,Warfarin,contraindicated", "CD001,pregnancy,Warfarin,severe",
+         "unknown severity"),
+        ("contraindications.csv", "CD001,pregnancy,Warfarin,contraindicated,alert",
+         "CD001,pregnancy,Warfarin,,alert", "needs a severity"),
+        ("contraindications.csv", "CD002,pregnancy", "CD001,pregnancy", "repeated rule ID"),
+        ("condition_classes.csv", "child_under_12,Child under 12,,12", "child_under_12,Child under 12,,twelve",
+         "whole number"),
+        ("dose_limits.csv", "DL002,Ibuprofen", "DL002,Notadrug", "Notadrug"),
+        ("dose_limits.csv", "DL002,Ibuprofen,,800,2400", "DL002,Ibuprofen,,,", "no single-dose or daily maximum"),
+        ("dose_limits.csv", "DL002,Ibuprofen,,800,2400", "DL002,Ibuprofen,,800,-5", "above zero"),
+    ],
+)
+def test_loader_rejects_bad_condition_and_dose_rows(data_dir, tmp_path, name, old, new, message):
+    target = _rewrite(data_dir, tmp_path, name, old, new)
+    with pytest.raises(KnowledgeBaseError, match=message):
+        load_kb(target)
+
+
+def test_loader_rejects_a_condition_spelling_that_stands_for_two_classes(data_dir, tmp_path):
+    target = _rewrite(data_dir, tmp_path, "condition_classes.csv", "asthma; bronchial asthma", "asthma; pregnant")
+    with pytest.raises(KnowledgeBaseError, match="already stands for"):
+        load_kb(target)
+
+
+def test_loader_requires_the_new_policies(data_dir, tmp_path):
+    target = _copy_data(data_dir, tmp_path)
+    path = target / "rules" / "engine_policy.csv"
+    path.write_text("\n".join(l for l in path.read_text().splitlines() if not l.startswith("DOSE02")) + "\n")
+    with pytest.raises(KnowledgeBaseError, match="DOSE02"):
+        load_kb(target)
+
+
 # --- strength ---------------------------------------------------------------------
 
 @pytest.mark.parametrize(

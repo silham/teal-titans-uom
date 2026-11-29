@@ -32,6 +32,9 @@ REFERENCE_FILES = (
     "rules/allergy_classes.csv",
     "rules/duplicates.csv",
     "rules/engine_policy.csv",
+    "rules/condition_classes.csv",
+    "rules/contraindications.csv",
+    "rules/dose_limits.csv",
     "abbreviations.json",
 )
 
@@ -128,6 +131,42 @@ class DuplicateRule:
 
 
 @dataclass(frozen=True)
+class ConditionClass:
+    """A group of conditions the contraindication rules refer to, or an age band the patient's age puts them in."""
+
+    name: str
+    label: str
+    aliases: tuple[str, ...]
+    age_below: int | None  # set for an age-derived class: it applies to anyone younger than this
+    source: str
+
+
+@dataclass(frozen=True)
+class ContraindicationRule:
+    rule_id: str
+    condition_class: str
+    sides: tuple[RuleSide, ...]  # the rule applies to a medicine matching any of these
+    label: str  # the drugs as written in the file
+    severity: str | None
+    disposition: str
+    risk: str
+    recommended_action: str
+    source: str
+
+
+@dataclass(frozen=True)
+class DoseLimit:
+    limit_id: str
+    ingredient_key: str
+    ingredient: str
+    form: str | None  # catalogue form the limit is for; None for any
+    max_single_mg: float | None
+    max_daily_mg: float | None
+    min_age: int  # the adult limits apply from this age
+    source: str
+
+
+@dataclass(frozen=True)
 class Policy:
     policy_id: str
     kind: str
@@ -164,6 +203,9 @@ class BaseRows:
     allergy_classes: tuple[dict[str, str], ...]
     duplicates: tuple[dict[str, str], ...]
     policies: tuple[dict[str, str], ...]
+    condition_classes: tuple[dict[str, str], ...]
+    contraindications: tuple[dict[str, str], ...]
+    dose_limits: tuple[dict[str, str], ...]
     glossary: Glossary
     file_hash: str
 
@@ -180,6 +222,10 @@ class KnowledgeBase:
     name_index: dict[str, list[Drug]] = field(default_factory=dict)
     ingredient_names: dict[str, str] = field(default_factory=dict)
     allergy_aliases: dict[str, str] = field(default_factory=dict)  # normalised spelling -> class name
+    condition_classes: dict[str, ConditionClass] = field(default_factory=dict)
+    condition_aliases: dict[str, str] = field(default_factory=dict)  # normalised spelling -> condition class
+    contraindications: list[ContraindicationRule] = field(default_factory=list)
+    dose_limits: list[DoseLimit] = field(default_factory=list)
 
     # --- policy lookups ---------------------------------------------------------
     def policy(self, policy_id: str) -> Policy:
@@ -196,6 +242,8 @@ class KnowledgeBase:
         return (
             {r.rule_id for r in self.interactions}
             | {r.rule_id for r in self.duplicates}
+            | {r.rule_id for r in self.contraindications}
+            | {limit.limit_id for limit in self.dose_limits}
             | set(self.allergy_classes)
             | set(self.policies)
         )
@@ -242,6 +290,9 @@ def read_base(data_dir: Path) -> BaseRows:
         allergy_classes=tuple(_read_csv(data_dir / "rules" / "allergy_classes.csv")),
         duplicates=tuple(_read_csv(data_dir / "rules" / "duplicates.csv")),
         policies=tuple(_read_csv(data_dir / "rules" / "engine_policy.csv")),
+        condition_classes=tuple(_read_csv(data_dir / "rules" / "condition_classes.csv")),
+        contraindications=tuple(_read_csv(data_dir / "rules" / "contraindications.csv")),
+        dose_limits=tuple(_read_csv(data_dir / "rules" / "dose_limits.csv")),
         glossary=Glossary.load(data_dir / "abbreviations.json"),
         file_hash=_file_hash(data_dir),
     )
@@ -509,6 +560,80 @@ def build_kb(base: BaseRows, overlay: Iterable[OverlayEntry] = ()) -> KnowledgeB
         if unknown:
             raise KnowledgeBaseError(f"{row['catalogue_id']}: unknown duplicate groups {unknown}")
 
+    # --- conditions and contraindications ---------------------------------------
+    condition_classes: dict[str, ConditionClass] = {}
+    condition_aliases: dict[str, str] = {}
+    for row in base.condition_classes:
+        name = row["condition_class"]
+        if not name or name in condition_classes:
+            raise KnowledgeBaseError(f"condition_classes.csv: missing or repeated class {name!r}")
+        if not row["source"]:
+            raise KnowledgeBaseError(f"condition class {name}: no source")
+        try:
+            age_below = int(row["age_below"]) if row["age_below"] else None
+        except ValueError as exc:
+            raise KnowledgeBaseError(f"condition class {name}: age_below is not a whole number") from exc
+        condition_classes[name] = ConditionClass(
+            name, row["label"] or name, tuple(split_multi(row["aliases"])), age_below, row["source"])
+    for name, condition in condition_classes.items():
+        for spelling in (name.replace("_", " "), condition.label, *condition.aliases):
+            key = norm(spelling)
+            other = condition_aliases.get(key)
+            if other not in (None, name):
+                raise KnowledgeBaseError(f"condition class {name}: spelling {spelling!r} already stands for {other}")
+            condition_aliases[key] = name
+
+    contraindications: list[ContraindicationRule] = []
+    seen_rules: set[str] = set()
+    for row in base.contraindications:
+        rule_id = row["rule_id"]
+        if not rule_id or rule_id in seen_rules:
+            raise KnowledgeBaseError(f"contraindications.csv: missing or repeated rule ID {rule_id!r}")
+        seen_rules.add(rule_id)
+        if row["condition_class"] not in condition_classes:
+            raise KnowledgeBaseError(f"{rule_id}: unknown condition class {row['condition_class']!r}")
+        severity = row["severity"] or None
+        if severity and severity not in _SEVERITIES:
+            raise KnowledgeBaseError(f"{rule_id}: unknown severity {severity!r}")
+        if row["disposition"] not in _DISPOSITIONS:
+            raise KnowledgeBaseError(f"{rule_id}: unknown disposition {row['disposition']!r}")
+        if row["disposition"] == "alert" and not severity:
+            raise KnowledgeBaseError(f"{rule_id}: an alert needs a severity")
+        if not row["source"]:
+            raise KnowledgeBaseError(f"{rule_id}: no source")
+        sides = tuple(side(s, rule_id) for s in split_multi(row["drug"]))
+        if not sides:
+            raise KnowledgeBaseError(f"{rule_id}: no drug")
+        contraindications.append(ContraindicationRule(
+            rule_id=rule_id, condition_class=row["condition_class"], sides=sides, label=row["drug"],
+            severity=severity, disposition=row["disposition"], risk=row["risk"],
+            recommended_action=row["recommended_action"], source=row["source"]))
+
+    dose_limits: list[DoseLimit] = []
+    seen_limits: set[str] = set()
+    for row in base.dose_limits:
+        limit_id = row["limit_id"]
+        if not limit_id or limit_id in seen_limits:
+            raise KnowledgeBaseError(f"dose_limits.csv: missing or repeated limit ID {limit_id!r}")
+        seen_limits.add(limit_id)
+        ingredient_key = norm(row["ingredient"])
+        if ingredient_key not in ingredient_names:
+            raise KnowledgeBaseError(f"{limit_id}: ingredient not in catalogue: {row['ingredient']!r}")
+        if not row["source"]:
+            raise KnowledgeBaseError(f"{limit_id}: no source")
+        try:
+            single = float(row["max_single_mg"]) if row["max_single_mg"] else None
+            daily = float(row["max_daily_mg"]) if row["max_daily_mg"] else None
+            min_age = int(row["min_age"])
+        except ValueError as exc:
+            raise KnowledgeBaseError(f"{limit_id}: a limit or the age is not a number") from exc
+        if single is None and daily is None:
+            raise KnowledgeBaseError(f"{limit_id}: no single-dose or daily maximum")
+        if any(v is not None and v <= 0 for v in (single, daily)):
+            raise KnowledgeBaseError(f"{limit_id}: a maximum must be above zero")
+        dose_limits.append(DoseLimit(limit_id, ingredient_key, ingredient_names[ingredient_key],
+                                     norm(row["form"]) or None, single, daily, min_age, row["source"]))
+
     # --- engine policy ----------------------------------------------------------
     policies: dict[str, Policy] = {}
     for row in policy_rows:
@@ -551,6 +676,10 @@ def build_kb(base: BaseRows, overlay: Iterable[OverlayEntry] = ()) -> KnowledgeB
         name_index=name_index,
         ingredient_names=ingredient_names,
         allergy_aliases=allergy_aliases,
+        condition_classes=condition_classes,
+        condition_aliases=condition_aliases,
+        contraindications=contraindications,
+        dose_limits=dose_limits,
     )
     _check_policy_coverage(kb)
     return kb
@@ -613,7 +742,8 @@ def _check_policy_coverage(kb: KnowledgeBase) -> None:
         policy = kb.find_policy("duplicate", rule.rule_id)
         if not policy or not policy.disposition:
             raise KnowledgeBaseError(f"engine_policy.csv: no policy for {rule.rule_id}")
-    for required in ("DUP900", "DUP901", "ALG900", "MC001", "MC002", "MC003", "MC004"):
+    for required in ("DUP900", "DUP901", "ALG900", "MC001", "MC002", "MC003", "MC004", "MC005", "MC006",
+                     "DOSE01", "DOSE02", "DOSE900", "DOSE901"):
         if required not in kb.policies or not kb.policies[required].disposition:
             raise KnowledgeBaseError(f"engine_policy.csv: missing policy {required}")
     for policy in kb.policies.values():

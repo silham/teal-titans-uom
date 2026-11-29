@@ -383,6 +383,90 @@
           269
         ]
       }
+    },
+    "6318512a7774f1ecc6a88de1bcef4dc52ea977fe1177fedbe5f3a895b8a2c5a6": {
+      "prescription_id": "rx_f027",
+      "image": "rx_f027.png",
+      "width": 1000,
+      "height": 640,
+      "bboxes": {
+        "1": [
+          70,
+          229,
+          571,
+          269
+        ]
+      }
+    },
+    "d6f315705cc99fe6b2e492e9bda0b38332ff78c07b8a2e7577f7d898b1c4f6c1": {
+      "prescription_id": "rx_f028",
+      "image": "rx_f028.png",
+      "width": 1000,
+      "height": 640,
+      "bboxes": {
+        "1": [
+          70,
+          228,
+          575,
+          269
+        ]
+      }
+    },
+    "6a40cf76ebc5022fd05c0213fe74c9ede17d4daa27ab66179a2f4ca2524d2f2a": {
+      "prescription_id": "rx_f029",
+      "image": "rx_f029.png",
+      "width": 1000,
+      "height": 640,
+      "bboxes": {
+        "1": [
+          70,
+          229,
+          715,
+          269
+        ]
+      }
+    },
+    "e90d5d12074199f1f2b906b797b8da73ffe34687f8a0283713bf90b015601435": {
+      "prescription_id": "rx_f030",
+      "image": "rx_f030.png",
+      "width": 1000,
+      "height": 640,
+      "bboxes": {
+        "1": [
+          70,
+          228,
+          578,
+          269
+        ]
+      }
+    },
+    "843e17e5fe599db31bc562cff4dab9416724237ed296b76509ef81894d5462f5": {
+      "prescription_id": "rx_f031",
+      "image": "rx_f031.png",
+      "width": 1000,
+      "height": 640,
+      "bboxes": {
+        "1": [
+          70,
+          228,
+          575,
+          269
+        ]
+      }
+    },
+    "c6c4fcd7aca5a8cde067c9f49ac51f57c5b7eb2226df8d5e76ad65c6ddc22503": {
+      "prescription_id": "rx_f032",
+      "image": "rx_f032.png",
+      "width": 1000,
+      "height": 640,
+      "bboxes": {
+        "1": [
+          70,
+          229,
+          571,
+          269
+        ]
+      }
     }
   }
 }

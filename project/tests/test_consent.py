@@ -98,7 +98,7 @@ async def test_consent_by_code_lets_a_new_pharmacy_screen_against_the_record(set
         assert approved.status_code == 200, approved.text
         assert approved.json()["status"] == "approved" and approved.json()["patient"]["name"] == "Ruwan Jayasinghe"
         assert (await owner.post(f"/api/consent/{request_id}/otp", json={"code": code})).status_code == 409  # single use
-        assert "can now see your allergies and current medicines" in (await s.outbox())[-1].body
+        assert "can now see your allergies, current medicines and medical history" in (await s.outbox())[-1].body
 
         pid = await create_typed(owner, None, [{"drug_name": "Panadol", "strength": "500 mg", "dose": "2",
                                                 "frequency": "TDS"}], consent_request_id=request_id)

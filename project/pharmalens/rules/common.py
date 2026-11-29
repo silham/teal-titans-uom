@@ -6,7 +6,7 @@ from itertools import combinations
 from typing import Iterator
 
 from ..contracts.finding import Evidence, Finding
-from ..contracts.medication import ReconciledMedication
+from ..contracts.medication import ReconciledMedication, StrengthComponent
 from ..kb.loader import norm
 
 Lines = dict[str, Evidence]
@@ -61,3 +61,35 @@ def add_unique(finding: Finding, evidence: list[Evidence], item_ids: list[str]) 
     for item_id in item_ids:
         if item_id not in finding.item_ids:
             finding.item_ids.append(item_id)
+
+
+def component_for(med: ReconciledMedication, ingredient_key: str) -> StrengthComponent | None:
+    """The strength of one ingredient of this product, if the strength names it."""
+    for component in med.strength_components:
+        if component.ingredient and norm(component.ingredient) == ingredient_key:
+            return component
+    return None
+
+
+def single_mg(med: ReconciledMedication, ingredient_key: str) -> float | None:
+    """Amount of one ingredient in a single dose from strength x dose; None if unknown."""
+    component = component_for(med, ingredient_key)
+    directions = med.directions
+    if component is None or component.amount_mg is None or directions.dose_amount is None:
+        return None
+    if component.per_unit == "ml":
+        if directions.dose_unit != "ml" or not component.per_amount:
+            return None
+        return component.amount_mg * directions.dose_amount / component.per_amount
+    if directions.dose_unit == "ml":
+        return None
+    return component.amount_mg * directions.dose_amount
+
+
+def daily_mg(med: ReconciledMedication, ingredient_key: str) -> float | None:
+    """Daily amount of one ingredient from strength x dose x frequency; None if unknown."""
+    per_dose = single_mg(med, ingredient_key)
+    per_day = med.directions.per_day
+    if per_dose is None or per_day is None:
+        return None
+    return per_dose * per_day

@@ -276,7 +276,7 @@ async def test_fields_the_confirmer_did_not_send_are_left_as_read(settings, monk
 async def test_bundled_samples_are_listed_and_served(settings):
     async with running(settings) as s:
         listed = (await s.staff.get("/api/samples")).json()
-        assert len(listed) == 26 and listed[0] == {"name": "rx_f001.png", "description": "Amoxil 500 mg"}
+        assert len(listed) == 32 and listed[0] == {"name": "rx_f001.png", "description": "Amoxil 500 mg"}
         assert (await s.staff.get("/api/samples/rx_f001.png")).headers["content-type"] == "image/png"
         assert (await s.staff.get("/api/samples/..%2Flabels.json")).status_code == 404
         assert (await s.anonymous.get("/api/samples")).status_code == 401

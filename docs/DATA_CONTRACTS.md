@@ -62,10 +62,10 @@ At start-up, each synthetic patient gets a made-up 12-digit NIC derived from its
 
 | Field | Meaning |
 |---|---|
-| `type` / `types[]` | `allergy`, `interaction`, `duplicate`, `missing_context`. `types` has more than one entry after a merge. |
+| `type` / `types[]` | `allergy`, `contraindication`, `interaction`, `dose`, `duplicate`, `missing_context`. `types` has more than one entry after a merge. |
 | `disposition` | `alert` or `requires_review` |
 | `severity` | `contraindicated`, `major`, `moderate`, or null for requires-review |
-| `rule_refs[]` | IDs that exist in `data/rules/`: `I0xx`, `DUP0xx`, an allergy class name, or a policy ID |
+| `rule_refs[]` | IDs that exist in `data/rules/`: `I0xx`, `DUP0xx`, `CD0xx`, `DL0xx`, an allergy class name, or a policy ID |
 | `subjects[]` | The catalogue `active_ingredients` text of each medicine involved |
 | `what`, `why`, `action` | Shown in that fixed order |
 | `sources[]` | Copied from the rule's `source` column |
@@ -121,6 +121,29 @@ Derived rules, also in `engine_policy.csv`:
 Two more engine rules:
 - A finding needs at least one newly prescribed medicine. Two medicines the patient already takes are not re-alerted, and allergies are checked against new lines only.
 - Duplicate rules count medication lines, so two brands of the same catalogue product (Brufen + Nurofen) are a duplicate.
+
+### Conditions, contraindications and dose limits
+
+Three files hold these rules. Every row has a `source` and `status = provisional`: they were drafted by engineering and need clinical sign-off. A bad row (unknown ingredient, class or severity, an alert with no severity, a repeated ID) stops the load.
+
+| File | Columns | Read as |
+|---|---|---|
+| `condition_classes.csv` | `condition_class, label, aliases, age_below, source, status` | A class is a group of conditions. `aliases` (`;`-separated) are the spellings staff and patients use; a spelling may stand for one class only. `age_below` makes an age band instead: the class applies to anyone younger than it, from the recorded age. |
+| `contraindications.csv` | `rule_id, condition_class, drug, severity, disposition, risk, recommended_action, source, status` | `drug` is one or more ingredient sides (`;`-separated, combinations with ` + `), written like the sides of `interactions.csv`. `disposition` is `alert` (with a `severity`) or `requires_review` (no severity, used when a value such as eGFR is needed). IDs are `CD0xx`; `CI0xx` belongs to approved community interactions. |
+| `dose_limits.csv` | `limit_id, ingredient, form, max_single_mg, max_daily_mg, min_age, source, status` | Adult limits for one ingredient. Either maximum may be empty. `form` limits the row to one catalogue form (for example `inhaler`). `min_age` is the age the adult limit applies from. |
+
+How they are used:
+- A contraindication finding needs a newly prescribed medicine and an active class, from a recorded condition or from the age. Current medicines are not checked.
+- The day's total for a dose limit adds the new line and the patient's current medicines that contain the ingredient. A total strictly above the limit is a major alert. Combined paracetamol is totalled by `DUP001`, so the dose rule does not report it twice.
+- A line with no directions at all is not reported by the dose rules: the prescription reader already sends it back for confirmation. Directions that are given but cannot be turned into a daily amount (for example "as needed" with no frequency) are `DOSE900`.
+
+| ID | Fires when | Result |
+|---|---|---|
+| `MC005` | The patient's conditions (or age) are not available, and a new medicine has a major or contraindicated rule for a condition (or age band) | Requires review |
+| `MC006` | A recorded condition matches no class, and a new medicine has such a rule | Requires review |
+| `DOSE01` / `DOSE02` | A single dose / the estimated day's total is above the adult maximum | Major alert |
+| `DOSE900` | Directions are given but the daily amount cannot be worked out | Requires review |
+| `DOSE901` | The patient is younger than `min_age`, or the product is for children and the age is not recorded | Requires review |
 
 `data/abbreviations.json` is the machine-readable form of [abbreviations.md](research/abbreviations.md). A test fails if a token in the markdown is missing from the JSON.
 
