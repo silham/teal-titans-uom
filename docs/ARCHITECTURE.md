@@ -47,7 +47,7 @@ Each agent is a Python module with typed functions. Each call is recorded as a s
 |---|---|---|---|
 | Prescription Understanding | 1 Capture | Reads the image through the configured provider, then applies the review triggers | Yes, for reading only |
 | Medication Identity | 2 Reconcile | Matches the name as read to the catalogue: exact, then similar spelling, else unresolved | No |
-| Patient Context | 3 Contextualize | Reads allergies and current medicines through the consent gate; asks for what is missing or not shared | No |
+| Patient Context | 3 Contextualize | Reads allergies, current medicines and conditions through the consent gate; asks for what is missing or not shared | No |
 | Clinical Evidence | 4 Screen | Applies allergy, condition, interaction, dose, duplicate and missing-context rules | No |
 | Review Orchestrator | 5 Review | Routes between steps, pauses for people, validates and records the decision | No |
 
