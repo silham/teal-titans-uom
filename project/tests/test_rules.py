@@ -520,3 +520,39 @@ def test_a_single_paracetamol_line_is_dose_checked(screen_rx):
 def test_inhaler_puffs_are_totalled(screen_rx):
     assert "DOSE02" in refs(screen_rx([("Ventolin", "100 mcg/dose", "4", "QDS")]))  # 16 puffs = 1.6 mg
     assert "DOSE02" not in refs(screen_rx([("Ventolin", "100 mcg/dose", "2", "QDS")]))  # 8 puffs = 0.8 mg
+
+
+@pytest.mark.parametrize("dose, frequency, daily", [("400 mg", "QDS", None), ("400mg", "TDS", None),
+                                                    ("1 g", "QDS", "4000"), ("800 mg", "QDS", "3200")])
+def test_a_dose_written_as_a_mass_is_that_amount(screen_rx, dose, frequency, daily):
+    result = screen_rx([("Brufen", "400 mg", dose, frequency)])
+    if daily is None:
+        assert not [f for f in result.findings if f.type == "dose"]
+    else:
+        assert f"{daily} mg/day" in by_ref(result, "DOSE02").what
+
+
+def test_a_mass_dose_for_a_combined_product_is_not_guessed(screen_rx):
+    result = screen_rx([("Panadeine", "8 mg/500 mg", "500 mg", "QDS")])
+    assert "DOSE900" in refs(result) and not {"DOSE01", "DOSE02"} & refs(result)
+
+
+@pytest.mark.parametrize("frequency", ["TDS", "1-0-1", None])
+def test_a_mass_mixed_with_other_numbers_requires_review(screen_rx, frequency):
+    result = screen_rx([("Brufen", "400 mg", "2 x 400 mg", frequency)])
+    assert by_ref(result, "DOSE900").disposition == "requires_review"
+    assert not {"DOSE01", "DOSE02"} & refs(result)
+
+
+@pytest.mark.parametrize("new, current", [("Panadol", "Panadol"), ("Panadol", "Paracetamol")])
+def test_paracetamol_total_is_checked_when_the_duplicate_finding_does_not_report_it(screen_rx, new, current):
+    result = screen_rx([(new, "500 mg", "2", "QDS")], active=[(current, "500 mg", "2", "TDS")])
+    assert "LIM001" not in refs(result)
+    assert "7000 mg/day" in by_ref(result, "DOSE02").what
+
+
+def test_a_known_paracetamol_total_over_the_maximum_survives_an_unknown_amount(screen_rx):
+    result = screen_rx([("Panadol", "500 mg", "3", "QDS")], active=["Panadeine"])
+    finding = by_ref(result, "DOSE02")
+    assert "6000 mg/day" in finding.what
+    assert any("true total may be higher" in note for note in finding.uncertainty)

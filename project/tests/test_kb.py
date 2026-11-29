@@ -6,7 +6,7 @@ import shutil
 import pytest
 
 from pharmalens.kb import KnowledgeBaseError, load_kb
-from pharmalens.kb.glossary import parse_directions, parse_duration_days, parse_frequency
+from pharmalens.kb.glossary import parse_directions, parse_dose, parse_duration_days, parse_frequency
 from pharmalens.kb.strength import assign_ingredients, compare_strength, parse_strength
 
 
@@ -201,6 +201,17 @@ def test_parse_directions_combines_fields(kb):
     prn = parse_directions(dose="1", frequency="SOS", duration=None, as_needed=None, timing=None,
                            quantity=None, glossary=kb.glossary)
     assert prn.as_needed and prn.per_day is None
+
+
+@pytest.mark.parametrize(
+    "text, parsed",
+    [("2", (2, "unit")), ("2 tablets", (2, "unit")), ("10 ml", (10, "ml")), ("2 puffs", (2, "puff")),
+     ("400 mg", (400, "mg")), ("400mg.", (400, "mg")), ("1 g", (1000, "mg")), ("1,000 mg", (1000, "mg")),
+     ("100 mcg", (0.1, "mg")), ("300 µg", (0.3, "mg")), ("2 x 500 mg", (None, "unclear")),
+     ("15 mg/kg", (None, "unclear")), ("5 ml (250 mg)", (None, "unclear")), ("2 gtt", (2, "unit"))],
+)
+def test_parse_dose(text, parsed):
+    assert parse_dose(text) == parsed
 
 
 # --- glossary ---------------------------------------------------------------------

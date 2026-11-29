@@ -38,5 +38,5 @@ class PatientContext(BaseModel):
     weight_kg: float | None = None
     height_cm: float | None = None
     blood_type: str | None = None
-    # Present only when the consent scope includes history. Not used by the screening rules yet.
+    # None when history is not shared or no condition is recorded: nothing can yet state "no known conditions".
     conditions: list[Condition] | None = None

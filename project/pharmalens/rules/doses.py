@@ -4,8 +4,8 @@ Each limit is an adult maximum for one ingredient: a single dose, a day's total,
 counts the new prescription and the patient's current medicines that contain the ingredient, because the
 patient takes both. What cannot be worked out is reported for review, never guessed.
 
-Ingredients with a combined-product rule in the duplicate checks (paracetamol) are not totalled again when
-two or more lines contain them: that finding already reports the total.
+When a duplicate finding already reports an ingredient's total as reaching its maximum (paracetamol), the
+day's total is not reported a second time.
 """
 
 from __future__ import annotations
@@ -28,7 +28,7 @@ def _stated(med: ReconciledMedication) -> bool:
     """Whether the line gives any directions at all. A line with none is already sent back for confirmation
     when the prescription is read, so it is not reported again here."""
     d = med.directions
-    return d.dose_amount is not None or d.per_day is not None or d.as_needed
+    return d.dose_amount is not None or d.dose_unit == "unclear" or d.per_day is not None or d.as_needed
 
 
 def _finding(kb: KnowledgeBase, policy_id: str, limit: DoseLimit, meds: list[ReconciledMedication], what: str,
@@ -54,9 +54,10 @@ def _finding(kb: KnowledgeBase, policy_id: str, limit: DoseLimit, meds: list[Rec
     )
 
 
-def check_doses(meds: list[ReconciledMedication], patient: PatientContext, kb: KnowledgeBase, lines: Lines) -> list[Finding]:
+def check_doses(meds: list[ReconciledMedication], patient: PatientContext, kb: KnowledgeBase, lines: Lines,
+                already_totalled: set[str]) -> list[Finding]:
+    """`already_totalled`: ingredients whose day's total another finding already reports as too high."""
     findings: list[Finding] = []
-    totalled_elsewhere = {norm(p.key.partition(":")[2]) for p in kb.policies.values() if p.kind == "daily_max"}
     age_note = ["Age is not recorded; the adult limit was used."] if patient.age is None else []
 
     for limit in kb.dose_limits:
@@ -95,8 +96,8 @@ def check_doses(meds: list[ReconciledMedication], patient: PatientContext, kb: K
 
         if limit.max_daily_mg is None:
             continue
-        if key in totalled_elsewhere and len(counted) >= 2:
-            continue  # the duplicate finding reports this total
+        if key in already_totalled:
+            continue
         amounts = {m.item_id: daily_mg(m, key) for m in counted}
         known = [m for m in counted if amounts[m.item_id] is not None]
         total = sum(amounts[m.item_id] or 0.0 for m in known)

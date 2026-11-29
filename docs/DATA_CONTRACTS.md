@@ -134,7 +134,9 @@ Three files hold these rules. Every row has a `source` and `status = provisional
 
 How they are used:
 - A contraindication finding needs a newly prescribed medicine and an active class, from a recorded condition or from the age. Current medicines are not checked.
-- The day's total for a dose limit adds the new line and the patient's current medicines that contain the ingredient. A total strictly above the limit is a major alert. Combined paracetamol is totalled by `DUP001`, so the dose rule does not report it twice.
+- The day's total for a dose limit adds the new line and the patient's current medicines that contain the ingredient. A total strictly above the limit is a major alert. When `DUP001` reports combined paracetamol as reaching its maximum (`LIM001`), the dose rule does not report the total again; otherwise it checks it.
+- A dose written as a mass ("400 mg", "1 g", "100 mcg") is that amount. It is not multiplied by the strength. A mass mixed with anything else ("2 x 500 mg", "15 mg/kg"), or given for a combined product, cannot be worked out (`DOSE900`).
+- The app reads a patient with no condition entries as "conditions not known" (`MC005`), including a synthetic patient whose file says `[]`. The screening evaluation reads the file directly, where `[]` means none recorded.
 - A line with no directions at all is not reported by the dose rules: the prescription reader already sends it back for confirmation. Directions that are given but cannot be turned into a daily amount (for example "as needed" with no frequency) are `DOSE900`.
 
 | ID | Fires when | Result |

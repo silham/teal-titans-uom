@@ -147,8 +147,8 @@ def _context(row: dict, entries: list[dict], scope: list[str]) -> PatientContext
         weight_kg=float(vitals["weight_kg"]) if vitals_in and vitals.get("weight_kg") is not None else None,
         height_cm=float(vitals["height_cm"]) if vitals_in and vitals.get("height_cm") is not None else None,
         blood_type=vitals.get("blood_type") if vitals_in else None,
-        # Unlike allergies there is no "none" statement: with history shared, no entries means none recorded.
-        conditions=_items(entries, "condition", Condition) if "history" in scope else None,
+        # There is no "no known conditions" statement yet, so a record with no condition entries is "not known".
+        conditions=listed("condition", None, Condition) if "history" in scope else None,
     )
 
 

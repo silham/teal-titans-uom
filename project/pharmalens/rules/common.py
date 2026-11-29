@@ -72,10 +72,16 @@ def component_for(med: ReconciledMedication, ingredient_key: str) -> StrengthCom
 
 
 def single_mg(med: ReconciledMedication, ingredient_key: str) -> float | None:
-    """Amount of one ingredient in a single dose from strength x dose; None if unknown."""
-    component = component_for(med, ingredient_key)
+    """Amount of one ingredient in a single dose, from the dose itself when it is written as a mass, otherwise
+    from strength x dose; None if unknown."""
     directions = med.directions
-    if component is None or component.amount_mg is None or directions.dose_amount is None:
+    if directions.dose_amount is None:
+        return None
+    if directions.dose_unit == "mg":
+        # For a combined product the mass does not say which ingredient it measures.
+        return directions.dose_amount if keys(med) == {ingredient_key} else None
+    component = component_for(med, ingredient_key)
+    if component is None or component.amount_mg is None:
         return None
     if component.per_unit == "ml":
         if directions.dose_unit != "ml" or not component.per_amount:
@@ -87,7 +93,7 @@ def single_mg(med: ReconciledMedication, ingredient_key: str) -> float | None:
 
 
 def daily_mg(med: ReconciledMedication, ingredient_key: str) -> float | None:
-    """Daily amount of one ingredient from strength x dose x frequency; None if unknown."""
+    """Daily amount of one ingredient: a single dose x frequency; None if unknown."""
     per_dose = single_mg(med, ingredient_key)
     per_day = med.directions.per_day
     if per_dose is None or per_day is None:

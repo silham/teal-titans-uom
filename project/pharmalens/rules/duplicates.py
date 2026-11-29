@@ -66,6 +66,13 @@ def _apply_daily_max(
             finding.sources.append(policy.source)
 
 
+def reported_totals(findings: list[Finding], kb: KnowledgeBase) -> set[str]:
+    """The ingredients whose day's total one of these findings already reports as reaching its maximum."""
+    refs = {ref for finding in findings for ref in finding.rule_refs}
+    return {norm(p.key.partition(":")[2]) for p in kb.policies.values()
+            if p.kind == "daily_max" and p.policy_id in refs}
+
+
 def check_duplicates(meds: list[ReconciledMedication], kb: KnowledgeBase, lines: Lines) -> list[Finding]:
     found: dict[tuple[str, tuple[str, ...]], Finding] = {}
 

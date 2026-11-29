@@ -184,7 +184,8 @@ async def test_correcting_a_misread_name_changes_the_findings(settings):
         payload["items"][0]["drug_name"] = "Brufen"
         await s.staff.post(f"/api/prescriptions/{pid}/confirmation", json=payload)
         detail = await s.wait_for(pid, "awaiting_decision")
-        assert [f["rule_refs"] for f in detail["findings"]] == [["I001"]]
+        # No condition is recorded for the patient, so ibuprofen also asks about conditions.
+        assert [f["rule_refs"] for f in detail["findings"]] == [["I001"], ["MC005"]]
 
 
 async def test_review_survives_an_api_restart_between_pauses(settings):
@@ -195,7 +196,7 @@ async def test_review_survives_an_api_restart_between_pauses(settings):
     async with running(settings) as s:  # a new process: nothing in memory
         assert (await s.staff.post(f"/api/prescriptions/{pid}/confirmation", json=payload)).status_code == 200
         detail = await s.wait_for(pid, "awaiting_decision")
-        assert [f["rule_refs"] for f in detail["findings"]] == [["I001"]]
+        assert [f["rule_refs"] for f in detail["findings"]] == [["I001"], ["MC005"]]
     async with running(settings) as s:
         response = await s.pharmacist.post(f"/api/prescriptions/{pid}/decision", json={"action": "escalate"})
         assert response.json()["status"] == "escalated"
@@ -214,7 +215,7 @@ async def test_unrecognised_image_falls_back_to_manual_entry(settings):
                              {"line_no": 2, "drug_name": "Voltaren", "strength": "50 mg", "dose": "1", "frequency": "BD"}]}
         assert (await s.staff.post(f"/api/prescriptions/{pid}/confirmation", json=payload)).status_code == 200
         detail = await s.wait_for(pid, "awaiting_decision")
-        assert [f["rule_refs"] for f in detail["findings"]] == [["DUP003"]]
+        assert [f["rule_refs"] for f in detail["findings"]] == [["DUP003"], ["MC005"]]
         assert len(detail["items"]) == 2
 
 
