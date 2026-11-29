@@ -33,10 +33,6 @@ class AccountScreen extends StatelessWidget {
           ),
         ),
         SectionCard(icon: Icons.info_outline, title: l.about, children: [
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: Space.lg, vertical: Space.sm),
-            child: Notice(l.disclaimer, warning: true),
-          ),
           ListTile(title: Text(l.version(appVersion))),
           ListTile(
             title: Text(l.licences),

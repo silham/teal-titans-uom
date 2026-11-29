@@ -103,7 +103,7 @@ Plain HTTP is allowed only to local addresses: `NSAllowsLocalNetworking` on iOS,
 
 ## Android releases
 
-[release-apk.yml](../.github/workflows/release-apk.yml) builds both apps and publishes them under the repository's **Releases** as `android-build-N`, with `SHA256SUMS.txt`. It runs when a change under `mobile/` (or to the workflow) reaches `main`, and can be started by hand under **Actions > Release APKs > Run workflow**. A run on another branch keeps the APKs as run artifacts and publishes no release.
+[release-apk.yml](../.github/workflows/release-apk.yml) builds both apps and publishes them under the repository's **Releases** as `android-build-N`, with `SHA256SUMS.txt`. The files are always named `pharmalens-patient.apk` and `pharmalens-scanner.apk`, so `https://github.com/silham/teal-titans-uom/releases/latest/download/pharmalens-patient.apk` (and the same for the scanner) always gets the newest build; the landing page links there. Each release's notes give the versions. It runs when a change under `mobile/` (or to the workflow) reaches `main`, and can be started by hand under **Actions > Release APKs > Run workflow**. A run on another branch keeps the APKs as run artifacts and publishes no release.
 
 - **Server:** the apps are built for `https://pharmalens.silham.dev/`. To change it, set the repository variable `API_BASE_URL` (HTTPS, ending in `/`) and run the workflow again.
 - **Version:** the version name comes from each app's `pubspec.yaml`. The build number is the workflow's run number, so each release installs over the one before. Renaming the workflow file restarts that number, and phones refuse a lower one.

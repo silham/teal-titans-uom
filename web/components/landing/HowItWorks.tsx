@@ -13,16 +13,16 @@ export default function HowItWorks() {
     <section className="section tinted" id="how">
       <div className="landing-wrap">
         <SectionHeading eyebrow="How it works" title="Five stages, one guided review" />
-        <div className="rail">
+        <ol className="steps">
           {STAGES.map((s) => (
-            <div key={s.n} className="rail-card">
-              <span className="rail-step">{s.n}</span>
+            <li key={s.n} className="step">
+              <span className="step-n" aria-hidden>{s.n}</span>
               <h3>{s.title}</h3>
               <p>{s.body}</p>
-              <span className="tag">{s.agent}</span>
-            </div>
+              <span className="step-agent">{s.agent}</span>
+            </li>
           ))}
-        </div>
+        </ol>
       </div>
     </section>
   );

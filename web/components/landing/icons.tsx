@@ -31,3 +31,21 @@ export function Arrow(p: SVGProps<SVGSVGElement>) {
 export function User(p: SVGProps<SVGSVGElement>) {
   return <svg {...base({ width: 20, height: 20, ...p })}><circle cx="12" cy="8" r="4" /><path d="M4 20a8 8 0 0 1 16 0" /></svg>;
 }
+export function Download(p: SVGProps<SVGSVGElement>) {
+  return <svg {...base({ width: 20, height: 20, ...p })}><path d="M12 4v11" /><path d="m7 10 5 5 5-5" /><path d="M5 20h14" /></svg>;
+}
+export function Android(p: SVGProps<SVGSVGElement>) {
+  return <svg {...base({ width: 20, height: 20, ...p })}><path d="M5 16V11a7 7 0 0 1 14 0v5H5Z" /><path d="m7 5 1.5 2.5M17 5l-1.5 2.5" /><path d="M9.5 11h.01M14.5 11h.01" /></svg>;
+}
+export function Check(p: SVGProps<SVGSVGElement>) {
+  return <svg {...base({ width: 16, height: 16, ...p })}><path d="m5 12.5 4.5 4.5L19 7.5" /></svg>;
+}
+export function Eye(p: SVGProps<SVGSVGElement>) {
+  return <svg {...base(p)}><path d="M2.5 12S6 5 12 5s9.5 7 9.5 7-3.5 7-9.5 7-9.5-7-9.5-7Z" /><circle cx="12" cy="12" r="3" /></svg>;
+}
+export function Chain(p: SVGProps<SVGSVGElement>) {
+  return <svg {...base(p)}><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1" /><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" /></svg>;
+}
+export function List(p: SVGProps<SVGSVGElement>) {
+  return <svg {...base(p)}><path d="M9 6h11M9 12h11M9 18h11" /><path d="M4 6h.01M4 12h.01M4 18h.01" /></svg>;
+}

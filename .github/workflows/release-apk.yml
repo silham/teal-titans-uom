@@ -107,14 +107,16 @@ jobs:
             echo "::error::The APK is signed with the debug key."
             exit 1
           fi
-          version="$(sed -n 's/^version: *\([^+ ]*\).*/\1/p' pubspec.yaml)"
+          # The file name never changes, so .../releases/latest/download/pharmalens-<app>.apk always
+          # gets the newest build (the landing page links there). The version goes in the release notes.
           mkdir -p "$RUNNER_TEMP/apk"
-          cp "$apk" "$RUNNER_TEMP/apk/pharmalens-${{ matrix.name }}-$version-build$GITHUB_RUN_NUMBER.apk"
+          cp "$apk" "$RUNNER_TEMP/apk/pharmalens-${{ matrix.name }}.apk"
+          sed -n 's/^version: *\([^+ ]*\).*/\1/p' pubspec.yaml > "$RUNNER_TEMP/apk/${{ matrix.name }}.version"
 
       - uses: actions/upload-artifact@v7
         with:
           name: apk-${{ matrix.name }}
-          path: ${{ runner.temp }}/apk/*.apk
+          path: ${{ runner.temp }}/apk/
           if-no-files-found: error
 
   release:
@@ -137,17 +139,19 @@ jobs:
           GH_REPO: ${{ github.repository }}
         run: |
           (cd apk && sha256sum *.apk > SHA256SUMS.txt)
+          patient="$(cat apk/patient.version) (build $GITHUB_RUN_NUMBER)"
+          scanner="$(cat apk/scanner.version) (build $GITHUB_RUN_NUMBER)"
           cat > notes.md <<NOTES
           Android builds of commit $GITHUB_SHA. Both apps use $API_BASE_URL
 
-          | File | App |
-          |---|---|
-          | pharmalens-patient-….apk | PharmaLens, for patients |
-          | pharmalens-scanner-….apk | PL Scanner, for pharmacy counter staff |
+          | File | App | Version |
+          |---|---|---|
+          | pharmalens-patient.apk | PharmaLens, for patients | $patient |
+          | pharmalens-scanner.apk | PL Scanner, for pharmacy counter staff | $scanner |
 
-          To install, open the APK on the phone and allow installing from that source.
+          To install, open the APK on the phone and allow installing from that source. Android 7.0 or later.
           NOTES
-          gh release create "android-build-$GITHUB_RUN_NUMBER" apk/* \
+          gh release create "android-build-$GITHUB_RUN_NUMBER" apk/*.apk apk/SHA256SUMS.txt \
             --target "$GITHUB_SHA" \
             --title "Android apps, build $GITHUB_RUN_NUMBER" \
             --notes-file notes.md \
