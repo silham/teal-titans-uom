@@ -30,3 +30,6 @@ data/prescriptions/handwritten/*.png
 
 # Backups (database dumps and uploads)
 backups/
+
+# Demo video script, prompts and Remotion project (kept local)
+/video/

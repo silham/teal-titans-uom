@@ -1,0 +1,126 @@
+catalogue_id,brand_names,active_ingredients,strength,form,rxcui_ingredient,drug_class,source,duplicate_groups
+D001,Panadol; Paracetamol,Paracetamol,500 mg,tablet,161,Analgesic/antipyretic,RxNorm; NMRA,
+D002,Panadol Syrup,Paracetamol,120 mg/5 ml,syrup,161,Analgesic/antipyretic,RxNorm; NMRA,
+D003,Amoxil; Moxilin,Amoxicillin,500 mg,capsule,723,Penicillin antibiotic (aminopenicillin),RxNorm; openFDA,
+D004,Augmentin; Clavmox,Amoxicillin + Clavulanic acid,625 mg,tablet,,Penicillin + beta-lactamase inhibitor,RxNorm; openFDA,
+D005,Ampicillin,Ampicillin,500 mg,capsule,733,Penicillin antibiotic (aminopenicillin),RxNorm; openFDA,
+D006,Floxapen; Flucil,Flucloxacillin,500 mg,capsule,4448,Penicillin antibiotic (antistaphylococcal),RxNorm; NMRA,
+D007,Penicillin V; Pen-V,Phenoxymethylpenicillin,250 mg,tablet,7984,Penicillin antibiotic,RxNorm; openFDA,
+D008,Ceporex; Cephalexin,Cephalexin,500 mg,capsule,2231,Cephalosporin (1st generation),RxNorm; openFDA,
+D009,Zinnat; Cefunem,Cefuroxime,500 mg,tablet,2194,Cephalosporin (2nd generation),RxNorm; openFDA,
+D010,Ciprobid; Ciproxin,Ciprofloxacin,500 mg,tablet,2551,Fluoroquinolone antibiotic,RxNorm; openFDA,
+D011,Zithromax; Azomax,Azithromycin,500 mg,tablet,18631,Macrolide antibiotic,RxNorm; openFDA,
+D012,Klacid; Claribid,Clarithromycin,500 mg,tablet,21212,Macrolide antibiotic (strong CYP3A4 inhibitor),RxNorm; openFDA,
+D013,Flagyl; Metrogyl,Metronidazole,400 mg,tablet,6922,Nitroimidazole antibacterial/antiprotozoal,RxNorm; openFDA,
+D014,Nitrofurantoin; Furadantin,Nitrofurantoin,100 mg,capsule,7454,Urinary antibacterial,RxNorm; openFDA,
+D015,Septrin; Co-trimoxazole,Sulfamethoxazole + Trimethoprim,800 mg/160 mg,tablet,,Sulfonamide antibiotic combination,RxNorm; openFDA,
+D016,Vibramycin; Doxycycline,Doxycycline,100 mg,capsule,3640,Tetracycline antibiotic,RxNorm; openFDA,
+D017,Glucophage; Diabex,Metformin,500 mg,tablet,6809,Biguanide (antidiabetic),RxNorm; openFDA,
+D018,Diamicron; Glize,Gliclazide,80 mg,tablet,4816,Sulfonylurea (antidiabetic),RxNorm; NMRA,
+D019,Daonil; Euglucon,Glibenclamide,5 mg,tablet,4815,Sulfonylurea (antidiabetic),RxNorm; openFDA,
+D020,Lipitor; Atorva,Atorvastatin,20 mg,tablet,83367,HMG-CoA reductase inhibitor (statin),RxNorm; openFDA,DUP006
+D021,Zocor; Simvotin,Simvastatin,20 mg,tablet,36567,HMG-CoA reductase inhibitor (statin),RxNorm; openFDA,DUP006
+D022,Istin; Amlong; Norvasc,Amlodipine,5 mg,tablet,17767,Calcium-channel blocker (dihydropyridine),RxNorm; openFDA,
+D023,Cozaar; Losar,Losartan,50 mg,tablet,52175,Angiotensin II receptor blocker (ARB),RxNorm; openFDA,DUP004
+D024,Enalapril; Envas,Enalapril,10 mg,tablet,3827,ACE inhibitor,RxNorm; openFDA,DUP004
+D025,Zestril; Lisinopril,Lisinopril,10 mg,tablet,29046,ACE inhibitor,RxNorm; openFDA,DUP004
+D026,Hydrochlorothiazide; HCTZ,Hydrochlorothiazide,25 mg,tablet,5487,Thiazide diuretic,RxNorm; openFDA,
+D027,Lasix; Frusemide,Furosemide,40 mg,tablet,4603,Loop diuretic,RxNorm; openFDA,
+D028,Aldactone; Spiromide,Spironolactone,25 mg,tablet,9997,Potassium-sparing diuretic (aldosterone antagonist),RxNorm; openFDA,
+D029,Tenormin; Aten,Atenolol,50 mg,tablet,1202,Beta-blocker (cardioselective),RxNorm; openFDA,
+D030,Betaloc; Metolar,Metoprolol,50 mg,tablet,6918,Beta-blocker (cardioselective),RxNorm; openFDA,
+D031,Disprin; Aspirin,Aspirin,75 mg,tablet,1191,Antiplatelet / NSAID (salicylate),RxNorm; openFDA,DUP003
+D032,Plavix; Clopitab,Clopidogrel,75 mg,tablet,32968,Antiplatelet (P2Y12 inhibitor),RxNorm; openFDA,
+D033,Warfarin; Marevan,Warfarin,5 mg,tablet,11289,Vitamin-K antagonist anticoagulant,RxNorm; openFDA,
+D034,Brufen; Nurofen,Ibuprofen,400 mg,tablet,5640,NSAID (non-selective),RxNorm; openFDA,DUP003
+D035,Voltaren; Diclomax,Diclofenac,50 mg,tablet,3355,NSAID (non-selective),RxNorm; openFDA,DUP003
+D036,Losec; Omez,Omeprazole,20 mg,capsule,7646,Proton-pump inhibitor,RxNorm; openFDA,DUP007
+D037,Zantac; Rantag,Ranitidine,150 mg,tablet,9143,H2-receptor antagonist,RxNorm; openFDA,DUP007
+D038,Ventolin; Asthalin,Salbutamol,100 mcg/dose,inhaler,435,Short-acting beta-2 agonist (SABA),RxNorm; openFDA,
+D039,Prednisolone; Deltacortril,Prednisolone,5 mg,tablet,8638,Corticosteroid (glucocorticoid),RxNorm; openFDA,
+D040,Zyrtec; Alerid,Cetirizine,10 mg,tablet,20610,Antihistamine (2nd generation),RxNorm; openFDA,DUP005
+D041,Piriton; Histafen,Chlorpheniramine,4 mg,tablet,2400,"Antihistamine (1st generation, sedating)",RxNorm; openFDA,DUP005
+D042,Eltroxin; Thyronorm,Levothyroxine,100 mcg,tablet,10582,Thyroid hormone,RxNorm; openFDA,
+D043,Lanoxin; Digoxin,Digoxin,0.25 mg,tablet,3407,Cardiac glycoside,RxNorm; openFDA,
+D044,Tramal; Tramadol,Tramadol,50 mg,capsule,10689,Opioid analgesic (weak),RxNorm; openFDA,
+D045,Codeine Phosphate,Codeine,30 mg,tablet,2670,Opioid analgesic,RxNorm; openFDA,
+D046,Co-codamol; Panadeine,Codeine + Paracetamol,8 mg/500 mg,tablet,,Combination opioid analgesic,RxNorm; openFDA,
+D047,Methotrexate; Folitrax,Methotrexate,2.5 mg,tablet,6851,Antimetabolite / DMARD,RxNorm; openFDA,
+D048,Zyloric; Allopurinol,Allopurinol,300 mg,tablet,519,Xanthine oxidase inhibitor,RxNorm; openFDA,
+D049,Diflucan; Flucan,Fluconazole,150 mg,capsule,4450,Azole antifungal (CYP2C9/3A4 inhibitor),RxNorm; openFDA,
+D050,Theo-Dur; Theophylline,Theophylline,200 mg,tablet,10438,Methylxanthine bronchodilator (narrow therapeutic index),RxNorm; openFDA,
+,Paracetamol Syrup,Paracetamol,250 mg/5 ml,syrup,161,Analgesic/antipyretic,Strength added to the D001 ingredient; RxNorm RxCUI 161,
+,Amoxicillin,Amoxicillin,250 mg,capsule,723,Penicillin antibiotic (aminopenicillin),Strength added to the D003 ingredient; RxNorm RxCUI 723,
+,Amoxicillin Syrup,Amoxicillin,125 mg/5 ml,syrup,723,Penicillin antibiotic (aminopenicillin),Strength added to the D003 ingredient; RxNorm RxCUI 723,
+,Co-amoxiclav,Amoxicillin + Clavulanic acid,375 mg,tablet,,Penicillin + beta-lactamase inhibitor,Strength added to the D004 ingredient,
+,Cephalexin,Cephalexin,250 mg,capsule,2231,Cephalosporin (1st generation),Strength added to the D008 ingredient; RxNorm RxCUI 2231,
+,Cephalexin Syrup,Cephalexin,125 mg/5 ml,syrup,2231,Cephalosporin (1st generation),Strength added to the D008 ingredient; RxNorm RxCUI 2231,
+,Cefuroxime,Cefuroxime,250 mg,tablet,2194,Cephalosporin (2nd generation),Strength added to the D009 ingredient; RxNorm RxCUI 2194,
+,Azithromycin,Azithromycin,250 mg,tablet,18631,Macrolide antibiotic,Strength added to the D011 ingredient; RxNorm RxCUI 18631,
+,Metformin,Metformin,850 mg,tablet,6809,Biguanide (antidiabetic),Strength added to the D017 ingredient; RxNorm RxCUI 6809,
+,Atorvastatin,Atorvastatin,10 mg,tablet,83367,HMG-CoA reductase inhibitor (statin),Strength added to the D020 ingredient; RxNorm RxCUI 83367,DUP006
+,Atorvastatin,Atorvastatin,40 mg,tablet,83367,HMG-CoA reductase inhibitor (statin),Strength added to the D020 ingredient; RxNorm RxCUI 83367,DUP006
+,Simvastatin,Simvastatin,10 mg,tablet,36567,HMG-CoA reductase inhibitor (statin),Strength added to the D021 ingredient; RxNorm RxCUI 36567,DUP006
+,Amlodipine,Amlodipine,10 mg,tablet,17767,Calcium-channel blocker (dihydropyridine),Strength added to the D022 ingredient; RxNorm RxCUI 17767,
+,Losartan,Losartan,25 mg,tablet,52175,Angiotensin II receptor blocker (ARB),Strength added to the D023 ingredient; RxNorm RxCUI 52175,DUP004
+,Enalapril,Enalapril,5 mg,tablet,3827,ACE inhibitor,Strength added to the D024 ingredient; RxNorm RxCUI 3827,DUP004
+,Lisinopril,Lisinopril,5 mg,tablet,29046,ACE inhibitor,Strength added to the D025 ingredient; RxNorm RxCUI 29046,DUP004
+,Aspirin,Aspirin,300 mg,tablet,1191,Antiplatelet / NSAID (salicylate),Strength added to the D031 ingredient; RxNorm RxCUI 1191,DUP003
+,Ibuprofen,Ibuprofen,200 mg,tablet,5640,NSAID (non-selective),Strength added to the D034 ingredient; RxNorm RxCUI 5640,DUP003
+,Ibuprofen Syrup,Ibuprofen,100 mg/5 ml,syrup,5640,NSAID (non-selective),Strength added to the D034 ingredient; RxNorm RxCUI 5640,DUP003
+,Diclofenac,Diclofenac,25 mg,tablet,3355,NSAID (non-selective),Strength added to the D035 ingredient; RxNorm RxCUI 3355,DUP003
+,Warfarin,Warfarin,1 mg,tablet,11289,Vitamin-K antagonist anticoagulant,Strength added to the D033 ingredient; RxNorm RxCUI 11289,
+,Warfarin,Warfarin,3 mg,tablet,11289,Vitamin-K antagonist anticoagulant,Strength added to the D033 ingredient; RxNorm RxCUI 11289,
+,Levothyroxine,Levothyroxine,25 mcg,tablet,10582,Thyroid hormone,Strength added to the D042 ingredient; RxNorm RxCUI 10582,
+,Levothyroxine,Levothyroxine,50 mcg,tablet,10582,Thyroid hormone,Strength added to the D042 ingredient; RxNorm RxCUI 10582,
+,Cloxacillin,Cloxacillin,250 mg,capsule,2625,Penicillin antibiotic (antistaphylococcal),RxNorm RxCUI 2625,
+,Cloxacillin,Cloxacillin,500 mg,capsule,2625,Penicillin antibiotic (antistaphylococcal),RxNorm RxCUI 2625,
+,Cefixime,Cefixime,200 mg,tablet,25033,Cephalosporin (3rd generation),RxNorm RxCUI 25033,
+,Ceftriaxone,Ceftriaxone,1 g,injection,2193,Cephalosporin (3rd generation),RxNorm RxCUI 2193,
+,Erythromycin,Erythromycin,250 mg,tablet,4053,Macrolide antibiotic (CYP3A4 inhibitor),RxNorm RxCUI 4053,
+,Levofloxacin,Levofloxacin,500 mg,tablet,82122,Fluoroquinolone antibiotic,RxNorm RxCUI 82122,
+,Itraconazole,Itraconazole,100 mg,capsule,28031,Azole antifungal (strong CYP3A4 inhibitor),RxNorm RxCUI 28031,
+,Naproxen,Naproxen,250 mg,tablet,7258,NSAID (non-selective),RxNorm RxCUI 7258,DUP003
+,Naproxen,Naproxen,500 mg,tablet,7258,NSAID (non-selective),RxNorm RxCUI 7258,DUP003
+,Mefenamic acid,Mefenamic acid,500 mg,tablet,6693,NSAID (non-selective),RxNorm RxCUI 6693,DUP003
+,Meloxicam,Meloxicam,7.5 mg,tablet,41493,NSAID,RxNorm RxCUI 41493,DUP003
+,Celecoxib,Celecoxib,200 mg,capsule,140587,NSAID (COX-2 selective),RxNorm RxCUI 140587,DUP003
+,Morphine,Morphine,10 mg,tablet,7052,Opioid analgesic (strong),RxNorm RxCUI 7052,
+,Ramipril,Ramipril,2.5 mg,tablet,35296,ACE inhibitor,RxNorm RxCUI 35296,DUP004
+,Ramipril,Ramipril,5 mg,tablet,35296,ACE inhibitor,RxNorm RxCUI 35296,DUP004
+,Captopril,Captopril,25 mg,tablet,1998,ACE inhibitor,RxNorm RxCUI 1998,DUP004
+,Telmisartan,Telmisartan,40 mg,tablet,73494,Angiotensin II receptor blocker (ARB),RxNorm RxCUI 73494,DUP004
+,Rosuvastatin,Rosuvastatin,10 mg,tablet,301542,HMG-CoA reductase inhibitor (statin),RxNorm RxCUI 301542,DUP006
+,Rosuvastatin,Rosuvastatin,20 mg,tablet,301542,HMG-CoA reductase inhibitor (statin),RxNorm RxCUI 301542,DUP006
+,Bisoprolol,Bisoprolol,2.5 mg,tablet,19484,Beta-blocker (cardioselective),RxNorm RxCUI 19484,
+,Bisoprolol,Bisoprolol,5 mg,tablet,19484,Beta-blocker (cardioselective),RxNorm RxCUI 19484,
+,Nifedipine,Nifedipine,20 mg,tablet,7417,Calcium-channel blocker (dihydropyridine),RxNorm RxCUI 7417,
+,Diltiazem,Diltiazem,60 mg,tablet,3443,Calcium-channel blocker (non-dihydropyridine),RxNorm RxCUI 3443,
+,Verapamil,Verapamil,40 mg,tablet,11170,Calcium-channel blocker (non-dihydropyridine),RxNorm RxCUI 11170,
+,Verapamil,Verapamil,80 mg,tablet,11170,Calcium-channel blocker (non-dihydropyridine),RxNorm RxCUI 11170,
+,Isosorbide mononitrate,Isosorbide mononitrate,30 mg,tablet,28004,Organic nitrate,RxNorm RxCUI 28004,
+,Amiodarone,Amiodarone,200 mg,tablet,703,Antiarrhythmic (class III),RxNorm RxCUI 703,
+,Sildenafil,Sildenafil,50 mg,tablet,136411,Phosphodiesterase-5 inhibitor,RxNorm RxCUI 136411,
+,Glimepiride,Glimepiride,2 mg,tablet,25789,Sulfonylurea (antidiabetic),RxNorm RxCUI 25789,
+,Sitagliptin,Sitagliptin,100 mg,tablet,593411,DPP-4 inhibitor (antidiabetic),RxNorm RxCUI 593411,
+,Empagliflozin,Empagliflozin,10 mg,tablet,1545653,SGLT2 inhibitor (antidiabetic),RxNorm RxCUI 1545653,
+,Pantoprazole,Pantoprazole,40 mg,tablet,40790,Proton-pump inhibitor,RxNorm RxCUI 40790,DUP007
+,Esomeprazole,Esomeprazole,40 mg,capsule,283742,Proton-pump inhibitor,RxNorm RxCUI 283742,DUP007
+,Famotidine,Famotidine,20 mg,tablet,4278,H2-receptor antagonist,RxNorm RxCUI 4278,DUP007
+,Metoclopramide,Metoclopramide,10 mg,tablet,6915,Antiemetic (dopamine antagonist),RxNorm RxCUI 6915,
+,Ondansetron,Ondansetron,4 mg,tablet,26225,Antiemetic (5-HT3 antagonist),RxNorm RxCUI 26225,
+,Loratadine,Loratadine,10 mg,tablet,28889,Antihistamine (2nd generation),RxNorm RxCUI 28889,DUP005
+,Fexofenadine,Fexofenadine,120 mg,tablet,87636,Antihistamine (2nd generation),RxNorm RxCUI 87636,DUP005
+,Montelukast,Montelukast,10 mg,tablet,88249,Leukotriene receptor antagonist,RxNorm RxCUI 88249,
+,Carbamazepine,Carbamazepine,200 mg,tablet,2002,Antiepileptic (CYP inducer),RxNorm RxCUI 2002,
+,Phenytoin,Phenytoin,100 mg,capsule,8183,Antiepileptic (narrow therapeutic index),RxNorm RxCUI 8183,
+,Sodium valproate,Sodium valproate,200 mg,tablet,9919,Antiepileptic,RxNorm RxCUI 9919,
+,Sodium valproate,Sodium valproate,500 mg,tablet,9919,Antiepileptic,RxNorm RxCUI 9919,
+,Amitriptyline,Amitriptyline,25 mg,tablet,704,Tricyclic antidepressant,RxNorm RxCUI 704,
+,Fluoxetine,Fluoxetine,20 mg,capsule,4493,SSRI antidepressant,RxNorm RxCUI 4493,
+,Sertraline,Sertraline,50 mg,tablet,36437,SSRI antidepressant,RxNorm RxCUI 36437,
+,Diazepam,Diazepam,5 mg,tablet,3322,Benzodiazepine,RxNorm RxCUI 3322,
+,Lithium carbonate,Lithium carbonate,300 mg,tablet,42351,Mood stabiliser (narrow therapeutic index),RxNorm RxCUI 42351,
+,Azathioprine,Azathioprine,50 mg,tablet,1256,Immunosuppressant,RxNorm RxCUI 1256,
+,Colchicine,Colchicine,0.5 mg,tablet,2683,Anti-gout agent,RxNorm RxCUI 2683,
+,Potassium chloride,Potassium chloride,600 mg,tablet,8591,Potassium supplement,RxNorm RxCUI 8591,
