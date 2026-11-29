@@ -8,6 +8,8 @@ import Shell, { useSession } from "@/components/Shell";
 import { ApiError, api, formatTime, postForm, postJson } from "@/lib/api";
 import { erxLineText } from "@/lib/labels";
 import type { ConsentRequest, PharmacyErx, Scan } from "@/lib/types";
+import PageHead from "@/components/PageHead";
+import { IconNewRx } from "@/components/icons";
 
 interface TypedLine { drug_name: string; strength: string; form: string; dose: string; frequency: string; duration: string }
 const EMPTY: TypedLine = { drug_name: "", strength: "", form: "", dose: "", frequency: "", duration: "" };
@@ -306,10 +308,8 @@ function NewPrescription() {
 
   return (
     <div className="stack">
-      <div>
-        <h1>New prescription</h1>
-        <p className="muted">Identify the patient, then upload a photo of the prescription, type it in, or open the e-prescription the patient shows you.</p>
-      </div>
+      <PageHead icon={<IconNewRx size={26} />} title="New prescription"
+        subtitle="Identify the patient, then upload a photo of the prescription, type it in, or open the e-prescription the patient shows you." />
       {error && <div className="notice error" role="alert">{error}</div>}
 
       <PatientStep choice={choice} onChoice={setChoice} initial={startedRequest} />
@@ -338,9 +338,9 @@ function NewPrescription() {
                 }}>Use a different photo</button></div>
               </>
             )}
-            {meta?.extractor !== "mock" && (
-              <div className="notice warn">
-                The photo will be sent to an external AI service ({meta?.extractor}) to be read. Use synthetic prescriptions only, never a real patient&apos;s.
+            {meta && meta.extractor !== "mock" && (
+              <div className="notice info">
+                The photo is sent to an external AI service ({meta?.extractor}) to be read.
               </div>
             )}
           </div>
@@ -351,9 +351,9 @@ function NewPrescription() {
               <label htmlFor="image">Or upload a prescription image (PNG, JPEG or WebP, up to 12 MB)</label>
               <input id="image" type="file" accept="image/png,image/jpeg,image/webp" onChange={(e) => { setSampleName(""); setFile(e.target.files?.[0] ?? null); }} />
             </div>
-            {samples.length > 0 && (
+            {samples.length > 0 && (meta?.demo_organisation || meta?.extractor === "mock") && (
               <div>
-                <label htmlFor="sample">Or use a bundled synthetic sample</label>
+                <label htmlFor="sample">Or use a sample prescription</label>
                 <select id="sample" value={sampleName} onChange={(e) => useSample(e.target.value)}>
                   <option value="">Choose a sample…</option>
                   {samples.map((s) => <option key={s.name} value={s.name}>{s.name}: {s.description}</option>)}
@@ -363,11 +363,11 @@ function NewPrescription() {
             )}
             {meta?.extractor === "mock" ? (
               <div className="notice info">
-                Offline demo reader: it recognises the bundled sample prescriptions listed above. For any other image you will be asked to type the lines in. No image leaves this server.
+                Offline demo reader: it recognises only the sample prescriptions listed above. For any other image you will be asked to type the lines in. No image leaves this server.
               </div>
-            ) : (
-              <div className="notice warn">
-                The image will be sent to an external AI service ({meta?.extractor}) to be read. Upload synthetic prescriptions only, never a real patient&apos;s.
+            ) : meta && (
+              <div className="notice info">
+                The image is sent to an external AI service ({meta?.extractor}) to be read.
               </div>
             )}
           </div>

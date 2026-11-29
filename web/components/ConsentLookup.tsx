@@ -142,7 +142,7 @@ export default function ConsentLookup({ purpose, scope, durationHours, onApprove
 
       {demo.length > 0 && !request && (
         <details>
-          <summary className="small">Demo: synthetic patients and their made-up NICs</summary>
+          <summary className="small">Demo patients and their NIC numbers</summary>
           <table>
             <tbody>
               {demo.map((p) => (

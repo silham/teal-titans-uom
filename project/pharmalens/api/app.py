@@ -27,8 +27,8 @@ from ..store import repo
 from ..store.db import Database
 from ..store.locks import RunLocks, SetupLock
 from ..store.seed import seed
-from .routers import (admin, auth, consent, erx, knowledge, me, monitoring, organisations, prescriptions, records,
-                      scanner, scanning)
+from .routers import (admin, auth, consent, erx, knowledge, me, monitoring, nav, organisations, prescriptions,
+                      records, scanner, scanning)
 
 log = logging.getLogger("pharmalens")
 
@@ -121,14 +121,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     app = FastAPI(
         title="PharmaLens API",
-        description="Pharmacist-in-the-loop prescription safety assistant. Prototype; synthetic data only.",
+        description="Pharmacist-in-the-loop prescription safety assistant.",
         version="0.7.0",
         lifespan=lifespan,
     )
     app.state.ready = False
     app.add_middleware(RequestLogMiddleware)
     for module in (auth, prescriptions, consent, organisations, admin, monitoring, me, records, scanning, scanner, erx,
-                   knowledge):
+                   knowledge, nav):
         app.include_router(module.router)
     app.include_router(observability.router)
 

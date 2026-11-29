@@ -8,6 +8,8 @@ import PageHead, { Stat } from "@/components/PageHead";
 import { OutcomeBadge, StatusPill } from "@/components/Badges";
 import IncomingScans from "@/components/IncomingScans";
 import { IconNewRx, IconQueue } from "@/components/icons";
+import { EmptyRow } from "@/components/EmptyState";
+import { SkeletonStatGrid, SkeletonTableRows } from "@/components/Skeleton";
 import { api, formatTime } from "@/lib/api";
 import type { QueueRow } from "@/lib/types";
 
@@ -59,12 +61,14 @@ function Queue() {
         actions={<Link href="/new" className="button primary"><IconNewRx size={17} /> New prescription</Link>}
       />
 
-      <div className="stat-row">
-        <Stat icon={<IconQueue size={18} />} value={counts.open} label="Open" />
-        <Stat value={counts.confirm} label="Needs confirmation" />
-        <Stat value={counts.decide} label="Needs decision" />
-        <Stat value={counts.done} label="Completed" />
-      </div>
+      {all === null && !error ? <SkeletonStatGrid n={4} /> : (
+        <div className="stat-row">
+          <Stat icon={<IconQueue size={18} />} value={counts.open} label="Open" />
+          <Stat value={counts.confirm} label="Needs confirmation" />
+          <Stat value={counts.decide} label="Needs decision" />
+          <Stat value={counts.done} label="Completed" />
+        </div>
+      )}
 
       <IncomingScans />
 
@@ -77,14 +81,17 @@ function Queue() {
         ))}
       </div>
       {error && <div className="notice error" role="alert">{error}</div>}
-      <div className="card flush">
+      <div className="card flush table-scroll">
         <table>
           <thead>
             <tr><th>Prescription</th><th>Patient</th><th>Status</th><th>Result</th><th>Lines</th><th>Created</th></tr>
           </thead>
           <tbody>
-            {all === null && <tr><td colSpan={6} className="muted">Loading…</td></tr>}
-            {rows?.length === 0 && <tr><td colSpan={6} className="muted">Nothing here. Start with “New prescription”.</td></tr>}
+            {all === null && !error && <SkeletonTableRows cols={6} />}
+            {rows?.length === 0 && (
+              <EmptyRow cols={6} icon={<IconQueue size={22} />} title={filter === "all" ? "No prescriptions yet" : "Nothing in this list"}
+                hint="Start with “New prescription”." />
+            )}
             {rows?.map((row) => (
               <tr key={row.prescription_id} className="clickable" onClick={() => router.push(`/rx/${row.prescription_id}`)}>
                 <td>

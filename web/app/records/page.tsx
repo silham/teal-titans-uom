@@ -7,6 +7,8 @@ import ConsentLookup from "@/components/ConsentLookup";
 import Shell, { useSession } from "@/components/Shell";
 import PageHead, { Stat } from "@/components/PageHead";
 import { IconPatients } from "@/components/icons";
+import { EmptyRow } from "@/components/EmptyState";
+import { SkeletonStatGrid, SkeletonTableRows } from "@/components/Skeleton";
 import { api, formatTime } from "@/lib/api";
 import { SCOPE_LABEL } from "@/lib/labels";
 import type { ConsentRequest } from "@/lib/types";
@@ -39,9 +41,11 @@ function Patients() {
         title="Patients"
         subtitle={`Patients who have given ${clinic ? "your clinic consent for consultation" : "your pharmacy consent"} that is still in force. There is no way to search or browse other patients. Each time you open a record it is logged, and the patient can see it.`}
       />
-      <div className="stat-row">
-        <Stat icon={<IconPatients size={18} />} value={rows === null ? "—" : rows.length} label="Consent in force" />
-      </div>
+      {rows === null ? <SkeletonStatGrid n={1} /> : (
+        <div className="stat-row">
+          <Stat icon={<IconPatients size={18} />} value={rows.length} label="Consent in force" />
+        </div>
+      )}
       {error && <div className="notice error" role="alert">{error}</div>}
 
       <section className="card stack" aria-labelledby="ask-title">
@@ -83,8 +87,8 @@ function Patients() {
         <table>
           <thead><tr><th>Patient</th><th>Shared</th><th>Until</th><th aria-label="Open" /></tr></thead>
           <tbody>
-            {rows === null && <tr><td colSpan={4} className="muted">Loading…</td></tr>}
-            {rows?.length === 0 && <tr><td colSpan={4} className="muted">No patient has given consent that is still in force.</td></tr>}
+            {rows === null && <SkeletonTableRows cols={4} rows={3} />}
+            {rows?.length === 0 && <EmptyRow cols={4} icon={<IconPatients size={22} />} title="No consent in force" hint="Ask a patient for access above." />}
             {rows?.map((r) => (
               <tr key={r.grant_id}>
                 <td>{r.name}<div className="muted small">{r.method === "demo" ? "Standing demo consent" : r.method === "otp" ? "Code given in person" : "Approved in the app"}</div></td>

@@ -6,9 +6,13 @@ import { useCallback, useEffect, useState } from "react";
 import AddEntryForm from "@/components/AddEntryForm";
 import RecordEntries, { entryText, type Section } from "@/components/RecordEntries";
 import Shell, { useSession } from "@/components/Shell";
+import { PageSkeleton } from "@/components/Skeleton";
 import { ApiError, api, formatTime, postJson } from "@/lib/api";
 import { SCOPE_LABEL } from "@/lib/labels";
 import type { Dispense, Entry, EntryKind, Patient } from "@/lib/types";
+import { EmptyRow } from "@/components/EmptyState";
+import PageHead from "@/components/PageHead";
+import { IconPatients } from "@/components/icons";
 
 interface RecordView {
   patient: Patient; entries: Entry[]; dispensed: Dispense[] | null;
@@ -61,7 +65,7 @@ function PatientRecord({ id }: { id: string }) {
       </div>
     );
   }
-  if (!view) return <p className="muted row"><span className="spinner" aria-hidden /> Loading…</p>;
+  if (!view) return <PageSkeleton detail />;
 
   const { patient, grant } = view;
   const sections = grant.scope.filter((s): s is Section => ["allergies", "active_medications", "history", "vitals"].includes(s));
@@ -69,16 +73,15 @@ function PatientRecord({ id }: { id: string }) {
     <div className="stack">
       <div>
         <p className="small" style={{ margin: 0 }}><Link href="/records">← Patients</Link></p>
-        <div className="spread">
-          <h1>{patient.name} <span className="muted small">{[patient.age && `${patient.age} y`, patient.sex].filter(Boolean).join(" · ")}</span></h1>
-          {clinic && user.roles.includes("doctor") && (
+        <PageHead icon={<IconPatients size={26} />}
+          title={<>{patient.name} <span className="muted small">{[patient.age && `${patient.age} y`, patient.sex].filter(Boolean).join(" · ")}</span></>}
+          actions={clinic && user.roles.includes("doctor") ? (
             <Link className="button primary" href={`/erx/new?patient=${encodeURIComponent(id)}`}>Write a prescription</Link>
-          )}
-        </div>
-        <p className="muted small" style={{ margin: 0 }}>
-          Shared with {user.organisation?.name} for {grant.purpose === "consult" ? "consultation" : "dispensing"}: {grant.scope.map((s) => SCOPE_LABEL[s] ?? s).join(", ")}, until {formatTime(grant.expires_at)}.
-          Opening this record was logged, and the patient can see it.
-        </p>
+          ) : undefined}
+          subtitle={<>
+            Shared with {user.organisation?.name} for {grant.purpose === "consult" ? "consultation" : "dispensing"}: {grant.scope.map((s) => SCOPE_LABEL[s] ?? s).join(", ")}, until {formatTime(grant.expires_at)}.
+            Opening this record was logged, and the patient can see it.
+          </>} />
       </div>
       {error && <div className="notice error" role="alert">{error}</div>}
       {notice && <div className="notice info" role="status">{notice}</div>}
@@ -98,10 +101,10 @@ function PatientRecord({ id }: { id: string }) {
       {view.dispensed && (
         <section className="card flush" aria-labelledby="dispensed-title">
           <div className="card-head"><h2 id="dispensed-title" style={{ margin: 0 }}>Dispensed</h2></div>
-          <table>
+          <div className="table-scroll"><table>
             <thead><tr><th>When</th><th>Medicines</th><th>Where</th></tr></thead>
             <tbody>
-              {view.dispensed.length === 0 && <tr><td colSpan={3} className="muted">Nothing dispensed through PharmaLens yet.</td></tr>}
+              {view.dispensed.length === 0 && <EmptyRow cols={3} title="Nothing dispensed through PharmaLens yet" />}
               {view.dispensed.map((d) => (
                 <tr key={d.dispense_id}>
                   <td className="small" style={{ whiteSpace: "nowrap" }}>{formatTime(d.created_at)}</td>
@@ -110,7 +113,7 @@ function PatientRecord({ id }: { id: string }) {
                 </tr>
               ))}
             </tbody>
-          </table>
+          </table></div>
         </section>
       )}
     </div>

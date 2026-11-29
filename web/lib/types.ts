@@ -245,3 +245,23 @@ export interface KbEntryDetail {
     created_at: string; superseded_at: string | null; reason?: string; created_by_name?: string; ai_check?: KbCheck | null;
   }[];
 }
+
+// --- knowledge-base bulk import ----------------------------------------------------------------
+
+export type KbImportAction = "add" | "replace" | "unchanged";
+export interface KbImportCounts { add: number; replace: number; unchanged: number }
+export interface KbImportFile { kind: KbKind; name: string; sha256: string; rows: number }
+export interface KbImportError { file: string; line: number | null; column: string | null; message: string }
+export interface KbImportRow {
+  kind: KbKind; file: string; line: number; action: "add" | "replace"; key: string | null; title: string;
+  before: KbBody | null; after: KbBody;
+}
+export interface KbImportPreview {
+  ok: boolean; kb_version: string; counts: KbImportCounts; files: KbImportFile[];
+  errors: KbImportError[]; error_count: number; warnings: string[]; impact: KbImpact | null;
+  rows: KbImportRow[]; rows_not_listed: number;
+}
+export interface KbImport {
+  import_id: string; reason: string; files: KbImportFile[]; counts: KbImportCounts; created_at: string;
+  created_by_name: string | null; kb_version_before: string; kb_version_after: string;
+}

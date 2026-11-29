@@ -61,6 +61,41 @@ Advice only: nothing it returns changes a suggestion's status or an entry.
   such quotation is replaced by "not enough evidence".
 - For a direct administrator change the check runs afterwards; "not supported" raises a flag.
 
+## Importing in bulk
+
+An administrator can load many entries at once under **Knowledge → Bulk import**: up to three CSV files, one per
+kind, each up to 2 MB and 5,000 rows, UTF-8. Download a template there; it holds the header and one live entry, so
+importing it unedited changes nothing. The columns are those of the curated files in `data/`. Several values in one
+cell are separated by `;`, combined ingredients by ` + `.
+
+| File | Required columns | Optional columns |
+|---|---|---|
+| Medicines | `brand_names`, `active_ingredients`, `strength`, `form`, `drug_class`, `source` | `catalogue_id`, `rxcui_ingredient`, `duplicate_groups` |
+| Allergy classes | `allergy_class`, `trigger_ingredients`, `cross_reactive_ingredients`, `cross_reactivity_notes`, `recommended_action`, `source` | `aliases`, `trigger_severity`, `trigger_disposition`, `cross_severity`, `cross_disposition` |
+| Interactions | `drug_a`, `drug_b`, `severity`, `mechanism_effect`, `recommended_action`, `source` | `rule_id` |
+
+A new allergy class needs `trigger_severity` (unless `trigger_disposition` is `requires_review`), and
+`cross_disposition` if a cross-reactive medicine is not also in the class.
+
+**Which entry a row is about:**
+
+- Medicines: the `catalogue_id`, if it is an existing entry. Otherwise a product with the same ingredients,
+  strength and form **that shares a product name**. Otherwise the row adds a new product.
+- Interactions: the `rule_id`, if it exists. Otherwise the rule for the same pair of ingredients, either way round.
+- Allergy classes: the class name.
+
+A matched row replaces the entry; a row identical to it is skipped. A column the file does not have keeps what the
+entry already says; an empty cell in a column it does have clears the value. An unknown ID is ignored with a
+warning and a new one is assigned. Naming the ID of a removed entry restores it. An import never removes entries.
+
+**All or nothing.** **Check the files** is a dry run: per-line problems, what would be added or replaced, warnings
+about look-alike entries and the screening impact. Rows are checked together, so a rule may name a medicine in the
+same import. Applying needs a reason, and an acknowledgement if a screening test case changes. It writes every
+entry in one transaction as one knowledge-base revision, and is refused if the knowledge base changed since the
+check. The entries are recorded like direct administrator changes (origin `admin`, one audit event each) plus one
+`kb.import.applied` event with the file hashes; the files are not kept. The AI check then works through them a few
+at a time (20 per upkeep interval), using the configured model provider.
+
 ## Flags
 
 A flag points at a live entry or an open suggestion. **It never changes screening.** The administrator dismisses

@@ -56,16 +56,33 @@ async def next_key(conn, kind: str) -> str:
     return template.format((await cursor.fetchone())["n"])
 
 
-async def write_entry(conn, *, entry: OverlayEntry, proposal_id: str | None, reason: str, created_by: str) -> None:
+async def write_entry(conn, *, entry: OverlayEntry, proposal_id: str | None, reason: str, created_by: str,
+                      import_id: str | None = None) -> None:
     """Supersede the live row for this key, add the new one, bump the revision and tell every worker."""
     await conn.execute(
         "UPDATE kb_entries SET superseded_at = now() WHERE kind = %s AND key = %s AND superseded_at IS NULL",
         (entry.kind, entry.key))
     await conn.execute(
-        """INSERT INTO kb_entries (entry_id, kind, key, op, body, origin, proposal_id, reason, created_by)
-           VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)""",
+        """INSERT INTO kb_entries (entry_id, kind, key, op, body, origin, proposal_id, reason, created_by, import_id)
+           VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)""",
         (entry.entry_id, entry.kind, entry.key, entry.op, Jsonb(entry.body), entry.origin, proposal_id, reason,
-         created_by))
+         created_by, import_id))
+
+
+async def create_import(conn, *, import_id: str, created_by: str, reason: str, files: list[dict], counts: dict,
+                        before: str, after: str) -> None:
+    await conn.execute(
+        """INSERT INTO kb_imports (import_id, created_by, reason, files, counts, kb_version_before, kb_version_after)
+           VALUES (%s, %s, %s, %s, %s, %s, %s)""",
+        (import_id, created_by, reason, Jsonb(files), Jsonb(counts), before, after))
+
+
+async def recent_imports(db: Database, limit: int = 20) -> list[dict]:
+    return await db.fetch_all(
+        """SELECT i.import_id, i.reason, i.files, i.counts, i.kb_version_before, i.kb_version_after, i.created_at,
+                  a.display_name AS created_by_name
+           FROM kb_imports i LEFT JOIN accounts a ON a.account_id = i.created_by
+           ORDER BY i.created_at DESC LIMIT %s""", (limit,))
 
 
 async def bump_revision(conn, kb_version: str) -> int:

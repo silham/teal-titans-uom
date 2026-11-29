@@ -30,18 +30,8 @@ export const IconUser = (p: P) => <Svg {...p}><circle cx="12" cy="8" r="4" /><pa
 export const IconCheck = (p: P) => <Svg {...p}><path d="M20 6 9 17l-5-5" /></Svg>;
 export const IconShield = (p: P) => <Svg {...p}><path d="M12 3 4 6v6c0 4.5 3.2 7.3 8 9 4.8-1.7 8-4.5 8-9V6l-8-3Z" /></Svg>;
 
-// Label → sidebar icon (labels come from Shell.linksFor).
-export const NAV_ICON: Record<string, (p: P) => React.ReactElement> = {
-  "Queue": IconQueue,
-  "New prescription": IconNewRx,
-  "Patients": IconPatients,
-  "Prescriptions": IconRx,
-  "Phones": IconPhone,
-  "Team": IconTeam,
-  "Audit log": IconAudit,
-  "My record": IconRecord,
-  "Registrations": IconRegistrations,
-  "Monitoring": IconMonitoring,
-  "Knowledge base": IconKnowledge,
-  "Accounts": IconAccounts,
-};
+export const IconSearch = (p: P) => <Svg {...p}><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></Svg>;
+export const IconUpload = (p: P) => <Svg {...p}><path d="M12 16V4" /><path d="m7 9 5-5 5 5" /><path d="M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" /></Svg>;
+export const IconSidebar = (p: P) => <Svg {...p}><rect x="3" y="4" width="18" height="16" rx="2" /><path d="M9 4v16" /></Svg>;
+export const IconChevronDown = (p: P) => <Svg {...p}><path d="m6 9 6 6 6-6" /></Svg>;
+export const IconInbox = (p: P) => <Svg {...p}><path d="M3 13h5l1.5 3h5L16 13h5" /><path d="M5.5 5h13L21 13v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-5l2.5-8Z" /></Svg>;

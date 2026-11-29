@@ -2,14 +2,14 @@ import type { ReactNode } from "react";
 
 /** Consistent dashboard page header: icon tile + title + subtitle, with optional right-aligned actions. */
 export default function PageHead({ icon, title, subtitle, actions }: {
-  icon: ReactNode; title: string; subtitle?: string; actions?: ReactNode;
+  icon: ReactNode; title: ReactNode; subtitle?: ReactNode; actions?: ReactNode;
 }) {
   return (
     <div className="page-head">
       <span className="ph-icon" aria-hidden>{icon}</span>
       <div>
         <h1>{title}</h1>
-        {subtitle && <p className="ph-sub">{subtitle}</p>}
+        {subtitle && <div className="ph-sub">{subtitle}</div>}
       </div>
       {actions && <div className="ph-actions">{actions}</div>}
     </div>

@@ -3,6 +3,10 @@
 import QRCode from "qrcode";
 import { useCallback, useEffect, useState } from "react";
 import Shell, { useSession } from "@/components/Shell";
+import { EmptyRow } from "@/components/EmptyState";
+import PageHead from "@/components/PageHead";
+import { SkeletonTableRows } from "@/components/Skeleton";
+import { IconPhone } from "@/components/icons";
 import { ApiError, api, formatClock, formatTime, postJson } from "@/lib/api";
 import type { ScannerPhone } from "@/lib/types";
 
@@ -59,13 +63,8 @@ function Phones() {
   const waiting = pairing && (!status || status.status === "waiting");
   return (
     <div className="stack">
-      <div>
-        <h1>Scanner phones</h1>
-        <p className="muted">
-          Pair a phone with the PharmaLens Scanner app to photograph prescriptions and scan patients&apos; codes at the counter.
-          A paired phone can only send scans: it cannot open prescriptions or patient records.
-        </p>
-      </div>
+      <PageHead icon={<IconPhone size={26} />} title="Scanner phones"
+        subtitle="Pair a phone with the PharmaLens Scanner app to photograph prescriptions and scan patients' codes at the counter. A paired phone can only send scans: it cannot open prescriptions or patient records." />
       {error && <div className="notice error" role="alert">{error}</div>}
 
       <section className="card stack" aria-labelledby="pair-title">
@@ -96,11 +95,11 @@ function Phones() {
 
       <section className="card flush" aria-labelledby="phones-title">
         <div className="card-head"><h2 id="phones-title" style={{ margin: 0 }}>{owner ? "Phones paired in this pharmacy" : "Your paired phones"}</h2></div>
-        <table>
+        <div className="table-scroll"><table>
           <thead><tr><th>Phone</th>{owner && <th>Member</th>}<th>Paired</th><th>Last used</th><th aria-label="Actions" /></tr></thead>
           <tbody>
-            {phones === null && <tr><td colSpan={5} className="muted">Loading…</td></tr>}
-            {phones?.length === 0 && <tr><td colSpan={5} className="muted">No phones paired yet.</td></tr>}
+            {phones === null && !error && <SkeletonTableRows cols={owner ? 5 : 4} rows={3} />}
+            {phones?.length === 0 && <EmptyRow cols={owner ? 5 : 4} icon={<IconPhone size={22} />} title="No phones paired yet" />}
             {phones?.map((phone) => (
               <tr key={phone.device_id}>
                 <td>{phone.label ?? "Phone"}<div className="muted small">{phone.platform === "ios" ? "iPhone" : "Android"}</div></td>
@@ -111,7 +110,7 @@ function Phones() {
               </tr>
             ))}
           </tbody>
-        </table>
+        </table></div>
       </section>
     </div>
   );

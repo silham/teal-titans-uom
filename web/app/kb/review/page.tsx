@@ -3,7 +3,11 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { FlagText, ProposalStatus } from "@/components/KbBits";
+import { EmptyRow, EmptyState } from "@/components/EmptyState";
+import PageHead from "@/components/PageHead";
 import Shell, { useSession } from "@/components/Shell";
+import { SkeletonCard, SkeletonTableRows } from "@/components/Skeleton";
+import { IconKnowledge } from "@/components/icons";
 import { api, formatTime } from "@/lib/api";
 import { KB_ACTION, KB_KIND, isLicensedDoctor } from "@/lib/kb";
 import type { KbFlag, KbProposalSummary } from "@/lib/types";
@@ -31,17 +35,15 @@ function Reviews() {
   ];
   return (
     <div className="stack">
-      <div>
-        <p className="small" style={{ margin: 0 }}><Link href="/kb">← Knowledge base</Link></p>
-        <h1>Suggestions and reviews</h1>
-      </div>
+      <PageHead icon={<IconKnowledge size={26} />} title="Suggestions and reviews"
+        actions={<Link className="button" href="/kb">← Knowledge base</Link>} />
       <div className="tabs" role="tablist">
         {tabs.map(([value, label]) => <button key={value} type="button" role="tab" aria-selected={tab === value} className={tab === value ? "active" : ""} onClick={() => setTab(value)}>{label}</button>)}
       </div>
       {error && <div className="notice error" role="alert">{error}</div>}
       {tab === "flags" ? (
-        <div className="card">
-          {flags?.length === 0 && <p className="muted">You have not flagged anything.</p>}
+        flags === null && !error ? <SkeletonCard /> : <div className="card">
+          {flags?.length === 0 && <EmptyState title="You have not flagged anything" />}
           <ul className="erx-lines">
             {flags?.map((f) => (
               <li key={f.flag_id}>
@@ -57,8 +59,8 @@ function Reviews() {
           <table>
             <thead><tr><th>Suggestion</th><th>Status</th><th>Reviews</th><th>Made</th></tr></thead>
             <tbody>
-              {rows === null && !error && <tr><td colSpan={4} className="muted">Loading…</td></tr>}
-              {rows?.length === 0 && <tr><td colSpan={4} className="muted">Nothing here.</td></tr>}
+              {rows === null && !error && <SkeletonTableRows cols={4} />}
+              {rows?.length === 0 && <EmptyRow cols={4} title="No suggestions here" />}
               {rows?.map((p) => (
                 <tr key={p.proposal_id}>
                   <td>

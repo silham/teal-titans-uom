@@ -6,9 +6,12 @@ import FlagButton from "@/components/FlagButton";
 import KbDirectForm from "@/components/KbDirectForm";
 import KbEvidence from "@/components/KbEvidence";
 import { EntryFields, FlagText, OriginPill } from "@/components/KbBits";
+import { PageSkeleton } from "@/components/Skeleton";
 import { ApiError, api, formatTime, postJson } from "@/lib/api";
 import { KB_KIND, emptyBody } from "@/lib/kb";
 import type { KbAnyKind, KbEntryDetail, KbFlag, KbKind, KbOptions } from "@/lib/types";
+import PageHead from "@/components/PageHead";
+import { IconKnowledge } from "@/components/icons";
 
 /** One entry: what it says, its flags and history. Administrators change it here; clinicians flag it. */
 export default function KbEntryView({ kind, entryKey, admin, canSuggest }: {
@@ -43,7 +46,7 @@ export default function KbEntryView({ kind, entryKey, admin, canSuggest }: {
     return (
       <div className="stack">
         <p className="small"><Link href={back}>← Knowledge base</Link></p>
-        {error ? <div className="notice error" role="alert">{error}</div> : <p className="muted row"><span className="spinner" aria-hidden /> Loading…</p>}
+        {error ? <div className="notice error" role="alert">{error}</div> : <PageSkeleton />}
       </div>
     );
   }
@@ -53,12 +56,13 @@ export default function KbEntryView({ kind, entryKey, admin, canSuggest }: {
     <div className="stack">
       <div>
         <p className="small" style={{ margin: 0 }}><Link href={back}>← Knowledge base</Link></p>
-        <h1>{entry.title}</h1>
-        <div className="row">
-          <span className="pill neutral">{KB_KIND[entry.kind]}</span>
-          <span className="mono small">{entry.key}</span>
-          {entry.retired ? <span className="pill major">Removed from screening</span> : <OriginPill origin={entry.origin} />}
-        </div>
+        <PageHead icon={<IconKnowledge size={26} />} title={entry.title} subtitle={
+          <div className="row">
+            <span className="pill neutral">{KB_KIND[entry.kind]}</span>
+            <span className="mono small">{entry.key}</span>
+            {entry.retired ? <span className="pill major">Removed from screening</span> : <OriginPill origin={entry.origin} />}
+          </div>
+        } />
       </div>
       {error && <div className="notice error" role="alert">{error}</div>}
       {notice && <div className="notice info" role="status">{notice}</div>}

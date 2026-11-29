@@ -5,9 +5,12 @@ import { useParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import FindingCard from "@/components/FindingCard";
 import Shell, { useSession } from "@/components/Shell";
+import { PageSkeleton } from "@/components/Skeleton";
 import { ApiError, api, formatTime, postJson } from "@/lib/api";
 import { ERX_ACTION, ERX_STATE, FINDING_TYPE, erxLineText } from "@/lib/labels";
 import type { ClinicErx } from "@/lib/types";
+import PageHead from "@/components/PageHead";
+import { IconRx } from "@/components/icons";
 
 const RESOLUTION: Record<string, string> = { acknowledged: "acknowledged", overridden: "overridden", escalated: "escalated" };
 
@@ -40,7 +43,7 @@ function EPrescription({ id }: { id: string }) {
         <p className="small" style={{ margin: 0 }}><Link href="/erx">← Prescriptions</Link></p>
         <div className="notice error" role="alert">{error}</div>
       </div>
-    ) : <p className="muted row"><span className="spinner" aria-hidden /> Loading…</p>;
+    ) : <PageSkeleton />;
   }
 
   const state = ERX_STATE[erx.state];
@@ -49,16 +52,15 @@ function EPrescription({ id }: { id: string }) {
     <div className="stack">
       <div>
         <p className="small" style={{ margin: 0 }}><Link href="/erx">← Prescriptions</Link></p>
-        <div className="spread">
-          <h1>{erx.patient_name} <span className={`pill ${state.pill}`} style={{ verticalAlign: "middle" }}>{state.label}</span></h1>
-          {erx.can?.cancel && !cancelling && <button type="button" onClick={() => setCancelling(true)}>Cancel prescription</button>}
-        </div>
-        <p className="muted small" style={{ margin: 0 }}>
-          Written by {erx.doctor_name} (registration {erx.licence_number}) at {erx.clinic_name}, {formatTime(erx.issued_at)}.
-          {erx.state === "issued" && <> Can be filled once until {formatTime(erx.expires_at)}.</>}
-          {erx.state === "filled" && erx.filled_by_name && <> Filled at {erx.filled_by_name}{erx.filled_at && `, ${formatTime(erx.filled_at)}`}.</>}
-          {erx.state === "cancelled" && <> Cancelled{erx.cancelled_at && ` ${formatTime(erx.cancelled_at)}`}: {erx.cancel_reason}</>}
-        </p>
+        <PageHead icon={<IconRx size={26} />}
+          title={<>{erx.patient_name} <span className={`pill ${state.pill}`} style={{ verticalAlign: "middle" }}>{state.label}</span></>}
+          actions={erx.can?.cancel && !cancelling ? <button type="button" onClick={() => setCancelling(true)}>Cancel prescription</button> : undefined}
+          subtitle={<>
+            Written by {erx.doctor_name} (registration {erx.licence_number}) at {erx.clinic_name}, {formatTime(erx.issued_at)}.
+            {erx.state === "issued" && <> Can be filled once until {formatTime(erx.expires_at)}.</>}
+            {erx.state === "filled" && erx.filled_by_name && <> Filled at {erx.filled_by_name}{erx.filled_at && `, ${formatTime(erx.filled_at)}`}.</>}
+            {erx.state === "cancelled" && <> Cancelled{erx.cancelled_at && ` ${formatTime(erx.cancelled_at)}`}: {erx.cancel_reason}</>}
+          </>} />
       </div>
       {error && <div className="notice error" role="alert">{error}</div>}
       {erx.intact === false && (

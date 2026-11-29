@@ -6,9 +6,12 @@ import { useEffect, useState } from "react";
 import KbEntryForm from "@/components/KbEntryForm";
 import { EntryFields, PreviewView } from "@/components/KbBits";
 import Shell, { useSession } from "@/components/Shell";
+import { PageSkeleton } from "@/components/Skeleton";
 import { ApiError, api, postJson } from "@/lib/api";
 import { KB_KIND, emptyBody, isLicensedDoctor } from "@/lib/kb";
 import type { KbAction, KbBody, KbEntryDetail, KbKind, KbOptions, KbPreview, KbProposal } from "@/lib/types";
+import PageHead from "@/components/PageHead";
+import { IconKnowledge } from "@/components/icons";
 
 interface Start { kind: KbKind; action: KbAction; key: string | null; body: KbBody; rationale: string; references: string }
 
@@ -44,7 +47,7 @@ function Suggest() {
   }, []);
 
   if (!isLicensedDoctor(user)) return <div className="notice warn">Only doctors with a verified registration can suggest entries. You can still flag a problem.</div>;
-  if (!form) return <p className="muted row"><span className="spinner" aria-hidden /> Loading…</p>;
+  if (!form) return <PageSkeleton cards={1} />;
 
   const update = (next: Partial<Start>) => { setForm({ ...form, ...next }); setPreview(null); };
   const change = {
@@ -79,8 +82,8 @@ function Suggest() {
     <form className="stack" onSubmit={submit}>
       <div>
         <p className="small" style={{ margin: 0 }}><Link href="/kb">← Knowledge base</Link></p>
-        <h1>{form.key ? `Suggest a change to ${form.key}` : "Suggest a new entry"}</h1>
-        <p className="muted">Other doctors review it and an administrator decides. Nothing changes in screening until then. Never include patient names or numbers.</p>
+        <PageHead icon={<IconKnowledge size={26} />} title={form.key ? `Suggest a change to ${form.key}` : "Suggest a new entry"}
+          subtitle="Other doctors review it and an administrator decides. Nothing changes in screening until then. Never include patient names or numbers." />
       </div>
       <section className="card stack">
         {form.key ? (

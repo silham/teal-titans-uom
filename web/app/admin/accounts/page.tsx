@@ -1,7 +1,12 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { Suspense, useCallback, useEffect, useState } from "react";
 import Shell, { useSession } from "@/components/Shell";
+import { EmptyRow } from "@/components/EmptyState";
+import PageHead from "@/components/PageHead";
+import { SkeletonTableRows } from "@/components/Skeleton";
+import { IconAccounts } from "@/components/icons";
 import { ApiError, api, formatTime, postJson } from "@/lib/api";
 import type { Patient } from "@/lib/types";
 
@@ -13,7 +18,9 @@ interface Account {
 
 function Accounts() {
   const { user } = useSession();
-  const [query, setQuery] = useState("");
+  const wanted = useSearchParams().get("q") ?? "";
+  const [query, setQuery] = useState(wanted);
+  useEffect(() => { setQuery(wanted); }, [wanted]);
   const [kind, setKind] = useState("");
   const [rows, setRows] = useState<Account[] | null>(null);
   const [opened, setOpened] = useState<{ account: Account; record: Patient } | null>(null);
@@ -50,10 +57,8 @@ function Accounts() {
 
   return (
     <div className="stack">
-      <div>
-        <h1>Accounts</h1>
-        <p className="muted">Every patient, professional and administrator account. Clinical records are not shown here; opening one needs a reason and is reported to the patient.</p>
-      </div>
+      <PageHead icon={<IconAccounts size={26} />} title="Accounts"
+        subtitle="Every patient, professional and administrator account. Clinical records are not shown here; opening one needs a reason and is reported to the patient." />
       {error && <div className="notice error" role="alert">{error}</div>}
       <div className="row">
         <div className="grow" style={{ maxWidth: 360 }}>
@@ -83,11 +88,12 @@ function Accounts() {
         </div>
       )}
 
-      <div className="card flush">
+      <div className="card flush table-scroll">
         <table>
           <thead><tr><th>Account</th><th>Kind</th><th>Organisations</th><th>Status</th><th>Last sign-in</th><th aria-label="Actions" /></tr></thead>
           <tbody>
-            {rows === null && <tr><td colSpan={6} className="muted">Loading…</td></tr>}
+            {rows === null && !error && <SkeletonTableRows cols={6} />}
+            {rows?.length === 0 && <EmptyRow cols={6} icon={<IconAccounts size={22} />} title="No accounts match" />}
             {rows?.map((a) => (
               <tr key={a.account_id}>
                 <td>{a.display_name}<div className="muted small">{a.email}</div></td>
@@ -110,5 +116,5 @@ function Accounts() {
 }
 
 export default function Page() {
-  return <Shell area="admin"><Accounts /></Shell>;
+  return <Shell area="admin"><Suspense><Accounts /></Suspense></Shell>;
 }

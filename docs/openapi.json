@@ -485,6 +485,110 @@
         "title": "Body_create_prescription_api_prescriptions_post",
         "type": "object"
       },
+      "Body_import_apply_api_admin_kb_import_post": {
+        "properties": {
+          "allergy_classes": {
+            "anyOf": [
+              {
+                "contentMediaType": "application/octet-stream",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Allergy Classes"
+          },
+          "drugs": {
+            "anyOf": [
+              {
+                "contentMediaType": "application/octet-stream",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Drugs"
+          },
+          "impact_acknowledged": {
+            "default": false,
+            "title": "Impact Acknowledged",
+            "type": "boolean"
+          },
+          "interactions": {
+            "anyOf": [
+              {
+                "contentMediaType": "application/octet-stream",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Interactions"
+          },
+          "kb_version": {
+            "maxLength": 40,
+            "title": "Kb Version",
+            "type": "string"
+          },
+          "reason": {
+            "maxLength": 500,
+            "minLength": 5,
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason",
+          "kb_version"
+        ],
+        "title": "Body_import_apply_api_admin_kb_import_post",
+        "type": "object"
+      },
+      "Body_import_preview_api_admin_kb_import_preview_post": {
+        "properties": {
+          "allergy_classes": {
+            "anyOf": [
+              {
+                "contentMediaType": "application/octet-stream",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Allergy Classes"
+          },
+          "drugs": {
+            "anyOf": [
+              {
+                "contentMediaType": "application/octet-stream",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Drugs"
+          },
+          "interactions": {
+            "anyOf": [
+              {
+                "contentMediaType": "application/octet-stream",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Interactions"
+          }
+        },
+        "title": "Body_import_preview_api_admin_kb_import_preview_post",
+        "type": "object"
+      },
       "Body_register_api_organisations_register_post": {
         "properties": {
           "address": {
@@ -3460,7 +3564,7 @@
     }
   },
   "info": {
-    "description": "Pharmacist-in-the-loop prescription safety assistant. Prototype; synthetic data only.",
+    "description": "Pharmacist-in-the-loop prescription safety assistant.",
     "title": "PharmaLens API",
     "version": "0.7.0"
   },
@@ -4037,6 +4141,164 @@
           }
         },
         "summary": "Resolve Flag",
+        "tags": [
+          "knowledge base"
+        ]
+      }
+    },
+    "/api/admin/kb/import": {
+      "post": {
+        "description": "Apply an import: every row goes live together, or none does. `kb_version` is the one the preview showed.",
+        "operationId": "import_apply_api_admin_kb_import_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_import_apply_api_admin_kb_import_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Import Apply Api Admin Kb Import Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Import Apply",
+        "tags": [
+          "knowledge base"
+        ]
+      }
+    },
+    "/api/admin/kb/import/preview": {
+      "post": {
+        "description": "Check an import without writing anything: what each row would do, what is wrong, and the screening impact.",
+        "operationId": "import_preview_api_admin_kb_import_preview_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_import_preview_api_admin_kb_import_preview_post"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Import Preview Api Admin Kb Import Preview Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Import Preview",
+        "tags": [
+          "knowledge base"
+        ]
+      }
+    },
+    "/api/admin/kb/import/templates/{kind}.csv": {
+      "get": {
+        "operationId": "import_template_api_admin_kb_import_templates__kind__csv_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "kind",
+            "required": true,
+            "schema": {
+              "enum": [
+                "drug",
+                "allergy_class",
+                "interaction"
+              ],
+              "title": "Kind",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Import Template",
+        "tags": [
+          "knowledge base"
+        ]
+      }
+    },
+    "/api/admin/kb/imports": {
+      "get": {
+        "operationId": "imports_api_admin_kb_imports_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "additionalProperties": true,
+                    "type": "object"
+                  },
+                  "title": "Response Imports Api Admin Kb Imports Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Imports",
         "tags": [
           "knowledge base"
         ]
@@ -4879,6 +5141,32 @@
           }
         },
         "summary": "Accept Invite",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/auth/config": {
+      "get": {
+        "description": "What the sign-in page needs before anyone is signed in.",
+        "operationId": "sign_in_config_api_auth_config_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "boolean"
+                  },
+                  "title": "Response Sign In Config Api Auth Config Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Sign In Config",
         "tags": [
           "auth"
         ]
@@ -7105,6 +7393,32 @@
         "summary": "Meta",
         "tags": [
           "prescriptions"
+        ]
+      }
+    },
+    "/api/nav/counts": {
+      "get": {
+        "description": "Only the keys that apply to the caller are present.",
+        "operationId": "counts_api_nav_counts_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "integer"
+                  },
+                  "title": "Response Counts Api Nav Counts Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Counts",
+        "tags": [
+          "navigation"
         ]
       }
     },

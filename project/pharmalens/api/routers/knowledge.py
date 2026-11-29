@@ -6,11 +6,11 @@ from __future__ import annotations
 import asyncio
 from typing import Any, Literal
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, Request, Response, UploadFile, status
 from pydantic import BaseModel, Field, ValidationError
 
 from ... import security
-from ...knowledge import changes, models, overlay, review
+from ...knowledge import bulk, changes, models, overlay, review
 from ...store import identity
 from ...store import knowledge as store
 from ..auth import Principal, current_principal, require_admin, require_member
@@ -641,3 +641,96 @@ async def resolve_flag(flag_id: str, body: Resolution, request: Request,
 async def problems(request: Request, admin: Principal = Depends(require_admin)) -> list[dict[str, Any]]:
     """Approved entries that screening is not using because they no longer fit the curated files."""
     return await store.problems(app_state(request).db)
+
+
+# --- bulk import --------------------------------------------------------------------------------
+
+# More planned changes than this are counted but not listed in a preview.
+MAX_PREVIEW_ROWS = 500
+
+
+async def _uploads(drugs: UploadFile | None, allergy_classes: UploadFile | None,
+                   interactions: UploadFile | None) -> list[bulk.Upload]:
+    out = []
+    for kind, file in (("drug", drugs), ("allergy_class", allergy_classes), ("interaction", interactions)):
+        if file is not None and file.filename:
+            # One byte over the limit is enough for the check to refuse it.
+            out.append(bulk.Upload(kind, file.filename[-120:], await file.read(bulk.MAX_FILE_BYTES + 1)))
+    if not out:
+        raise HTTPException(422, "Choose at least one CSV file.")
+    return out
+
+
+@router.get("/admin/kb/import/templates/{kind}.csv")
+async def import_template(kind: models.Kind, request: Request,
+                          admin: Principal = Depends(require_admin)) -> Response:
+    text = bulk.template(kind, app_state(request).knowledge.snapshot.kb)
+    name = {"drug": "medicines", "allergy_class": "allergy-classes", "interaction": "interactions"}[kind]
+    # The byte-order mark makes spreadsheets read the file as UTF-8; the import ignores it.
+    return Response("\ufeff" + text, media_type="text/csv; charset=utf-8",
+                    headers={"Content-Disposition": f'attachment; filename="pharmalens-{name}.csv"'})
+
+
+@router.post("/admin/kb/import/preview")
+async def import_preview(request: Request, drugs: UploadFile | None = File(None),
+                         allergy_classes: UploadFile | None = File(None),
+                         interactions: UploadFile | None = File(None),
+                         admin: Principal = Depends(require_admin)) -> dict[str, Any]:
+    """Check an import without writing anything: what each row would do, what is wrong, and the screening impact."""
+    state = app_state(request)
+    uploads = await _uploads(drugs, allergy_classes, interactions)
+    known = await bulk.known_keys(state.db)
+    await state.knowledge.refresh()  # so the version shown is the one the import will be checked against
+    snapshot = state.knowledge.snapshot
+    plan = await asyncio.to_thread(bulk.plan_batch, state.knowledge.base, snapshot.kb, snapshot.entries, uploads,
+                                   state.settings.data_dir, known)
+    listed = plan.changes if plan.ok else []
+    return {
+        "ok": plan.ok, "kb_version": plan.version_before, "counts": plan.counts(),
+        "files": bulk.file_facts(uploads, plan.rows),
+        "errors": [p.public() for p in plan.errors[:MAX_PREVIEW_ROWS]], "error_count": len(plan.errors),
+        "warnings": plan.warnings, "impact": plan.impact,
+        "rows": [{"kind": r.kind, "file": r.file, "line": r.line, "action": r.action,
+                  "key": None if r.key.startswith("new-") else r.key,
+                  "title": models.title_of(r.kind, r.key, r.body), "before": r.before, "after": r.body}
+                 for r in listed[:MAX_PREVIEW_ROWS]],
+        "rows_not_listed": max(0, len(listed) - MAX_PREVIEW_ROWS),
+    }
+
+
+@router.post("/admin/kb/import", status_code=status.HTTP_201_CREATED)
+async def import_apply(request: Request, reason: str = Form(min_length=5, max_length=500),
+                       kb_version: str = Form(max_length=40), impact_acknowledged: bool = Form(False),
+                       drugs: UploadFile | None = File(None), allergy_classes: UploadFile | None = File(None),
+                       interactions: UploadFile | None = File(None),
+                       admin: Principal = Depends(require_admin)) -> dict[str, Any]:
+    """Apply an import: every row goes live together, or none does. `kb_version` is the one the preview showed."""
+    state = app_state(request)
+    reason = reason.strip()
+    if len(reason) < 5:
+        raise HTTPException(422, "Say why you are importing these entries.")
+    _no_nic(reason)
+    uploads = await _uploads(drugs, allergy_classes, interactions)
+    try:
+        applied = await bulk.apply_batch(
+            state.db, state.knowledge, state.settings.data_dir, uploads=uploads, actor_id=admin.account_id,
+            actor_role=admin.role, reason=reason, expected_version=kb_version,
+            impact_acknowledged=impact_acknowledged)
+    except bulk.Stale as exc:
+        raise HTTPException(status.HTTP_409_CONFLICT, "The knowledge base changed after this preview. "
+                                                      "Check the files again.") from exc
+    except changes.InvalidChange as exc:
+        raise _invalid("Nothing was imported.", exc.problems[:50]) from exc
+    except changes.ImpactNotAcknowledged as exc:
+        lines = [f"{c['case_id']}: {c['before']} → {c['after']}" for c in exc.impact.get("changed_cases", [])]
+        raise HTTPException(status.HTTP_409_CONFLICT, {
+            "message": "This import alters screening results. Look at the cases and confirm you have seen them.",
+            "problems": lines, "impact": exc.impact}) from exc
+    # Each entry is checked against public sources by the periodic upkeep job, a few at a time.
+    return {"import_id": applied.import_id, "counts": applied.counts, "kb_version": applied.version_after}
+
+
+@router.get("/admin/kb/imports")
+async def imports(request: Request, admin: Principal = Depends(require_admin)) -> list[dict[str, Any]]:
+    return await store.recent_imports(app_state(request).db)
+
