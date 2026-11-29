@@ -5,8 +5,8 @@ import { User } from "./icons";
 const LINKS = [
   { href: "#services", label: "Services" },
   { href: "#how", label: "How it works" },
+  { href: "#apps", label: "Apps" },
   { href: "#principles", label: "Why PharmaLens" },
-  { href: "#contact", label: "Contact" },
 ];
 
 export default function LandingNav() {
@@ -21,9 +21,12 @@ export default function LandingNav() {
           {LINKS.map((l) => <a key={l.href} href={l.href}>{l.label}</a>)}
         </div>
         <div className="lnav-cta">
-          <Link href="/login?audience=patient" className="button accent">I am a patient</Link>
-          <Link href="/login?audience=hcp" className="button">I am a HCP</Link>
-          <Link href="/login" className="icon-btn" aria-label="Sign in"><User aria-hidden /></Link>
+          <Link href="/login" className="button lnav-signin">Sign in</Link>
+          <Link href="/login" className="icon-btn lnav-signin-icon" aria-label="Sign in"><User aria-hidden /></Link>
+          <Link href="/register" className="button primary">
+            <span className="lnav-long">Register a pharmacy</span>
+            <span className="lnav-short">Register</span>
+          </Link>
         </div>
       </div>
     </nav>

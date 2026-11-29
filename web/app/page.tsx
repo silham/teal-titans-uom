@@ -1,3 +1,5 @@
+import CtaBand from "@/components/landing/CtaBand";
+import GetTheApps from "@/components/landing/GetTheApps";
 import Hero from "@/components/landing/Hero";
 import HowItWorks from "@/components/landing/HowItWorks";
 import LandingFooter from "@/components/landing/LandingFooter";
@@ -12,7 +14,9 @@ export default function LandingPage() {
       <Hero />
       <ServicesGrid />
       <HowItWorks />
+      <GetTheApps />
       <Principles />
+      <CtaBand />
       <LandingFooter />
     </div>
   );

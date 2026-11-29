@@ -93,8 +93,6 @@ class _SignInScreenState extends State<SignInScreen> {
                           .push(MaterialPageRoute<void>(builder: (_) => const RegisterScreen())),
                       child: Text(l.createAccount),
                     ),
-                    const SizedBox(height: Space.xl),
-                    Text(l.disclaimer, textAlign: TextAlign.center, style: Theme.of(context).textTheme.bodySmall),
                   ]),
                 ),
               ),

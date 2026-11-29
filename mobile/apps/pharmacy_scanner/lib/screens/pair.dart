@@ -81,8 +81,6 @@ class _PairScreenState extends State<PairScreen> {
           ),
           const SizedBox(height: 8),
           OutlinedButton(onPressed: _busy ? null : () => _pair(_code.text), child: Text(_busy ? 'Pairing…' : 'Pair')),
-          const SizedBox(height: 24),
-          Text('Prototype with synthetic data only. Not for clinical use.', textAlign: TextAlign.center, style: text.bodySmall),
         ]),
       ),
     );

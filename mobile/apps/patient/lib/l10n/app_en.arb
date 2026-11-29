@@ -10,7 +10,6 @@
   "errorSessionEnded": "Your session has ended. Sign in again.",
   "errorNotPatient": "This app is for patients. Pharmacies and clinics use PharmaLens on the web.",
   "refreshFailed": "Could not refresh. What you see may be out of date.",
-  "disclaimer": "Prototype with synthetic data only. Not for clinical use.",
   "tagline": "Your record, your rules.",
   "tickDecide": "Decide who can see your record",
   "tickStop": "Stop access at any time",
