@@ -1,0 +1,14 @@
+condition_class,label,aliases,age_below,source,status
+pregnancy,Pregnancy,pregnant; pregnancy; expecting; antenatal,,PharmaLens draft: Condition class: pregnancy,provisional
+breastfeeding,Breastfeeding,breastfeeding; lactating; lactation; nursing mother,,PharmaLens draft: Condition class: breastfeeding,provisional
+asthma,Asthma,asthma; bronchial asthma,,PharmaLens draft: Condition class: asthma,provisional
+chronic_kidney_disease,Chronic kidney disease,ckd; kidney disease; renal failure; renal impairment; renal insufficiency; chronic renal failure; kidney failure,,PharmaLens draft: Condition class: chronic kidney disease,provisional
+liver_disease,Liver disease,liver disease; hepatic impairment; cirrhosis; hepatitis; liver failure,,PharmaLens draft: Condition class: liver disease,provisional
+peptic_ulcer,Peptic ulcer or GI bleeding,peptic ulcer; gastric ulcer; duodenal ulcer; gi bleed; gi bleeding; gastrointestinal bleeding,,PharmaLens draft: Condition class: peptic ulcer,provisional
+heart_failure,Heart failure,heart failure; chf; congestive heart failure; cardiac failure,,PharmaLens draft: Condition class: heart failure,provisional
+g6pd_deficiency,G6PD deficiency,g6pd deficiency; g6pd; favism,,PharmaLens draft: Condition class: G6PD deficiency,provisional
+epilepsy,Epilepsy,epilepsy; seizure disorder; seizures,,PharmaLens draft: Condition class: epilepsy,provisional
+gout,Gout,gout; hyperuricaemia; hyperuricemia,,PharmaLens draft: Condition class: gout,provisional
+diabetes,Diabetes,diabetes; diabetes mellitus; type 1 diabetes; type 2 diabetes; t2dm; t1dm,,PharmaLens draft: Condition class: diabetes,provisional
+child_under_12,Child under 12,,12,PharmaLens draft: Derived from the patient's recorded age,provisional
+under_16,Under 16,,16,PharmaLens draft: Derived from the patient's recorded age,provisional

@@ -9,7 +9,7 @@ from pharmalens.eval.run import run_screening_eval
 def test_fixture_cases_reference_existing_patients_and_prescriptions(data_dir):
     patients, labels = load_patients(data_dir), load_labels(data_dir)
     cases = load_test_cases(data_dir)
-    assert 20 <= len(cases) <= 30
+    assert 20 <= len(cases) <= 40
     for case in cases:
         assert case.patient_id in patients, case.case_id
         assert case.prescription_id in labels, case.case_id

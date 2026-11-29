@@ -13,6 +13,7 @@ sys.path.insert(0, str(PROJECT_DIR))
 from pharmalens.contracts import (  # noqa: E402
     ActiveMedication,
     Allergy,
+    Condition,
     ExtractedField,
     ExtractedItem,
     ExtractionOutput,
@@ -54,8 +55,8 @@ def make_rx(*lines) -> ExtractionOutput:
 _UNSET = object()
 
 
-def make_patient(allergies=_UNSET, active=_UNSET) -> PatientContext:
-    """Defaults to "none recorded". Pass None for "not known"."""
+def make_patient(allergies=_UNSET, active=_UNSET, conditions=_UNSET, age=40) -> PatientContext:
+    """Defaults to "none recorded" and an adult. Pass None for "not known"."""
 
     def allergy_list(values):
         return None if values is None else [Allergy(substance=v) for v in values]
@@ -71,17 +72,22 @@ def make_patient(allergies=_UNSET, active=_UNSET) -> PatientContext:
             out.append(ActiveMedication(name=name, strength=strength, dose=dose, frequency=frequency))
         return out
 
+    def condition_list(values):
+        return None if values is None else [Condition(name=v) for v in values]
+
     return PatientContext(
         patient_id="pt_test",
+        age=age,
         allergies=allergy_list([] if allergies is _UNSET else allergies),
         active_medications=active_list([] if active is _UNSET else active),
+        conditions=condition_list([] if conditions is _UNSET else conditions),
     )
 
 
 @pytest.fixture
 def screen_rx(kb):
-    def _screen(rx_lines, allergies=_UNSET, active=_UNSET):
-        return run_screening(make_rx(*rx_lines), make_patient(allergies, active), kb).screening
+    def _screen(rx_lines, allergies=_UNSET, active=_UNSET, conditions=_UNSET, age=40):
+        return run_screening(make_rx(*rx_lines), make_patient(allergies, active, conditions, age), kb).screening
 
     return _screen
 

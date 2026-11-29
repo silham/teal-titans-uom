@@ -6,7 +6,7 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
-FindingType = Literal["allergy", "interaction", "duplicate", "missing_context"]
+FindingType = Literal["allergy", "contraindication", "interaction", "dose", "duplicate", "missing_context"]
 Disposition = Literal["alert", "requires_review"]
 Severity = Literal["contraindicated", "major", "moderate"]
 Outcome = Literal["alert", "requires_review", "no_alert"]

@@ -82,6 +82,26 @@
     {"case_id": "tc_f024", "category": "near_miss", "patient_id": "pt_f004", "prescription_id": "rx_f024",
      "expected_findings": [], "expected_outcome": "no_alert", "notes": "Sulfonamide-antibiotic allergy + furosemide: cross-reactivity is not supported."},
     {"case_id": "tc_f025", "category": "near_miss", "patient_id": "pt_f001", "prescription_id": "rx_f025",
-     "expected_findings": [], "expected_outcome": "no_alert", "notes": "Penicillin allergy + azithromycin."}
+     "expected_findings": [], "expected_outcome": "no_alert", "notes": "Penicillin allergy + azithromycin."},
+    {"case_id": "tc_f027", "category": "contraindication", "patient_id": "pt_f013", "prescription_id": "rx_f027",
+     "expected_findings": [{"type": "contraindication", "rule_ref": "CD001", "subjects": ["Warfarin"], "severity": "contraindicated"}],
+     "expected_outcome": "alert", "notes": "Recorded pregnancy and warfarin prescribed."},
+    {"case_id": "tc_f028", "category": "contraindication", "patient_id": "pt_f014", "prescription_id": "rx_f028",
+     "expected_findings": [{"type": "contraindication", "rule_ref": "CD013", "subjects": ["Ibuprofen"], "severity": "major"}],
+     "expected_outcome": "alert", "notes": "Recorded as 'Kidney disease' (an alias of chronic kidney disease) and ibuprofen prescribed."},
+    {"case_id": "tc_f029", "category": "contraindication", "patient_id": "pt_f015", "prescription_id": "rx_f029",
+     "expected_findings": [
+       {"type": "contraindication", "rule_ref": "CD025", "subjects": ["Codeine"], "severity": "contraindicated"},
+       {"type": "dose", "rule_ref": "DOSE901", "subjects": ["Codeine"], "severity": null}],
+     "expected_outcome": "alert", "notes": "A 9-year-old and codeine; the adult dose limit does not apply to a child, so the dose goes to review."},
+    {"case_id": "tc_f030", "category": "dose", "patient_id": "pt_f005", "prescription_id": "rx_f030",
+     "expected_findings": [{"type": "dose", "rule_ref": "DOSE02", "subjects": ["Ibuprofen"], "severity": "major"}],
+     "expected_outcome": "alert", "notes": "Ibuprofen 800 mg four times a day: 3200 mg/day, above the 2400 mg/day ceiling."},
+    {"case_id": "tc_f031", "category": "near_miss", "patient_id": "pt_f005", "prescription_id": "rx_f031",
+     "expected_findings": [], "expected_outcome": "no_alert",
+     "notes": "Ibuprofen 400 mg three times a day: 1200 mg/day, an ordinary dose."},
+    {"case_id": "tc_f032", "category": "missing_context", "patient_id": "pt_f016", "prescription_id": "rx_f032",
+     "expected_findings": [{"type": "missing_context", "rule_ref": "MC005", "subjects": ["conditions"], "severity": null}],
+     "expected_outcome": "requires_review", "notes": "Conditions not recorded and warfarin prescribed (unsafe in pregnancy)."}
   ]
 }

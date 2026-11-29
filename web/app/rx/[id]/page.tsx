@@ -249,7 +249,7 @@ function PrescriptionView({ id }: { id: string }) {
             <section aria-labelledby="review-title">
               <h2 id="review-title">Medication lines and alerts</h2>
               {findings.length === 0 && (
-                <div className="notice info">No rule fired for this prescription against the patient&apos;s recorded allergies and current medicines. The pharmacist still makes the decision.</div>
+                <div className="notice info">No rule fired for this prescription against the patient&apos;s recorded allergies, conditions and current medicines, or against the dose limits. The pharmacist still makes the decision.</div>
               )}
               {items.map((item) => {
                 const summary = lineSummary(item);

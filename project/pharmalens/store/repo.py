@@ -72,6 +72,9 @@ async def insert_patient_if_absent(
         entries += [(f"pe_import_{pid}_medication_{n}", "medication", m.model_dump(exclude_none=True))
                     for n, m in enumerate(patient.active_medications)] \
             or [(f"pe_import_{pid}_ncm", "no_current_medications", {})]
+    if patient.conditions:
+        entries += [(f"pe_import_{pid}_condition_{n}", "condition", c.model_dump(exclude_none=True))
+                    for n, c in enumerate(patient.conditions)]
     for entry_id, kind, body in entries:
         await record.add_entry(db, entry_id=entry_id, patient_id=pid, kind=kind, body=body,
                                source="import", origin="imported")

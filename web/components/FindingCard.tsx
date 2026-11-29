@@ -25,7 +25,9 @@ export function CroppedRegion({ image, bbox, maxWidth = 440 }: { image: ImageInf
 
 const TYPE_LABEL: Record<string, string> = {
   allergy: "Allergy",
+  contraindication: "Condition caution",
   interaction: "Interaction",
+  dose: "Dose check",
   duplicate: "Duplicate therapy",
   missing_context: "Missing information",
 };

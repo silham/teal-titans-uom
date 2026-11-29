@@ -28,7 +28,7 @@ mobile/
 
 - **Show my code:** a one-time QR code to show at the pharmacy instead of saying the NIC. It lasts 5 minutes, works once, and a new code ends the old one. Scanning it only *asks*: the request appears in the app to allow or decline, and the code screen closes so it can be answered.
 
-- **Prescriptions:** e-prescriptions doctors wrote for you, with their state (ready to fill, filled and where, cancelled with the doctor's reason, or expired). **Show at the pharmacy** makes a one-time code for one prescription, shown as a QR code and as 10 characters to read out. It lasts 5 minutes and works once. The pharmacy that uses it can fill the prescription, and separately asks to see your allergies and medicines. That request appears in the app and the code screen closes so it can be answered.
+- **Prescriptions:** e-prescriptions doctors wrote for you, with their state (ready to fill, filled and where, cancelled with the doctor's reason, or expired). **Show at the pharmacy** makes a one-time code for one prescription, shown as a QR code and as 10 characters to read out. It lasts 5 minutes and works once. The pharmacy that uses it can fill the prescription, and separately asks to see your allergies, medicines and medical history. That request appears in the app and the code screen closes so it can be answered.
 
 Both code screens turn the screen to full brightness and keep it awake while open.
 

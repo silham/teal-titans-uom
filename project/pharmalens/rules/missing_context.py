@@ -4,9 +4,10 @@ from __future__ import annotations
 
 from ..contracts.finding import Evidence, Finding
 from ..contracts.medication import ReconciledMedication
-from ..contracts.patient import Allergy, PatientContext
+from ..contracts.patient import Allergy, Condition, PatientContext
 from ..kb.loader import KnowledgeBase
 from .common import Lines, line_evidence, rule_evidence
+from .contraindications import serious_rules
 
 
 def _finding(kb: KnowledgeBase, policy_id: str, subject: str, what: str, evidence: list[Evidence],
@@ -37,6 +38,7 @@ def check_missing_context(
     unrecognised_allergies: list[Allergy],
     kb: KnowledgeBase,
     lines: Lines,
+    unrecognised_conditions: list[Condition] | None = None,
 ) -> list[Finding]:
     findings: list[Finding] = []
     if patient.allergies is None:
@@ -78,4 +80,51 @@ def check_missing_context(
                           text=f"Recorded allergy: {allergy.substance}")],
             )
         )
+    findings.extend(_condition_context(meds, patient, unrecognised_conditions or [], kb, lines))
+    return findings
+
+
+def _condition_context(
+    meds: list[ReconciledMedication],
+    patient: PatientContext,
+    unrecognised: list[Condition],
+    kb: KnowledgeBase,
+    lines: Lines,
+) -> list[Finding]:
+    """Ask about conditions and age only for medicines where the answer could stop the dispensing."""
+    serious = serious_rules(meds, kb)
+    if not serious:
+        return []
+    findings: list[Finding] = []
+    unknown: dict[str, list[str]] = {}  # what is not known -> the conditions it would be asked about
+    for _med, rule in serious:
+        condition_class = kb.condition_classes[rule.condition_class]
+        if condition_class.age_below is not None:
+            if patient.age is None:
+                unknown.setdefault("age", []).append(condition_class.label.lower())
+        elif patient.conditions is None:
+            unknown.setdefault("conditions", []).append(condition_class.label.lower())
+    for what_unknown, labels in unknown.items():
+        meds_asked = sorted({m.label for m, r in serious
+                             if kb.condition_classes[r.condition_class].label.lower() in labels})
+        item_ids = sorted({m.item_id for m, r in serious
+                           if kb.condition_classes[r.condition_class].label.lower() in labels})
+        asked = ", ".join(dict.fromkeys(labels))
+        record = ("No condition information on record" if what_unknown == "conditions"
+                  else "No age on record")
+        findings.append(_finding(
+            kb, "MC005", what_unknown,
+            f"The patient's {what_unknown} {'are' if what_unknown == 'conditions' else 'is'} not available; "
+            f"{', '.join(meds_asked)} should not be given in: {asked}",
+            [Evidence(kind="patient_record", ref=what_unknown, text=record)], item_ids))
+    if unrecognised:
+        names = ", ".join(c.name for c in unrecognised)
+        asked = sorted({m.label for m, _r in serious})
+        findings.append(_finding(
+            kb, "MC006", names,
+            f"Recorded condition(s) {names} could not be matched to a known condition; "
+            f"{', '.join(asked)} could be unsafe in some conditions",
+            [Evidence(kind="patient_record", ref=f"condition:{c.name}", text=f"Recorded condition: {c.name}")
+             for c in unrecognised],
+            sorted({m.item_id for m, _r in serious})))
     return findings

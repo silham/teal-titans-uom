@@ -47,8 +47,8 @@ Each agent is a Python module with typed functions. Each call is recorded as a s
 |---|---|---|---|
 | Prescription Understanding | 1 Capture | Reads the image through the configured provider, then applies the review triggers | Yes, for reading only |
 | Medication Identity | 2 Reconcile | Matches the name as read to the catalogue: exact, then similar spelling, else unresolved | No |
-| Patient Context | 3 Contextualize | Reads allergies and current medicines through the consent gate; asks for what is missing or not shared | No |
-| Clinical Evidence | 4 Screen | Applies interaction, allergy, duplicate and missing-context rules | No |
+| Patient Context | 3 Contextualize | Reads allergies, current medicines and conditions through the consent gate; asks for what is missing or not shared | No |
+| Clinical Evidence | 4 Screen | Applies allergy, condition, interaction, dose, duplicate and missing-context rules | No |
 | Review Orchestrator | 5 Review | Routes between steps, pauses for people, validates and records the decision | No |
 
 The orchestration is deterministic on purpose. What makes the workflow more than a lookup is that it routes on what it finds: it skips confirmation when nothing is uncertain, asks staff for missing patient context, asks once more when a corrected name still cannot be identified, and turns anything unresolved into a "requires review" finding instead of a guess.
@@ -138,4 +138,5 @@ Hosted: `docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d -
 - **Prototype authentication.** Two seeded demo accounts and a signed cookie. Enough to show role separation and attribute audit entries.
 - **Provisional clinical values.** Severities for allergy and duplicate rules, the aspirin cut-off and the derived rules live in `data/rules/engine_policy.csv` and await sign-off. See [DATA_CONTRACTS.md](DATA_CONTRACTS.md) §6.
 - **Fixtures, not the gold set.** Patients, test cases and prescription images under `data/fixtures/` are engineering placeholders.
-- **Out of scope:** age, pregnancy and renal contraindications; an informational severity tier; OCR hybrid; openFDA lookups during screening (findings cite the entry's `source` text; openFDA is read only as evidence for suggested entries); POS integration.
+- **Conditions and doses are a drafted first set.** The condition rules (`contraindications.csv`) and the adult dose limits (`dose_limits.csv`) cover the 50 catalogue medicines, were drafted by engineering from label and formulary text, and are all `provisional` until a clinical advisor signs them off. Weight-based and renal dosing, weekly medicines (methotrexate) and doses for "as directed" are not checked.
+- **Out of scope:** weight-based and renal dose adjustment; an informational severity tier; OCR hybrid; openFDA lookups during screening (findings cite the entry's `source` text; openFDA is read only as evidence for suggested entries); POS integration.

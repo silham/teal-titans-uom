@@ -15,6 +15,7 @@ from __future__ import annotations
 import hashlib
 from pathlib import Path
 
+from .. import access
 from ..api.auth import hash_password
 from ..config import Settings
 from ..datasets import load_patients, patients_file
@@ -97,7 +98,10 @@ async def seed_demo(db: Database, settings: Settings, patient_ids: list[str]) ->
     for patient_id in patient_ids:
         await consent_store.create_grant(db, grant_id=f"cg_demo_{patient_id}", patient_id=patient_id,
                                          organisation_id=DEMO_PHARMACY, purpose="dispense",
-                                         scope=["allergies", "active_medications"], method="demo",
+                                         scope=list(access.DISPENSE_SCOPE), method="demo",
                                          hours=STANDING_GRANT_HOURS)
+    # Standing demo grants made before conditions were screened lack "history"; widen only those, only for the demo.
+    await db.execute("UPDATE consent_grants SET scope = %s WHERE method = 'demo' AND NOT ('history' = ANY(scope))",
+                     (list(access.DISPENSE_SCOPE),))
     # Prescriptions created before organisations existed belonged to the one demo pharmacy.
     await db.execute("UPDATE prescriptions SET organisation_id = %s WHERE organisation_id IS NULL", (DEMO_PHARMACY,))

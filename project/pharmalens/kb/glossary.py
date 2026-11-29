@@ -102,6 +102,15 @@ _NUMBER = r"(\d+(?:\.\d+)?|\.\d+)"
 _ROMAN = {"i": 1.0, "ii": 2.0, "iii": 3.0, "iv": 4.0}
 _WORD_COUNTS = {"once": 1.0, "twice": 2.0, "thrice": 3.0, "one": 1.0, "two": 2.0, "three": 3.0, "four": 4.0}
 _PATTERN_SLOTS = re.compile(r"^\s*([\d.½/]+)\s*-\s*([\d.½/]+)\s*-\s*([\d.½/]+)(?:\s*-\s*([\d.½/]+))?\s*$")
+# A dose written as an amount of medicine: (multiply by, divide by) to get milligrams.
+_MASS_UNITS = {
+    **dict.fromkeys(("mg", "mgs", "milligram", "milligrams"), (1, 1)),
+    **dict.fromkeys(("g", "gm", "gms", "gram", "grams"), (1000, 1)),
+    **dict.fromkeys(("mcg", "mcgs", "ug", "µg", "μg", "microgram", "micrograms"), (1, 1000)),
+}
+_UNIT_NAMES = "|".join(sorted(_MASS_UNITS, key=len, reverse=True))
+_MASS_WORD = re.compile(rf"(?<![^\W\d_])(?:{_UNIT_NAMES})(?![^\W\d_])")  # not part of a longer word
+_MASS_ONLY = re.compile(rf"{_NUMBER}\s*({_UNIT_NAMES})\.?")
 
 
 def _fraction(text: str) -> float | None:
@@ -115,10 +124,22 @@ def _fraction(text: str) -> float | None:
 
 
 def parse_dose(text: str | None) -> tuple[float | None, str | None]:
-    """Return (amount, unit) where unit is 'ml', 'puff' or 'unit'."""
+    """Return (amount, unit) where unit is 'ml', 'puff', 'unit' (tablets and the like) or 'mg'.
+
+    A dose written as one mass ("400 mg", "1 g", "100 mcg") is returned in mg: it is already the amount, not a
+    number of tablets. A mass mixed with anything else ("2 x 500 mg", "15 mg/kg") gives (None, "unclear"), so
+    the dose checks ask for it to be confirmed and never guess.
+    """
     if not text:
         return None, None
     lowered = text.strip().lower()
+    lowered = re.sub(r"(?<=\d),(?=\d{3}(?!\d))", "", lowered)  # 1,000 mg
+    if _MASS_WORD.search(lowered):
+        mass = _MASS_ONLY.fullmatch(lowered)
+        if not mass:
+            return None, "unclear"
+        times, per = _MASS_UNITS[mass.group(2)]
+        return float(mass.group(1)) * times / per, "mg"
     unit = "unit"
     if re.search(r"\bml\b", lowered):
         unit = "ml"
@@ -219,7 +240,8 @@ def parse_directions(
         # "1-0-1": the pattern carries the dose unless one was written separately.
         slot_average = freq["slot_total"] / per_day
         if amount is None:
-            amount, unit = slot_average, unit or "unit"
+            if unit != "unclear":
+                amount, unit = slot_average, unit or "unit"
         elif abs(slot_average - 1.0) > 1e-9:
             amount = amount * slot_average
     with_food = None

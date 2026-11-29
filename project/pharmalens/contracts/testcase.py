@@ -13,6 +13,8 @@ Category = Literal[
     "interaction_major",
     "interaction_moderate",
     "duplicate",
+    "contraindication",
+    "dose",
     "missing_context",
     "clean",
     "near_miss",

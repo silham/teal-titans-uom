@@ -7,6 +7,8 @@
 
 The safety engine is **deterministic**: the rules — not the language model — decide which risks fire ([Workflow.md](../Workflow.md)). That only works if the reference data underneath is curated, limited, and cited. This doc records every source we draw on, what it covers, its limits, and whether we are allowed to use and cite it. The data itself lives in `data/` and carries its own `source` column so a citation travels with each row, not just here.
 
+> **Conditions and dose limits.** `contraindications.csv`, `condition_classes.csv` and `dose_limits.csv` cite the same openFDA labels and, for some doses, the BNF. They were drafted from label and formulary text by engineering, are all `provisional`, and have not been reviewed by a clinician. Some limits are deliberately conservative ceilings (for example ibuprofen 2400 mg/day against a 3200 mg/day label maximum); the `source` column says so.
+>
 > **Scope guard.** This is a *deliberately limited, independently reviewed* ruleset for a hackathon prototype — **not** a validated interaction engine ([PROJECT_DETAILS §3](../PROJECT_DETAILS.md)). Unknown or conflicting data must return **"requires review"**, never a guess.
 
 ## 2. Sources

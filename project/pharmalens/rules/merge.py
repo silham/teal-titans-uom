@@ -10,7 +10,7 @@ from ..contracts.finding import SEVERITY_RANK, Finding
 from .common import add_unique
 
 _MERGEABLE = {"interaction", "duplicate"}
-_TYPE_ORDER = {"allergy": 0, "interaction": 1, "duplicate": 2, "missing_context": 3}
+_TYPE_ORDER = {"allergy": 0, "contraindication": 1, "interaction": 2, "dose": 3, "duplicate": 4, "missing_context": 5}
 
 
 def merge_findings(findings: list[Finding]) -> list[Finding]:

@@ -71,7 +71,7 @@ function PatientStep({ onChoice, choice, initial }: {
             <label style={{ marginBottom: 0 }}>Patient</label>
             <h2 style={{ margin: "0.2rem 0" }}>{choice.label || "Not identified"}</h2>
             <p className="muted small" style={{ margin: 0 }}>
-              No patient record will be read. You will be asked about allergies and current medicines; anything not known goes to the pharmacist as “requires review”.
+              No patient record will be read. You will be asked about allergies and current medicines; anything not known, such as the patient&apos;s conditions, goes to the pharmacist as “requires review”.
             </p>
           </div>
           <button type="button" className="ghost" onClick={() => onChoice(null)}>Change</button>
@@ -191,7 +191,7 @@ function ErxEntry({ erx, onRedeemed, onClear }: {
             <button type="submit" style={{ alignSelf: "flex-end" }} disabled={busy || code.trim().length < 6}>{busy ? "Opening…" : "Open e-prescription"}</button>
           </form>
           <div><button type="button" className="ghost" onClick={() => setViaPhone(true)}>Or scan it with your phone</button></div>
-          <p className="muted small" style={{ margin: 0 }}>The code works once and only for a few minutes. Opening it asks the patient to let you see their allergies and medicines, as a NIC would.</p>
+          <p className="muted small" style={{ margin: 0 }}>The code works once and only for a few minutes. Opening it asks the patient to let you see their allergies, medicines and conditions, as a NIC would.</p>
         </>
       )}
     </div>

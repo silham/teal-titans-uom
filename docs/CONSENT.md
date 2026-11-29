@@ -31,7 +31,7 @@ The reply to step 1 is the same whether or not the NIC is registered. A request 
 
 **Limits that stop guessing.** Each code allows 5 attempts and lasts as long as its request, 15 minutes. Wrong codes for one NIC are capped at 10 a day across all organisations, so starting new requests does not give more guesses. Once the cap is reached, codes are refused but requests can still be made and approved in the app, so one pharmacy cannot cut a patient off from others. One organisation can make at most 5 requests a day for one NIC, plus overall caps per member and per organisation.
 
-**Default scopes.** For dispensing, a grant covers allergies and current medicines for 24 hours, at most 72. Doctors can ask for a consultation scope (vitals, history) for up to 90 days.
+**Default scopes.** For dispensing, a grant covers allergies, current medicines and medical history (conditions) for 24 hours, at most 72. History is there so screening can check conditions such as pregnancy or kidney disease; the patient can still approve less. A grant made before conditions were screened has no history: the review then says the conditions are not available (`MC005`) for medicines that need them, and a new request asks for the wider scope. Doctors can ask for a consultation scope (vitals, history) for up to 90 days.
 
 ## Without consent
 
@@ -53,7 +53,7 @@ The record a review used is kept with the prescription as a snapshot, so the pha
 
 Each allergy, current medicine, condition and measurement is an entry that says who added it: the patient, a doctor, a pharmacy, or the earlier record (`import`). Entries are never deleted and their content never changes; the database refuses both. An entry can be **ended** (no longer true, with who ended it and why), **marked as entered in error** by the person who added it, or **disputed** by the patient.
 
-"Not known" and "none" stay different: "none" is its own entry ("no known allergies", "takes no medicines"). An allergy or open-ended medicine added later ends it. Removing the last allergy or medicine does not bring "none" back: the record returns to "not known" until someone states "none" again, so the next review asks.
+"Not known" and "none" stay different: "none" is its own entry ("no known allergies", "takes no medicines"). An allergy or open-ended medicine added later ends it. Removing the last allergy or medicine does not bring "none" back: the record returns to "not known" until someone states "none" again, so the next review asks. Conditions have no "none" statement yet, so a record with no condition entries is always "not known".
 
 | Who | May add | May end |
 |---|---|---|
@@ -110,7 +110,7 @@ A clinic's doctor writes an e-prescription for a patient who has given the clini
 - Licence checks are manual, from uploaded documents. A query against the SLMC or pharmacy registers has not been confirmed.
 - The sign-in limit is per account, and per caller address only behind a proxy configured with `TRUSTED_PROXY_HOPS` (see [OPERATIONS.md](OPERATIONS.md)).
 - Requests leave a small timing difference between registered and unregistered NICs. Email is sent in the background so its delay is not visible.
-- Conditions are recorded and shown but not yet used by the screening rules.
+- Conditions are screened (`contraindications.csv`), but there is no "no known conditions" statement as there is for allergies. A patient with no condition entries therefore gets a "requires review" (`MC005`) every time a medicine needs the answer, and nothing short of recording a condition clears it. A walk-in's conditions are not asked for on the new-prescription page; they reach the pharmacist the same way.
 - A dispensed course ends by date only; refills and courses taken "as needed" use the 30-day default.
 - An e-prescription is filled once and in full: repeats, part fills and a pharmacy dispensing only some lines are not modelled.
 - When the patient's dispensing consent is already in force, the "continue without the record" choice is not offered for that patient on the new-prescription page. This already applied to scanned patient codes.

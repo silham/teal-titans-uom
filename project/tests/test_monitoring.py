@@ -224,7 +224,9 @@ async def test_the_demo_flow_raises_no_alert(settings):
         for patient in ("pt_f005", "pt_f001", "pt_f005"):
             assert (await s.staff.post("/api/consent", json={"nic": demo_nic(patient)})).status_code == 201
         for _ in range(3):
-            pid = await create_typed(s.staff, "pt_f005", [PANADOL])
+            # Not paracetamol: each course joins the record, and the e-prescription below would be totalled with it.
+            pid = await create_typed(s.staff, "pt_f005", [{"drug_name": "Amoxil", "strength": "500 mg", "dose": "1",
+                                                           "frequency": "TDS", "duration": "3 days"}])
             await s.wait_for(pid, "awaiting_decision")
             assert (await s.pharmacist.post(f"/api/prescriptions/{pid}/decision",
                                             json={"action": "approve"})).status_code == 200

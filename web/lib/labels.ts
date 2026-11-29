@@ -20,7 +20,8 @@ export const ERX_ACTION: Record<string, string> = {
 };
 
 export const FINDING_TYPE: Record<string, string> = {
-  allergy: "Allergy", interaction: "Interaction", duplicate: "Duplicate therapy", missing_context: "Missing information",
+  allergy: "Allergy", contraindication: "Condition caution", interaction: "Interaction", dose: "Dose check",
+  duplicate: "Duplicate therapy", missing_context: "Missing information",
 };
 
 /** One line of a prescription as a sentence: "Amoxil 500 mg capsule — 1, TDS, for 5 days". */

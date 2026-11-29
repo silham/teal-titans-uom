@@ -8,7 +8,9 @@ from ..contracts.patient import PatientContext
 from ..kb.loader import KnowledgeBase
 from .allergy import check_allergies
 from .common import Lines
-from .duplicates import check_duplicates
+from .contraindications import check_contraindications
+from .doses import check_doses
+from .duplicates import check_duplicates, reported_totals
 from .interactions import check_interactions
 from .merge import merge_findings, order_findings
 from .missing_context import check_missing_context
@@ -29,11 +31,15 @@ def screen(
     screenable = [m for m in meds if m.resolved]
 
     allergy_findings, unrecognised = check_allergies(screenable, patient, kb, lines)
+    condition_findings, unrecognised_conditions = check_contraindications(screenable, patient, kb, lines)
+    duplicate_findings = check_duplicates(screenable, kb, lines)
     findings: list[Finding] = [
         *allergy_findings,
+        *condition_findings,
         *check_interactions(screenable, kb, lines),
-        *check_duplicates(screenable, kb, lines),
-        *check_missing_context(meds, patient, unrecognised, kb, lines),
+        *check_doses(screenable, patient, kb, lines, reported_totals(duplicate_findings, kb)),
+        *duplicate_findings,
+        *check_missing_context(meds, patient, unrecognised, kb, lines, unrecognised_conditions),
     ]
     findings = order_findings(merge_findings(findings))
     _cite_added_products(findings, meds, kb)

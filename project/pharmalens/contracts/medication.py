@@ -29,7 +29,7 @@ class Directions(BaseModel):
     """Dosing directions derived deterministically from confirmed text."""
 
     dose_amount: float | None = None
-    dose_unit: str | None = None  # unit | ml | puff
+    dose_unit: str | None = None  # unit | ml | puff | mg | unclear
     per_day: float | None = None
     interval_h: float | None = None
     time_of_day: list[str] = Field(default_factory=list)

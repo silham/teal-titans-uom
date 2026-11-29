@@ -40,7 +40,7 @@ function MyPrescriptions({ prescriptions, onChanged }: { prescriptions: MyErx[];
       <div>
         <h2 id="erx-title" style={{ marginBottom: "0.2rem" }}>Prescriptions</h2>
         <p className="muted small" style={{ margin: 0 }}>
-          Written for you by a doctor. At any pharmacy that uses PharmaLens, show the prescription&apos;s code. It works once, for 5 minutes; the pharmacy then asks to see your allergies and medicines, and you choose here.
+          Written for you by a doctor. At any pharmacy that uses PharmaLens, show the prescription&apos;s code. It works once, for 5 minutes; the pharmacy then asks to see your allergies, medicines and medical history, and you choose here.
         </p>
       </div>
       {error && <div className="notice error" role="alert">{error}</div>}

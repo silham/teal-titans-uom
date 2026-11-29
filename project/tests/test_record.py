@@ -89,7 +89,8 @@ async def test_a_counter_report_cannot_hide_an_allergy_the_record_lists(settings
 
 async def test_dispensing_is_recorded_and_becomes_a_current_medicine(settings):
     async with running(settings) as s:
-        first = await approved_typed(s, "pt_f005", [PANADOL])
+        panadol = {**PANADOL, "dose": "1"}  # two courses together stay within the daily maximum
+        first = await approved_typed(s, "pt_f005", [panadol])
         detail = (await s.pharmacist.get(f"/api/prescriptions/{first}")).json()
         assert detail["dispense"]["added_to_record"] is True
         assert detail["dispense"]["items"][0]["catalogue_id"] and detail["dispense"]["items"][0]["duration_days"] == 3
@@ -105,7 +106,7 @@ async def test_dispensing_is_recorded_and_becomes_a_current_medicine(settings):
         assert message.to == f"patient@{DEMO_DOMAIN}" and "1 current medicine" in message.body
 
         # The next prescription for the same product is checked against it, then replaces it.
-        second = await create_typed(s.pharmacist, "pt_f005", [PANADOL])
+        second = await create_typed(s.pharmacist, "pt_f005", [panadol])
         detail = await s.wait_for(second, "awaiting_decision", client=s.pharmacist)
         assert [f["rule_refs"] for f in detail["findings"]] == [["DUP901"]]
         assert (await s.pharmacist.post(f"/api/prescriptions/{second}/decision",
@@ -326,3 +327,27 @@ async def test_record_writes_are_safe_to_repeat(settings):
         assert (await count("SELECT count(*) AS n FROM audit_log WHERE prescription_id = %s AND action = 'record.entry_added'"))["n"] == 2
         assert (await count("SELECT count(*) AS n FROM audit_log WHERE prescription_id = %s AND action = 'dispense.recorded'"))["n"] == 1
         assert (await s.pharmacist.get("/api/records/pt_f005")).status_code == 200
+
+
+async def test_unrecorded_conditions_are_not_known_until_one_is_recorded(settings):
+    """pt_f016 has no condition entries: that is never read as "no conditions"."""
+    warfarin = {"drug_name": "Marevan", "strength": "5 mg", "dose": "1", "frequency": "OD"}
+    async with running(settings) as s:
+        async def screened() -> dict:
+            pid = await create_typed(s.staff, "pt_f016", [warfarin])
+            detail = await s.wait_for(pid, "awaiting_decision", "awaiting_confirmation")
+            if detail["prescription"]["status"] == "awaiting_confirmation":
+                await s.staff.post(f"/api/prescriptions/{pid}/confirmation", json=confirm_as_read(detail))
+                detail = await s.wait_for(pid, "awaiting_decision")
+            return detail
+
+        before = await screened()
+        assert before["patient"]["conditions"] is None
+        assert ["MC005"] in [f["rule_refs"] for f in before["findings"]]
+        await s.app.state.db.execute(
+            "INSERT INTO profile_entries (entry_id, patient_id, kind, body, source, origin) "
+            "SELECT 'pe_test_condition', patient_id, 'condition', '{\"name\": \"Asthma\"}', source, origin "
+            "FROM profile_entries WHERE patient_id = 'pt_f016' LIMIT 1")
+        after = await screened()
+        assert [c["name"] for c in after["patient"]["conditions"]] == ["Asthma"]
+        assert ["MC005"] not in [f["rule_refs"] for f in after["findings"]]

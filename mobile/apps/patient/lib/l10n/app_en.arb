@@ -264,7 +264,7 @@
       }
     }
   },
-  "codePrescriptionBody": "Let the pharmacy scan this, or read them the code below. It works once. The pharmacy then asks to see your allergies and medicines; you choose in the app.",
+  "codePrescriptionBody": "Let the pharmacy scan this, or read them the code below. It works once. The pharmacy then asks to see your allergies, medicines and medical history; you choose in the app.",
   "codePrescriptionQrLabel": "QR code for your prescription",
   "codeExpiresIn": "Expires in {time}",
   "@codeExpiresIn": {

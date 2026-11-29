@@ -38,7 +38,7 @@ from .store import record, repo
 from .store.db import Database
 
 SCOPES = ("allergies", "active_medications", "vitals", "history", "past_prescriptions")
-DISPENSE_SCOPE = ["allergies", "active_medications"]
+DISPENSE_SCOPE = ["allergies", "active_medications", "history"]
 UNIDENTIFIED = "unidentified"
 ADMIN_REASON_MIN = 15
 END_REASON_MIN = 10
@@ -147,6 +147,7 @@ def _context(row: dict, entries: list[dict], scope: list[str]) -> PatientContext
         weight_kg=float(vitals["weight_kg"]) if vitals_in and vitals.get("weight_kg") is not None else None,
         height_cm=float(vitals["height_cm"]) if vitals_in and vitals.get("height_cm") is not None else None,
         blood_type=vitals.get("blood_type") if vitals_in else None,
+        # There is no "no known conditions" statement yet, so a record with no condition entries is "not known".
         conditions=listed("condition", None, Condition) if "history" in scope else None,
     )
 
