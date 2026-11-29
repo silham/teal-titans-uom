@@ -2,7 +2,9 @@
 
 **Team Teal Titans · University of Moratuwa, Sri Lanka · Innodata AI Catalyst '26**
 
-**Live:** [pharmalens.silham.dev](https://pharmalens.silham.dev) · **Android apps:** [patient](https://github.com/silham/teal-titans-uom/releases/latest/download/pharmalens-patient.apk) · [pharmacy scanner](https://github.com/silham/teal-titans-uom/releases/latest/download/pharmalens-scanner.apk) · **Docs:** [Workflow](docs/Workflow.md) · [Architecture](docs/ARCHITECTURE.md)
+**▶ [Watch the demo video](https://youtu.be/EkOqbe2sc9U)**
+
+**Live:** [pharmalens.silham.dev](https://pharmalens.silham.dev) · **Demo video:** [YouTube](https://youtu.be/EkOqbe2sc9U) · **Android apps:** [patient](https://github.com/silham/teal-titans-uom/releases/latest/download/pharmalens-patient.apk) · [pharmacy scanner](https://github.com/silham/teal-titans-uom/releases/latest/download/pharmalens-scanner.apk) · **Docs:** [Workflow](docs/Workflow.md) · [Architecture](docs/ARCHITECTURE.md)
 
 PharmaLens is a second check at the pharmacy counter. It reads a prescription and matches each medicine to its active ingredient. It then checks the patient's allergies, current medicines and conditions, and shows the pharmacist each risk with its source and the place on the prescription it comes from. Five agents do the investigation. Fixed clinical rules, not a language model, decide which alerts appear. A pharmacist makes every decision.
 
